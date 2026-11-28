@@ -507,23 +507,29 @@ body.editing #scriptScroll{background:linear-gradient(180deg,var(--tint-honey),t
 #rail::before{content:"";position:absolute;left:14px;right:14px;top:21px;height:3px;border-radius:2px;
   background:repeating-linear-gradient(90deg,var(--line2) 0 10px,transparent 10px 18px);animation:conv 1.7s linear infinite;opacity:.85}
 @keyframes conv{to{background-position:18px 0}}
-/* Prospect mind-state strip: below the ASSEMBLY LINE head, outside the stage rail.
-   Hidden by default; the button expands it horizontally over a conveyor line (same
-   `conv` animation as the rail). Small type + flexible chips keep it on one row at
-   most monitor widths; long labels ellipsize with the full text in the title. */
-#mindBar{display:flex;align-items:center;gap:8px;padding:6px 15px 0}
-#btnMind{flex:none;font-size:8.5px;letter-spacing:.12em}
+/* Prospect Stage tiles (work order 10): sit UNDER the stage rail (01 HOOK … 09 BANK),
+   inside the script scroll. Hidden by default; the button expands them horizontally
+   over the same `conv` conveyor line as the rail. The field and each tile are color
+   coded red → yellow → green (hue 0→120 across the 8 tiles) to guide the agent.
+   Tiles carry their own light background + dark text so they stay readable in every
+   theme (including dark). 8px type + flexible tiles keep one row at most monitor
+   widths; long labels ellipsize with the full text in the title. */
+#mindBar{display:flex;align-items:center;gap:8px;padding:0 2px 10px}
+#btnMind{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:8.5px;letter-spacing:.12em}
 #btnMind .car{display:inline-block;transition:transform .25s}
 #mindBar.open #btnMind .car{transform:rotate(90deg)}
 #mindStates{flex:1;min-width:0;overflow:hidden;clip-path:inset(0 100% 0 0);opacity:0;
   transition:clip-path .5s cubic-bezier(.2,.8,.25,1),opacity .4s ease}
 #mindBar.open #mindStates{clip-path:inset(0 0 0 0);opacity:1}
-.ms-track{display:flex;gap:4px;align-items:stretch;position:relative;padding:2px 0}
+.ms-track{display:flex;gap:4px;align-items:stretch;position:relative;padding:3px 4px;border-radius:10px;
+  background:linear-gradient(90deg,hsla(0,80%,55%,.14),hsla(51,90%,50%,.14),hsla(120,70%,40%,.14))}
 .ms-track::before{content:"";position:absolute;left:8px;right:8px;top:50%;height:2px;margin-top:-1px;border-radius:2px;
   background:repeating-linear-gradient(90deg,var(--line2) 0 10px,transparent 10px 18px);animation:conv 1.7s linear infinite;opacity:.85}
 .ms{position:relative;z-index:1;flex:1 1 0;min-width:0;text-align:center;font-size:8px;font-weight:bold;letter-spacing:.03em;
-  color:var(--ink2);background:var(--surf);border:1px solid var(--line2);border-radius:8px;padding:2px 4px;
+  background:hsl(var(--h),75%,88%);border:1px solid hsl(var(--h),55%,52%);color:hsl(var(--h),85%,20%);border-radius:8px;padding:2px 4px;
   white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ms:nth-child(1){--h:0}.ms:nth-child(2){--h:17}.ms:nth-child(3){--h:34}.ms:nth-child(4){--h:51}
+.ms:nth-child(5){--h:69}.ms:nth-child(6){--h:86}.ms:nth-child(7){--h:103}.ms:nth-child(8){--h:120}
 .rchip{position:relative;z-index:1;flex:none;display:flex;flex-direction:column;align-items:center;gap:3px;cursor:pointer;
   background:transparent;border:none;font-family:inherit;color:var(--faint);padding:2px 4px;transition:.15s}
 .rchip .n{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font-size:10.5px;font-weight:bold;
@@ -1490,19 +1496,6 @@ body.ai-live #timerMini,body.ai-live #verdictMini{display:inline-flex}
           <button class="btn mini violet" id="btnEdit2">✎ Edit</button>
           <button class="btn mini" id="btnScriptFocus">◧ Script focus</button>
         </div></div>
-      <div id="mindBar">
-        <button class="btn tiny" id="btnMind" aria-expanded="false" aria-controls="mindStates" title="The prospect's state of mind — press to expand">🧠 MIND STATES <span class="car">▸</span></button>
-        <div id="mindStates" aria-hidden="true"><div class="ms-track">
-          <span class="ms" title="Guarded">Guarded</span>
-          <span class="ms" title="Willing to Talk">Willing to Talk</span>
-          <span class="ms" title="Feeling Understood">Feeling Understood</span>
-          <span class="ms" title="Seeing the Problem Clearly">Seeing the Problem Clearly</span>
-          <span class="ms" title="Wanting a Better Way">Wanting a Better Way</span>
-          <span class="ms" title="Seeing a Possible Fit">Seeing a Possible Fit</span>
-          <span class="ms" title="Feeling Reassured">Feeling Reassured</span>
-          <span class="ms" title="Ready for the Next Step">Ready for the Next Step</span>
-        </div></div>
-      </div>
       <div class="scroll" id="scriptScroll">
         <div class="edbar">
           <b>✎ LIVE EDIT — changes save as you type</b>
@@ -1514,6 +1507,19 @@ body.ai-live #timerMini,body.ai-live #verdictMini{display:inline-flex}
           </div>
         </div>
         <div id="rail"></div>
+        <div id="mindBar">
+          <button class="btn tiny" id="btnMind" aria-expanded="false" aria-controls="mindStates" title="The prospect's stage — press to expand">🧠 PROSPECT STAGE <span class="car">▸</span></button>
+          <div id="mindStates" aria-hidden="true"><div class="ms-track">
+            <span class="ms" title="Guarded">Guarded</span>
+            <span class="ms" title="Willing to Talk">Willing to Talk</span>
+            <span class="ms" title="Feeling Understood">Feeling Understood</span>
+            <span class="ms" title="Seeing the Problem Clearly">Seeing the Problem Clearly</span>
+            <span class="ms" title="Wanting a Better Way">Wanting a Better Way</span>
+            <span class="ms" title="Seeing a Possible Fit">Seeing a Possible Fit</span>
+            <span class="ms" title="Feeling Reassured">Feeling Reassured</span>
+            <span class="ms" title="Ready for the Next Step">Ready for the Next Step</span>
+          </div></div>
+        </div>
         <div id="stageCard"></div>
         <div id="dncBanner">🚫 <b>DNC selected.</b> Honor any clear no-contact request — mark Do Not Call in the dialer now (TCPA). Say: “No problem at all — I'll put you on the do-not-call list right now so we don't contact you again. Have a good day.”</div>
         <div id="pivots"><h5>⚡ QUICK PIVOTS — tap to open the full reply</h5><div class="chips" id="pivotChips"></div></div>

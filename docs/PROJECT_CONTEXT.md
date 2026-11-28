@@ -2,7 +2,7 @@
 
 Orientation for users and AI agents working on [Kelestios/CallAssist](https://github.com/Kelestios/CallAssist).
 
-**Updated:** 2026-11-29. **Current `main` application blob:** `e94228a6c222fc31d6c91e547f20b6bd6456425f` (work order 9, **merged** by fast-forward push of commit `a31986b` with the user's approval. Previous main blob `57d31d62b05f86ffb6949c47cd616203c6e62517` = work orders 8/8b via `7a258c0` + `87716e4`; before that `f827ec9c8dfc48a6aa828b31cfb45e254630e142` = work order 7b via PR #5, merge `0dcd647`). Use the commit containing each entry for its merge history. **Work order 9 request 1 (new Agent 1 JSON) remains pending the user's re-upload** — the shipped Agent 1 is still revision 2 of `Agent 1_07626559.json`.
+**Updated:** 2026-11-29. **Current `main` application blob:** `e94228a6c222fc31d6c91e547f20b6bd6456425f` (work order 9, **merged** by fast-forward push of commit `a31986b` with the user's approval. Previous main blob `57d31d62b05f86ffb6949c47cd616203c6e62517` = work orders 8/8b via `7a258c0` + `87716e4`; before that `f827ec9c8dfc48a6aa828b31cfb45e254630e142` = work order 7b via PR #5, merge `0dcd647`). Use the commit containing each entry for its merge history. **Work order 10 (Prospect Stage tiles under the rail, red→yellow→green) is implemented locally on top of `dfd3c1a`, not merged.** Work order 9 request 1 (new Agent 1 JSON) remains pending the user's re-upload — the shipped Agent 1 is still revision 2 of `Agent 1_07626559.json`.
 
 This is a snapshot, not a claim that the repository will remain unchanged. Check the current branch and source before starting a new work order.
 
@@ -51,11 +51,33 @@ Use current Git source and commit history to resolve implementation questions. D
 - The support button has gold styling and a hover effect.
 - Agency Script has its own 24-entry objection deck across eight categories. The shipped solar line is now **Agent 1** (work orders 8/8b, merged): 9 stages and a 48-entry deck verbatim from the uploaded `Agent 1_07626559.json` (revision 2; adds m9 "It's expensive", o6 "I need to speak to my spouse", s4 "I've tried solar in the past" over the old 45-entry Gio deck). It sits under Agency Script, is marked built-in, and is deletable like the old shipped line (shipGone). Untouched saved Gio copies migrate to Agent 1; edited or renamed Gio copies are preserved as custom profiles; an untouched first-revision Agent 1 copy refreshes to revision 2, while an edited one is never overwritten.
 - **Multi-pin Live** (work order 8b, merged): several objections can be pinned to the Live panel at once, with or without transcription. The stack shows a count header with **Clear all**, each card has a top **✕** to remove just that pin plus Handled/Open actions, duplicates are rejected, and pins clear on profile switch. Pinning the auto-fired live cue adds it to the same stack. **Work order 9 (merged): pins now survive New Call/F2** — see the change log entry.
-- **Prospect mind-state strip** (work order 9, merged): a 🧠 MIND STATES button below the ◧ ASSEMBLY LINE head (outside the stage rail) expands a one-row strip of the eight prospect states — Guarded → Willing to Talk → Feeling Understood → Seeing the Problem Clearly → Wanting a Better Way → Seeing a Possible Fit → Feeling Reassured → Ready for the Next Step — over the same animated conveyor line as the stage rail. Hidden by default, 8px chip type, horizontal clip-path reveal; long labels ellipsize with full text in the title so it fits narrow monitors.
+- **Prospect Stage tiles** (work order 9 merged; work order 10 local): a 🧠 PROSPECT STAGE button **under the stage rail** (01 HOOK … 09 BANK, inside the script scroll) expands a one-row tiled strip of the eight prospect states — Guarded → Willing to Talk → Feeling Understood → Seeing the Problem Clearly → Wanting a Better Way → Seeing a Possible Fit → Feeling Reassured → Ready for the Next Step — over the same animated conveyor line as the stage rail. Hidden by default, 8px tile type, horizontal clip-path reveal. The field and tiles are **color coded red → yellow → green** (hue 0→120) with self-contained light backgrounds + dark text (contrast ≥ 4.5:1 in every theme, dark included); long labels ellipsize with full text in the title.
 
 An earlier November 19 console had one shared transcription/Brain URL field. **That diagnosis does not describe the current repository.** Do not reintroduce or re-fix the old structure without checking the current code.
 
 ## 4. Verified change log
+
+### Work order 10 — Prospect Stage tiles under the rail, red→yellow→green — implemented locally 2026-11-29
+
+Status: **implemented locally, not merged** (base `dfd3c1a`, main blob `e94228a`). Awaiting push approval. Work order 9's pending request 1 (new Agent 1 JSON re-upload) is still open and untouched here.
+
+What changed (only the requested items; previous merged work preserved):
+
+1. **Renamed + tiled (request 1).** The strip is now **🧠 PROSPECT STAGE** (was MIND STATES); the eight states render as tiles. Internal ids (`#mindBar`/`#mindStates`/`#btnMind`) are unchanged.
+2. **Relocated under Stages (request 1a).** `#mindBar` moved from below the ASSEMBLY LINE head into `#scriptScroll`, **directly under the stage rail** (`#rail`, the 01 HOOK … 09 BANK chips) and above the stage card. It scrolls with the script content. Hidden-by-default + horizontal clip-path reveal + conveyor line from work order 9 are kept.
+3. **Color coded field (request 1c).** The containing field (`.ms-track`) carries a red→yellow→green horizontal gradient, and each tile is hue-stepped across the progression (hue 0, 17, 34, 51, 69, 86, 103, 120 — red through amber/yellow to green) so the agent reads the prospect's position at a glance.
+4. **Readable text, same size (request 1d).** Tiles use self-contained light backgrounds (`hsl(h,75%,88%)`) with dark text (`hsl(h,85%,20%)`) — measured contrast 6.38–9.35:1 on all 8 tiles in both light and dark themes. Font stays 8px bold. The toggle button now shrinks with ellipsis (`flex:0 1 auto`) so the row never overflows even when the app's responsive layout squeezes the center pane (observed 139px at a fresh 1024×700 load).
+
+Checks actually performed (distinguish real vs mocked):
+- **28 mocked jsdom checks, all passing** (`/tmp/qwenwork/wo9/test-jsdom.js`, mocked fetch): placement under the rail/above the stage card, rename (no MIND STATES label remains), 8 exact labels, default-hidden/toggle/ARIA, reveal + conveyor CSS, hue-step and gradient CSS rules, rail intact; all 15 work-order-9 pin regressions rerun (F2 survival, per-card delete, Clear all, auto-cue interplay, profile-switch clearing, Undo).
+- **11 REAL Chromium checks, all passing** (Playwright over `http://127.0.0.1:8090`, no mocks): tiles render below the 01 HOOK…09 BANK rail; horizontal expand + `conv` animation; one row at 8px inside the pane at 1366×768 and 1024×700; measured tile hues 0→120 strictly increasing + field gradient; **computed contrast ≥ 4.5:1 on every tile in light AND dark theme**; collapse; pins survive real F2; rail/script intact; zero console errors. Screenshots captured (light + dark).
+- `vm.Script` syntax check; `git diff --check` clean.
+- **Not run:** no microphone, calendar-network or Cloudflare/hosted-CORS test (those areas untouched). Fit verified at two viewport widths; at extremely narrow panes labels ellipsize (full text on hover) — the desk's own rails/collapse remain the remedy for tiny windows.
+
+Known limitations / follow-up:
+- Tiles are display-only (no per-state selection/tracking requested). Expanded state is session-only, hidden on each load.
+- The color progression is a fixed hue ramp, not theme-variable driven; it is deliberately theme-independent for readability. If a future theme needs different tile styling, restyle `.ms`/`.ms-track` together.
+- Work order 9 request 1 (new Agent 1 JSON) still awaits the user's re-upload.
 
 ### Work order 9 — mind-state strip + pins survive New Call — merged 2026-11-29
 

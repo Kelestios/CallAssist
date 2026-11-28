@@ -518,6 +518,9 @@ body.editing #scriptScroll{background:linear-gradient(180deg,var(--tint-honey),t
 #btnMind{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:8.5px;letter-spacing:.12em}
 #btnMind .car{display:inline-block;transition:transform .25s}
 #mindBar.open #btnMind .car{transform:rotate(90deg)}
+/* Work order 11: while expanded the button disappears into icon-only (no text),
+   giving the tiles the full row; the label returns when collapsed. */
+#mindBar.open #btnMind .ms-label{display:none}
 #mindStates{flex:1;min-width:0;overflow:hidden;clip-path:inset(0 100% 0 0);opacity:0;
   transition:clip-path .5s cubic-bezier(.2,.8,.25,1),opacity .4s ease}
 #mindBar.open #mindStates{clip-path:inset(0 0 0 0);opacity:1}
@@ -1508,7 +1511,7 @@ body.ai-live #timerMini,body.ai-live #verdictMini{display:inline-flex}
         </div>
         <div id="rail"></div>
         <div id="mindBar">
-          <button class="btn tiny" id="btnMind" aria-expanded="false" aria-controls="mindStates" title="The prospect's stage — press to expand">🧠 PROSPECT STAGE <span class="car">▸</span></button>
+          <button class="btn tiny" id="btnMind" aria-expanded="false" aria-controls="mindStates" aria-label="Prospect Stage — expand or collapse the tiles" title="The prospect's stage — press to expand">🧠 <span class="ms-label">PROSPECT STAGE</span> <span class="car">▸</span></button>
           <div id="mindStates" aria-hidden="true"><div class="ms-track">
             <span class="ms" title="Guarded">Guarded</span>
             <span class="ms" title="Willing to Talk">Willing to Talk</span>

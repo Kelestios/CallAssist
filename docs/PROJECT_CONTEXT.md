@@ -57,6 +57,22 @@ An earlier November 19 console had one shared transcription/Brain URL field. **T
 
 ## 4. Verified change log
 
+### Work order 11 — Prospect Stage button icon-only while expanded — merged 2026-11-29
+
+Status: **merged to `main`** 2026-11-29 by fast-forward push with the user's pre-approval ("merge right away"). Application blob recorded in the header after remote verification.
+
+What changed (only the requested item):
+- **Icon-only expanded button.** The PROSPECT STAGE label is wrapped in `.ms-label`; `#mindBar.open #btnMind .ms-label{display:none}` hides it while the tiles are expanded, so the button disappears into just 🧠 + the rotated caret (measured 134.2px → 38.9px), giving the tiles the full row. Collapsing restores the label. An `aria-label` keeps the button named for assistive tech while the visible text is hidden. No other behavior changed (hidden-by-default, horizontal reveal, conveyor line, colors, 8px type all kept).
+
+Checks actually performed (distinguish real vs mocked):
+- **31 mocked jsdom checks, all passing** (work-order-10 harness + 3 new): label wrap + hide-rule, expanded label `display:none` with aria-label intact, label restored on collapse; all prior placement/color/pin regressions rerun.
+- **12 REAL Chromium checks, all passing** (Playwright over `http://127.0.0.1:8090`): expanded button shows only 🧠▸ and is narrower than collapsed; label returns on collapse; all work-order-10 checks rerun (placement under rail, hues 0→120, contrast ≥4.5:1 light+dark, fit 1366/1024, pins survive F2, zero console errors).
+- `vm.Script` syntax check; `git diff --check` clean.
+- **Not run:** microphone, calendar-network, Cloudflare/hosted-CORS (untouched).
+
+Known limitations / follow-up:
+- The caret glyph remains beside the icon while expanded (state indicator, not text). Work order 9 request 1 (new Agent 1 JSON) still awaits re-upload.
+
 ### Work order 10 — Prospect Stage tiles under the rail, red→yellow→green — merged 2026-11-29
 
 Status: **merged to `main`** 2026-11-29 by fast-forward push with the user's approval (commit [`94c2884`](https://github.com/Kelestios/CallAssist/commit/94c288430781a02b40c47361c752aa76acf4cdaa), base `dfd3c1a`). Application blob `ea536d5fa3bb66cdfe3913075a5357053dd0ed7f` (verified on remote `main`). Work order 9's pending request 1 (new Agent 1 JSON re-upload) is still open and untouched here.

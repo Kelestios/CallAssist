@@ -2,7 +2,7 @@
 
 Orientation for users and AI agents working on [Kelestios/CallAssist](https://github.com/Kelestios/CallAssist).
 
-**Updated:** 2026-11-29. **Current `main` application blob:** `57d31d62b05f86ffb6949c47cd616203c6e62517` (work order 8b, **merged** by fast-forward push of commits `7a258c0` + `87716e4` with the user's approval; includes work order 8. Previous main blob `f827ec9c8dfc48a6aa828b31cfb45e254630e142` = work order 7b via PR #5, merge `0dcd647`). Use the commit containing each entry for its merge history. **Work order 9 (mind-state strip + pins survive New Call) is implemented locally on top of `984edc7`, not merged**; its request 1 (new Agent 1 JSON) awaits the user's re-upload.
+**Updated:** 2026-11-29. **Current `main` application blob:** `e94228a6c222fc31d6c91e547f20b6bd6456425f` (work order 9, **merged** by fast-forward push of commit `a31986b` with the user's approval. Previous main blob `57d31d62b05f86ffb6949c47cd616203c6e62517` = work orders 8/8b via `7a258c0` + `87716e4`; before that `f827ec9c8dfc48a6aa828b31cfb45e254630e142` = work order 7b via PR #5, merge `0dcd647`). Use the commit containing each entry for its merge history. **Work order 9 request 1 (new Agent 1 JSON) remains pending the user's re-upload** — the shipped Agent 1 is still revision 2 of `Agent 1_07626559.json`.
 
 This is a snapshot, not a claim that the repository will remain unchanged. Check the current branch and source before starting a new work order.
 
@@ -50,16 +50,16 @@ Use current Git source and commit history to resolve implementation questions. D
 - Qualifiers panel width is drag-resizable (`#qualDivider`, persisted browser-local). Collapsed Settings is an amber vertical rail; the expanded Settings hide button pulses. Script placeholder chips are compact inline-blocks.
 - The support button has gold styling and a hover effect.
 - Agency Script has its own 24-entry objection deck across eight categories. The shipped solar line is now **Agent 1** (work orders 8/8b, merged): 9 stages and a 48-entry deck verbatim from the uploaded `Agent 1_07626559.json` (revision 2; adds m9 "It's expensive", o6 "I need to speak to my spouse", s4 "I've tried solar in the past" over the old 45-entry Gio deck). It sits under Agency Script, is marked built-in, and is deletable like the old shipped line (shipGone). Untouched saved Gio copies migrate to Agent 1; edited or renamed Gio copies are preserved as custom profiles; an untouched first-revision Agent 1 copy refreshes to revision 2, while an edited one is never overwritten.
-- **Multi-pin Live** (work order 8b, merged): several objections can be pinned to the Live panel at once, with or without transcription. The stack shows a count header with **Clear all**, each card has a top **✕** to remove just that pin plus Handled/Open actions, duplicates are rejected, and pins clear on profile switch. Pinning the auto-fired live cue adds it to the same stack. **Work order 9 (local): pins now survive New Call/F2** — see the change log entry.
-- **Prospect mind-state strip** (work order 9, local): a 🧠 MIND STATES button below the ◧ ASSEMBLY LINE head (outside the stage rail) expands a one-row strip of the eight prospect states — Guarded → Willing to Talk → Feeling Understood → Seeing the Problem Clearly → Wanting a Better Way → Seeing a Possible Fit → Feeling Reassured → Ready for the Next Step — over the same animated conveyor line as the stage rail. Hidden by default, 8px chip type, horizontal clip-path reveal; long labels ellipsize with full text in the title so it fits narrow monitors.
+- **Multi-pin Live** (work order 8b, merged): several objections can be pinned to the Live panel at once, with or without transcription. The stack shows a count header with **Clear all**, each card has a top **✕** to remove just that pin plus Handled/Open actions, duplicates are rejected, and pins clear on profile switch. Pinning the auto-fired live cue adds it to the same stack. **Work order 9 (merged): pins now survive New Call/F2** — see the change log entry.
+- **Prospect mind-state strip** (work order 9, merged): a 🧠 MIND STATES button below the ◧ ASSEMBLY LINE head (outside the stage rail) expands a one-row strip of the eight prospect states — Guarded → Willing to Talk → Feeling Understood → Seeing the Problem Clearly → Wanting a Better Way → Seeing a Possible Fit → Feeling Reassured → Ready for the Next Step — over the same animated conveyor line as the stage rail. Hidden by default, 8px chip type, horizontal clip-path reveal; long labels ellipsize with full text in the title so it fits narrow monitors.
 
 An earlier November 19 console had one shared transcription/Brain URL field. **That diagnosis does not describe the current repository.** Do not reintroduce or re-fix the old structure without checking the current code.
 
 ## 4. Verified change log
 
-### Work order 9 — mind-state strip + pins survive New Call — implemented locally 2026-11-29
+### Work order 9 — mind-state strip + pins survive New Call — merged 2026-11-29
 
-Status: **implemented locally, not merged** (base `984edc7`, main blob `57d31d6`). Awaiting the user's re-uploaded Agent 1 `.json` (request 1) and push approval.
+Status: **merged to `main`** 2026-11-29 by fast-forward push with the user's approval (commit [`a31986b`](https://github.com/Kelestios/CallAssist/commit/a31986bcceec1ca0d463f5b49dd8f0913dfa6139), base `984edc7`). Application blob `e94228a6c222fc31d6c91e547f20b6bd6456425f` (verified on remote `main`). Request 1 (new Agent 1 JSON) is still pending the user's re-upload.
 
 What changed (requested items 2/2a and 3; item 1 pending the re-upload):
 

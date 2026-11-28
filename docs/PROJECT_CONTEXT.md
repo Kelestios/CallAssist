@@ -2,7 +2,7 @@
 
 Orientation for users and AI agents working on [Kelestios/CallAssist](https://github.com/Kelestios/CallAssist).
 
-**Updated:** 2026-11-29. **Current `main` application blob:** `f827ec9c8dfc48a6aa828b31cfb45e254630e142` (work order 7b, **merged** via PR #5, merge commit `0dcd647`; includes 7a via PR #4 and 7 via PR #3). **Work orders 8 and 8b are implemented locally, not merged** — branch `work-order-8-agent1-link-calendar-pin`, latest application blob `57d31d62b05f86ffb6949c47cd616203c6e62517` (8b), awaiting review approval before any push. Use the commit containing each entry for its merge history.
+**Updated:** 2026-11-29. **Current `main` application blob:** `57d31d62b05f86ffb6949c47cd616203c6e62517` (work order 8b, **merged** by fast-forward push of commits `7a258c0` + `87716e4` with the user's approval; includes work order 8. Previous main blob `f827ec9c8dfc48a6aa828b31cfb45e254630e142` = work order 7b via PR #5, merge `0dcd647`). Use the commit containing each entry for its merge history.
 
 This is a snapshot, not a claim that the repository will remain unchanged. Check the current branch and source before starting a new work order.
 
@@ -12,7 +12,7 @@ CallAssist is a desktop-oriented HTML call-assistance console. It helps an agent
 
 It combines deterministic objection routing with optional live transcription and an optional off-script LLM Brain. Scripted replies do not require an LLM request. External services are needed for the optional transcription/Brain integrations; a locally saved HTML file is not a bundled AI server.
 
-The app supports separate campaign profiles. Agency Script is the agency default; the shipped solar line is **Agent 1** (work orders 8/8b, local), built verbatim from the user's uploaded campaign export `Agent 1_07626559.json` (revision 2), which replaced the former Gio Script. Their scripts and objection decks are distinct and should remain distinct unless a work order specifically changes them.
+The app supports separate campaign profiles. Agency Script is the agency default; the shipped solar line is **Agent 1** (work orders 8/8b, merged), built verbatim from the user's uploaded campaign export `Agent 1_07626559.json` (revision 2), which replaced the former Gio Script. Their scripts and objection decks are distinct and should remain distinct unless a work order specifically changes them.
 
 ## 2. Repository layout and source of truth
 
@@ -46,19 +46,19 @@ Use current Git source and commit history to resolve implementation questions. D
 - Bodoni Moda is used for the wordmark, byline and campaign pill, with fallback fonts.
 - Qualifiers include Calendar settings, a date picker and available-time dropdown when connected to a compatible source. Link-only and error states retain manual entry. The date/time row is decluttered (calendar button + chosen result only); manual/timezone detail lives in titles, the status chip and the picker.
 - Calendar configuration saves with campaign JSON. F2 clears the previous appointment and refreshes availability; boot, save/check and imports also refresh. No calendar booking is performed.
-- A read-only LeadConnector/GoHighLevel adapter reads live open times via the provider's CORS-open `free-slots` API once a Calendar ID is known; an optional local `tools/cal-resolver.mjs` resolves a booking slug to that ID. The generic JSON endpoint is still supported and wins when both are set. Work orders 8/8b (local) add a verified slug→ID map (`GHL_KNOWN`: the user's `northvelvetpath` and the public `communityfc`) so those links connect live from the link alone, auto-fill on save/boot/profile-switch, a re-resolve guard when the booking slug changes, and Appointment-TZ auto-follow of the connected calendar's verified zone unless the agent chose a zone explicitly.
+- A read-only LeadConnector/GoHighLevel adapter reads live open times via the provider's CORS-open `free-slots` API once a Calendar ID is known; an optional local `tools/cal-resolver.mjs` resolves a booking slug to that ID. The generic JSON endpoint is still supported and wins when both are set. Work orders 8/8b (merged) add a verified slug→ID map (`GHL_KNOWN`: the user's `northvelvetpath` and the public `communityfc`) so those links connect live from the link alone, auto-fill on save/boot/profile-switch, a re-resolve guard when the booking slug changes, and Appointment-TZ auto-follow of the connected calendar's verified zone unless the agent chose a zone explicitly.
 - Qualifiers panel width is drag-resizable (`#qualDivider`, persisted browser-local). Collapsed Settings is an amber vertical rail; the expanded Settings hide button pulses. Script placeholder chips are compact inline-blocks.
 - The support button has gold styling and a hover effect.
-- Agency Script has its own 24-entry objection deck across eight categories. The shipped solar line is now **Agent 1** (work orders 8/8b, local): 9 stages and a 48-entry deck verbatim from the uploaded `Agent 1_07626559.json` (revision 2; adds m9 "It's expensive", o6 "I need to speak to my spouse", s4 "I've tried solar in the past" over the old 45-entry Gio deck). It sits under Agency Script, is marked built-in, and is deletable like the old shipped line (shipGone). Untouched saved Gio copies migrate to Agent 1; edited or renamed Gio copies are preserved as custom profiles; an untouched first-revision Agent 1 copy refreshes to revision 2, while an edited one is never overwritten.
-- **Multi-pin Live** (work order 8b, local): several objections can be pinned to the Live panel at once, with or without transcription. The stack shows a count header with **Clear all**, each card has a top **✕** to remove just that pin plus Handled/Open actions, duplicates are rejected, and pins clear on New Call and profile switch. Pinning the auto-fired live cue adds it to the same stack.
+- Agency Script has its own 24-entry objection deck across eight categories. The shipped solar line is now **Agent 1** (work orders 8/8b, merged): 9 stages and a 48-entry deck verbatim from the uploaded `Agent 1_07626559.json` (revision 2; adds m9 "It's expensive", o6 "I need to speak to my spouse", s4 "I've tried solar in the past" over the old 45-entry Gio deck). It sits under Agency Script, is marked built-in, and is deletable like the old shipped line (shipGone). Untouched saved Gio copies migrate to Agent 1; edited or renamed Gio copies are preserved as custom profiles; an untouched first-revision Agent 1 copy refreshes to revision 2, while an edited one is never overwritten.
+- **Multi-pin Live** (work order 8b, merged): several objections can be pinned to the Live panel at once, with or without transcription. The stack shows a count header with **Clear all**, each card has a top **✕** to remove just that pin plus Handled/Open actions, duplicates are rejected, and pins clear on New Call and profile switch. Pinning the auto-fired live cue adds it to the same stack.
 
 An earlier November 19 console had one shared transcription/Brain URL field. **That diagnosis does not describe the current repository.** Do not reintroduce or re-fix the old structure without checking the current code.
 
 ## 4. Verified change log
 
-### Work order 8b — revised Agent 1 JSON, second verified calendar, multi-pin — implemented locally 2026-11-29
+### Work order 8b — revised Agent 1 JSON, second verified calendar, multi-pin — merged 2026-11-29
 
-Status: **implemented locally, NOT merged.** Same branch `work-order-8-agent1-link-calendar-pin`, on top of work order 8. Application blob `57d31d62b05f86ffb6949c47cd616203c6e62517`. Push/merge/deploy awaits the user's approval.
+Status: **merged to `main`** 2026-11-29 by fast-forward push with the user's approval (commit [`87716e4`](https://github.com/Kelestios/CallAssist/commit/87716e410cc8c34b19137218eec45e7d47b9afea), on top of work order 8). Application blob `57d31d62b05f86ffb6949c47cd616203c6e62517` (verified on remote `main`).
 
 What changed (the three requested revision items):
 
@@ -79,9 +79,9 @@ Known limitations / follow-up:
 - Pins are session state (not persisted), cleared on New Call/profile switch by design. The picker still opens on the currently picked date's month after a calendar switch; navigate months to see the new calendar's openings.
 - No microphone test, no Cloudflare deployment/hosted-CORS test. Freshness/TTL and typed-date caveats unchanged.
 
-### Work order 8 — Agent 1 profile, link-only calendar, pin-while-off fix — implemented locally 2026-11-29
+### Work order 8 — Agent 1 profile, link-only calendar, pin-while-off fix — merged 2026-11-29
 
-Status: **implemented locally, NOT merged.** Branch `work-order-8-agent1-link-calendar-pin` (base `7578dfe`, current `main`). Application blob `666510d5d037b78071aae189cb5e6e9d3d06f975`; `index.html` only (71 insertions, 29 deletions, plus two embedded data constants). Push/merge/deploy awaits the user's approval.
+Status: **merged to `main`** 2026-11-29 by fast-forward push with the user's approval (commit [`7a258c0`](https://github.com/Kelestios/CallAssist/commit/7a258c0e85d5998f53968c09eb59e5549fada298), base `7578dfe`). Application blob `666510d5d037b78071aae189cb5e6e9d3d06f975`; `index.html` only (71 insertions, 29 deletions, plus two embedded data constants). Superseded in part by work order 8b (revised JSON, multi-pin).
 
 What changed (only the three requested items; previous merged work preserved):
 
@@ -204,7 +204,7 @@ Limits: these were DOM integration checks, not a fresh run of the package's clai
 ### Using the merged interface
 
 1. Open Qualifiers > Calendar, beside Fields.
-2. Paste the campaign's public booking URL and Save. For a **verified campaign link** (work order 8, local) the Calendar ID auto-fills and live availability connects immediately. For any other link, Save creates a **link saved** state, not a live integration; Open calendar opens that page separately. A saved link alone is never treated as live availability.
+2. Paste the campaign's public booking URL and Save. For a **verified campaign link** (work order 8, merged) the Calendar ID auto-fills and live availability connects immediately. For any other link, Save creates a **link saved** state, not a live integration; Open calendar opens that page separately. A saved link alone is never treated as live availability.
 3. For live slots on an unverified LeadConnector link, open **Advanced** and use the resolver or paste the Calendar ID once (below). For non-LeadConnector calendars, provide a trusted **Read-only availability source**, choose Appointment TZ and Days ahead (1–120), then Save or Check now. A booking webpage is not the JSON endpoint this interface expects.
 4. Select a date and offered time. The selection fills qualifiers only: **available when checked, not reserved**. Complete any actual booking separately.
 5. F2/New Call clears the call's selected date/time, preserves settings and requests fresh availability. Save Work includes the calendar settings in campaign JSON.
@@ -231,7 +231,7 @@ The calendar module makes no booking writes. An error clears availability; typed
 
 For a GoHighLevel/LeadConnector campaign calendar (`https://api.leadconnectorhq.com/widget/bookings/<slug>`):
 
-1. Paste the booking link in Qualifiers ▸ Calendar and press **Save**. **Verified campaign links connect automatically** (work orders 8/8b, local): the desk ships `GHL_KNOWN`, a verified slug→Calendar-ID map — the user's `northvelvetpath → HsnCG1cFP5kgDX57I5tC` (`America/Los_Angeles`) and the public `communityfc → PuXqhrj8kqMGPDAdgg5u` (`America/Toronto`) — and fills the ID on Save, boot and profile switch. No resolver, no ID paste. The Appointment TZ auto-follows the connected calendar's verified zone unless a zone was explicitly chosen (anything other than the campaign default); the selector always wins afterwards.
+1. Paste the booking link in Qualifiers ▸ Calendar and press **Save**. **Verified campaign links connect automatically** (work orders 8/8b, merged): the desk ships `GHL_KNOWN`, a verified slug→Calendar-ID map — the user's `northvelvetpath → HsnCG1cFP5kgDX57I5tC` (`America/Los_Angeles`) and the public `communityfc → PuXqhrj8kqMGPDAdgg5u` (`America/Toronto`) — and fills the ID on Save, boot and profile switch. No resolver, no ID paste. The Appointment TZ auto-follows the connected calendar's verified zone unless a zone was explicitly chosen (anything other than the campaign default); the selector always wins afterwards.
 2. The provider's `free-slots` API is CORS-open, so once the Calendar ID is known the desk reads live open times directly — no proxy, no key, no booking. Times follow the Appointment TZ selector.
 3. For any **other** link, the slug→ID step is still origin-locked by the provider. Open the collapsed **Advanced** disclosure in the Calendar panel and either:
    - run `node tools/cal-resolver.mjs` (listens on `127.0.0.1:8788`, `PORT` overridable), set **Resolver URL** to `http://127.0.0.1:8788`, press **Resolve from link**; or

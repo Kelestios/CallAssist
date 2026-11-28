@@ -2,7 +2,7 @@
 
 Orientation for users and AI agents working on [Kelestios/CallAssist](https://github.com/Kelestios/CallAssist).
 
-**Updated:** 2026-11-29. **Current `main` application blob:** `57d31d62b05f86ffb6949c47cd616203c6e62517` (work order 8b, **merged** by fast-forward push of commits `7a258c0` + `87716e4` with the user's approval; includes work order 8. Previous main blob `f827ec9c8dfc48a6aa828b31cfb45e254630e142` = work order 7b via PR #5, merge `0dcd647`). Use the commit containing each entry for its merge history.
+**Updated:** 2026-11-29. **Current `main` application blob:** `57d31d62b05f86ffb6949c47cd616203c6e62517` (work order 8b, **merged** by fast-forward push of commits `7a258c0` + `87716e4` with the user's approval; includes work order 8. Previous main blob `f827ec9c8dfc48a6aa828b31cfb45e254630e142` = work order 7b via PR #5, merge `0dcd647`). Use the commit containing each entry for its merge history. **Work order 9 (mind-state strip + pins survive New Call) is implemented locally on top of `984edc7`, not merged**; its request 1 (new Agent 1 JSON) awaits the user's re-upload.
 
 This is a snapshot, not a claim that the repository will remain unchanged. Check the current branch and source before starting a new work order.
 
@@ -50,11 +50,33 @@ Use current Git source and commit history to resolve implementation questions. D
 - Qualifiers panel width is drag-resizable (`#qualDivider`, persisted browser-local). Collapsed Settings is an amber vertical rail; the expanded Settings hide button pulses. Script placeholder chips are compact inline-blocks.
 - The support button has gold styling and a hover effect.
 - Agency Script has its own 24-entry objection deck across eight categories. The shipped solar line is now **Agent 1** (work orders 8/8b, merged): 9 stages and a 48-entry deck verbatim from the uploaded `Agent 1_07626559.json` (revision 2; adds m9 "It's expensive", o6 "I need to speak to my spouse", s4 "I've tried solar in the past" over the old 45-entry Gio deck). It sits under Agency Script, is marked built-in, and is deletable like the old shipped line (shipGone). Untouched saved Gio copies migrate to Agent 1; edited or renamed Gio copies are preserved as custom profiles; an untouched first-revision Agent 1 copy refreshes to revision 2, while an edited one is never overwritten.
-- **Multi-pin Live** (work order 8b, merged): several objections can be pinned to the Live panel at once, with or without transcription. The stack shows a count header with **Clear all**, each card has a top **✕** to remove just that pin plus Handled/Open actions, duplicates are rejected, and pins clear on New Call and profile switch. Pinning the auto-fired live cue adds it to the same stack.
+- **Multi-pin Live** (work order 8b, merged): several objections can be pinned to the Live panel at once, with or without transcription. The stack shows a count header with **Clear all**, each card has a top **✕** to remove just that pin plus Handled/Open actions, duplicates are rejected, and pins clear on profile switch. Pinning the auto-fired live cue adds it to the same stack. **Work order 9 (local): pins now survive New Call/F2** — see the change log entry.
+- **Prospect mind-state strip** (work order 9, local): a 🧠 MIND STATES button below the ◧ ASSEMBLY LINE head (outside the stage rail) expands a one-row strip of the eight prospect states — Guarded → Willing to Talk → Feeling Understood → Seeing the Problem Clearly → Wanting a Better Way → Seeing a Possible Fit → Feeling Reassured → Ready for the Next Step — over the same animated conveyor line as the stage rail. Hidden by default, 8px chip type, horizontal clip-path reveal; long labels ellipsize with full text in the title so it fits narrow monitors.
 
 An earlier November 19 console had one shared transcription/Brain URL field. **That diagnosis does not describe the current repository.** Do not reintroduce or re-fix the old structure without checking the current code.
 
 ## 4. Verified change log
+
+### Work order 9 — mind-state strip + pins survive New Call — implemented locally 2026-11-29
+
+Status: **implemented locally, not merged** (base `984edc7`, main blob `57d31d6`). Awaiting the user's re-uploaded Agent 1 `.json` (request 1) and push approval.
+
+What changed (requested items 2/2a and 3; item 1 pending the re-upload):
+
+1. **Agent 1 profile JSON (request 1) — PENDING.** No attachment arrived with the work order. Current main already ships Agent 1 verbatim from `Agent 1_07626559.json` revision 2, marked built-in and deletable (work orders 8/8b). The user confirmed the intended file is a **new revision** and will re-upload; apply it as the shipped deletable Agent 1 when it arrives (same embedding/migration pattern as 8b, keeping the prior revision as an exact-match migration baseline).
+2. **Prospect mind-state strip (requests 2/2a).** New `#mindBar` sits directly below the ◧ ASSEMBLY LINE `.p-head`, **outside** the stage rail (`#rail`) and stage card. A small **🧠 MIND STATES ▸** button toggles `#mindStates`, which reveals the eight states (Guarded, Willing to Talk, Feeling Understood, Seeing the Problem Clearly, Wanting a Better Way, Seeing a Possible Fit, Feeling Reassured, Ready for the Next Step) **horizontally** via a `clip-path: inset(0 100% 0 0) → inset(0)` transition (~0.5s) plus opacity. Behind the chips runs the **same `conv` conveyor-line animation** as the stage rail (2px dashed line). Chips are 8px bold type, `flex:1 1 0` with ellipsis + full-text `title`, verified on one row inside the pane at 1366px and 1024px. Hidden by default on every load (session-only, not persisted); `aria-expanded`/`aria-hidden` track state; the existing global reduced-motion rule disables the animation/transition. Handler lives in the delegated click path.
+3. **Pins survive New Call (request 3).** `newCall()` no longer clears `S.pins` (it still clears the auto-cue `S.spiel`, transcript, lead, stage, etc.). A pinned auto-cue remains as a normal pin card after F2. `fireSpiel()` now sets `S.pinned` from the pin stack, so a re-fired cue that is already pinned shows the 📌 badge / **Unpin** label and keeps the cue-lock instead of offering a duplicate Pin. Per-card ✕, Clear all, Handled, duplicate rejection, Undo restore and **profile-switch clearing are unchanged**. Pins remain session state (not persisted across reload).
+
+Checks actually performed (distinguish real vs mocked):
+- **25 mocked jsdom checks, all passing** (`/tmp/qwenwork/wo9/test-jsdom.js`, mocked fetch): strip placement/labels/default-hidden/toggle/ARIA/CSS rules, rail intact; pin stack of 2–3 survives `newCall()` and a real F2 keydown while lead/stage/transcript still clear; per-card delete, Clear all, Handled logging, duplicate rejection, auto-cue pin → F2 → re-fire (Unpin + lock) → unpin, profile-switch clearing, Undo restore.
+- **9 REAL Chromium checks, all passing** (Playwright, served over `http://127.0.0.1:8090`, no mocks): strip hidden by default below the head; press expands horizontally (mid-transition clip captured, final `inset(0px)`), conveyor `conv` animation running; 8 chips on one row at 8px inside the pane at **1366×768 and 1024×700**; second press hides; two pins survive a real F2 keypress with count header; delete-one/Clear all after F2; Agent 1 rail intact (9 stages, "[Confused]" stage 1); zero page/console errors. Screenshots captured.
+- `vm.Script` syntax check of the app script; `git diff --check` clean.
+- **Not run:** no microphone test, no calendar-provider network test this round (calendar code untouched), no Cloudflare/hosted-CORS test. The strip's fit was verified at two viewport widths, not every monitor; very narrow panes ellipsize labels (full text on hover).
+
+Known limitations / follow-up:
+- Request 1 (new Agent 1 JSON) is **not implemented** — the attachment never arrived; the user will re-upload. Until then the shipped Agent 1 remains revision 2 of `Agent 1_07626559.json`.
+- Mind-state strip is display-only (no per-state selection/tracking was requested). Expanded state is not persisted; it starts hidden on each load.
+- Pins surviving F2 means a stale pin can carry into the next call by design — the agent removes it with the card ✕, Clear all, or Handled. Undo after F2 still restores the pre-call pin snapshot.
 
 ### Work order 8b — revised Agent 1 JSON, second verified calendar, multi-pin — merged 2026-11-29
 

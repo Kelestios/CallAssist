@@ -2,7 +2,7 @@
 
 Orientation for users and AI agents working on [Kelestios/CallAssist](https://github.com/Kelestios/CallAssist).
 
-**Updated:** 2026-11-29. **Current `main` application blob:** `ea536d5fa3bb66cdfe3913075a5357053dd0ed7f` (work order 10, **merged** by fast-forward push of commit `94c2884` with the user's approval. Previous main blob `e94228a6c222fc31d6c91e547f20b6bd6456425f` = work order 9 via `a31986b`; before that `57d31d62b05f86ffb6949c47cd616203c6e62517` = work orders 8/8b via `7a258c0` + `87716e4`). Use the commit containing each entry for its merge history. **Work order 9 request 1 (new Agent 1 JSON) remains pending the user's re-upload** — the shipped Agent 1 is still revision 2 of `Agent 1_07626559.json`.
+**Updated:** 2026-11-29. **Current `main` application blob:** `8f041a4275b25b5b2c645244642b85acc8ac6e7b` (work order 11, **merged** by fast-forward push of commit `8410445` with the user's pre-approval. Previous main blob `ea536d5fa3bb66cdfe3913075a5357053dd0ed7f` = work order 10 via `94c2884`; before that `e94228a6c222fc31d6c91e547f20b6bd6456425f` = work order 9 via `a31986b`). Use the commit containing each entry for its merge history. **Work order 9 request 1 (new Agent 1 JSON) remains pending the user's re-upload** — the shipped Agent 1 is still revision 2 of `Agent 1_07626559.json`.
 
 This is a snapshot, not a claim that the repository will remain unchanged. Check the current branch and source before starting a new work order.
 
@@ -59,7 +59,7 @@ An earlier November 19 console had one shared transcription/Brain URL field. **T
 
 ### Work order 11 — Prospect Stage button icon-only while expanded — merged 2026-11-29
 
-Status: **merged to `main`** 2026-11-29 by fast-forward push with the user's pre-approval ("merge right away"). Application blob recorded in the header after remote verification.
+Status: **merged to `main`** 2026-11-29 by fast-forward push with the user's pre-approval ("merge right away") — commit [`8410445`](https://github.com/Kelestios/CallAssist/commit/8410445049bfcbe3c730108c542b9a4005ec53f9), base `52590f8`. Application blob `8f041a4275b25b5b2c645244642b85acc8ac6e7b` (verified on remote `main`).
 
 What changed (only the requested item):
 - **Icon-only expanded button.** The PROSPECT STAGE label is wrapped in `.ms-label`; `#mindBar.open #btnMind .ms-label{display:none}` hides it while the tiles are expanded, so the button disappears into just 🧠 + the rotated caret (measured 134.2px → 38.9px), giving the tiles the full row. Collapsing restores the label. An `aria-label` keeps the button named for assistive tech while the visible text is hidden. No other behavior changed (hidden-by-default, horizontal reveal, conveyor line, colors, 8px type all kept).

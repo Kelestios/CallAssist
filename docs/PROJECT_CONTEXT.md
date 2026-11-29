@@ -2,7 +2,7 @@
 
 Orientation for users and AI agents working on [Kelestios/CallAssist](https://github.com/Kelestios/CallAssist).
 
-**Updated:** 2026-11-29. **Current `main` application blob:** `3c7aac58a598ff7773ae890980d3de3bdfc4c19a` (work order 13, **merged** by fast-forward push of commit `d72ca52` with the user's approval. Previous main blob `36d0b3ff9929669b0cdab83e9bf4c2f49b783b46` = work order 12 via `ac687ab`; before that `8f041a4275b25b5b2c645244642b85acc8ac6e7b` = work order 11 via `8410445`). Use the commit containing each entry for its merge history. **Work order 14 (shift timer, break timer, attention animations) is implemented locally on top of `3d912fc`, not merged.** Work order 13 resolved work order 9's pending request 1 (uploaded Agent 1 JSON).
+**Updated:** 2026-11-29. **Current `main` application blob:** `c9e63cf0b725464d6a8eeb89a6b6e5445486e1cf` (work order 14, **merged** by fast-forward push of commit `958c5ed` with the user's approval. Previous main blob `3c7aac58a598ff7773ae890980d3de3bdfc4c19a` = work order 13 via `d72ca52`; before that `36d0b3ff9929669b0cdab83e9bf4c2f49b783b46` = work order 12 via `ac687ab`). Use the commit containing each entry for its merge history. Work order 13 resolved work order 9's pending request 1 (uploaded Agent 1 JSON).
 
 This is a snapshot, not a claim that the repository will remain unchanged. Check the current branch and source before starting a new work order.
 
@@ -54,15 +54,15 @@ Use current Git source and commit history to resolve implementation questions. D
 - **Prospect Stage tiles** (work orders 9–12, merged): a 🧠 PROSPECT STAGE button **under the stage rail** (01 HOOK … 09 BANK, inside the script scroll) expands a one-row tiled strip of the eight prospect states — Guarded → Willing to Talk → Feeling Understood → Seeing PRBLM Clearly → Wanting a Better Way → Seeing Possible Fit → Feeling Reassured → RDY 4 Next Step (full wording in hover titles) — over the same animated conveyor line as the stage rail. Hidden by default, 8px tile type, horizontal clip-path reveal; while expanded the button is icon-only. The field and tiles are **color coded red → yellow → green** (hue 0→120) with self-contained light backgrounds + dark text (contrast ≥ 4.5:1 in every theme, dark included); long labels ellipsize with full text in the title.
 - **✨ Features overview** (work order 12, merged): footer button between Quick intro and Support opens a seven-card modal covering Calendar, Company, Qualifiers, Script editor, Objections, Callback timer and AI Live Transcription. Closes via ✕ / Got it / backdrop / Escape.
 - **Category management** (work order 12, merged): in the objections desk's ✎ Edit mode, add a category from the pad, rename its emoji/name/sub in place, or delete it (with its replies) with Undo restore.
-- **Shift & break timers + ⌨️ Hotkeys** (work order 14, local): centered footer ⌛ shift cluster (■ stop / ⌛ log / ▶⏸ pause-play) with per-day unpaused hours, date-range totals, and campaign-file persistence; ⏲️ Break Timer with 10/15/30/60/custom presets ringing via the alarm voice; a ⌨️ Hotkeys popup replaces the footer key spans with nine click-to-remap mappings (only F2 / ← → / Ctrl+` mapped by default; edit, objections, callbacks, qualifiers, back-to-script ship unset; Ctrl/Alt/Shift combos allowed). The 📜 pill and ✓ Done editing pulse while active, clipped to their bars.
+- **Shift & break timers + ⌨️ Hotkeys** (work order 14, merged): centered footer ⌛ shift cluster (■ stop / ⌛ log / ▶⏸ pause-play) with per-day unpaused hours, date-range totals, and campaign-file persistence; ⏲️ Break Timer with 10/15/30/60/custom presets ringing via the alarm voice; a ⌨️ Hotkeys popup replaces the footer key spans with nine click-to-remap mappings (only F2 / ← → / Ctrl+` mapped by default; edit, objections, callbacks, qualifiers, back-to-script ship unset; Ctrl/Alt/Shift combos allowed). The 📜 pill and ✓ Done editing pulse while active, clipped to their bars.
 
 An earlier November 19 console had one shared transcription/Brain URL field. **That diagnosis does not describe the current repository.** Do not reintroduce or re-fix the old structure without checking the current code.
 
 ## 4. Verified change log
 
-### Work order 14 — shift timer, break timer, attention animations — implemented locally 2026-11-29
+### Work order 14 — shift timer, break timer, hotkeys popup, attention animations — merged 2026-11-29
 
-Status: **implemented locally, not merged** (base `3d912fc`, main blob `3c7aac5`). Awaiting push approval.
+Status: **merged to `main`** 2026-11-29 by fast-forward push with the user's approval — commit [`958c5ed`](https://github.com/Kelestios/CallAssist/commit/958c5ed1f47600daa852b6f8058ddcff6d2981dd), base `3d912fc`. Application blob `c9e63cf0b725464d6a8eeb89a6b6e5445486e1cf` (verified on remote `main`). Includes the two pre-merge revisions: the ⌨️ Hotkeys popup replacing the footer key spans, and the five unset default mappings with Ctrl/Alt/Shift combo support.
 
 What changed (only the requested items; previous merged work preserved):
 

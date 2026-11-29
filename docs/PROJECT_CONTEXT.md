@@ -2,7 +2,7 @@
 
 Orientation for users and AI agents working on [Kelestios/CallAssist](https://github.com/Kelestios/CallAssist).
 
-**Updated:** 2026-11-29. **Current `main` application blob:** `36d0b3ff9929669b0cdab83e9bf4c2f49b783b46` (work order 12, **merged** by fast-forward push of commit `ac687ab` with the user's pre-approval. Previous main blob `8f041a4275b25b5b2c645244642b85acc8ac6e7b` = work order 11 via `8410445`; before that `ea536d5fa3bb66cdfe3913075a5357053dd0ed7f` = work order 10 via `94c2884`). Use the commit containing each entry for its merge history. **Work order 13 (uploaded Agency + Agent 1 exports; Agent 1 revision 3) is implemented locally on top of `85cf4b8`, not merged** — it resolves work order 9's pending request 1.
+**Updated:** 2026-11-29. **Current `main` application blob:** `3c7aac58a598ff7773ae890980d3de3bdfc4c19a` (work order 13, **merged** by fast-forward push of commit `d72ca52` with the user's approval. Previous main blob `36d0b3ff9929669b0cdab83e9bf4c2f49b783b46` = work order 12 via `ac687ab`; before that `8f041a4275b25b5b2c645244642b85acc8ac6e7b` = work order 11 via `8410445`). Use the commit containing each entry for its merge history. Work order 13 resolved work order 9's pending request 1 (uploaded Agent 1 JSON).
 
 This is a snapshot, not a claim that the repository will remain unchanged. Check the current branch and source before starting a new work order.
 
@@ -59,9 +59,9 @@ An earlier November 19 console had one shared transcription/Brain URL field. **T
 
 ## 4. Verified change log
 
-### Work order 13 — uploaded Agency + Agent 1 exports applied (Agent 1 revision 3) — implemented locally 2026-11-29
+### Work order 13 — uploaded Agency + Agent 1 exports applied (Agent 1 revision 3) — merged 2026-11-29
 
-Status: **implemented locally, not merged** (base `85cf4b8`, main blob `36d0b3f`). Awaiting push approval. Resolves work order 9's pending request 1.
+Status: **merged to `main`** 2026-11-29 by fast-forward push with the user's approval — commit [`d72ca52`](https://github.com/Kelestios/CallAssist/commit/d72ca52a698cac7e754f7816d6ac3acebb736813), base `85cf4b8`. Application blob `3c7aac58a598ff7773ae890980d3de3bdfc4c19a` (verified on remote `main`). Resolves work order 9's pending request 1.
 
 What changed (only the requested item; previous merged work preserved):
 

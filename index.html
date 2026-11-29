@@ -995,26 +995,26 @@ input[type=range]::-moz-range-thumb{width:12px;height:12px;border-radius:50%;bac
 @keyframes tIn{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
 .toast.out{animation:tOut .25s both}
 @keyframes tOut{to{opacity:0;transform:translateY(10px)}}
-#intro{position:fixed;inset:0;z-index:360;display:grid;place-items:center;padding:22px;
+#intro,#featPop{position:fixed;inset:0;z-index:360;display:grid;place-items:center;padding:22px;
   background:rgba(26,21,8,.5);backdrop-filter:blur(2px);animation:inFade .2s ease}
-#intro[hidden]{display:none}
-#intro .inCard{width:min(1120px,95vw);max-height:86vh;overflow:auto;background:var(--bg1);
+#intro[hidden],#featPop[hidden]{display:none}
+#intro .inCard,#featPop .inCard{width:min(1120px,95vw);max-height:86vh;overflow:auto;background:var(--bg1);
   border:1px solid var(--line2);border-radius:18px;box-shadow:var(--shadow2);padding:18px 20px 16px;
   animation:inUp .28s cubic-bezier(.2,.8,.25,1)}
-#intro .inHead{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;border-bottom:1px solid var(--line);padding-bottom:11px}
-#intro .inHead b{font-size:16px;letter-spacing:.02em;color:var(--forest)}
-#intro .inHead small{color:var(--mut);font-size:10.5px;letter-spacing:.05em}
-#intro .inGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(206px,1fr));gap:12px;padding:13px 0 4px}
-#intro .inCol{border:1px solid var(--line);border-radius:13px;padding:11px 13px;background:var(--surf)}
-#intro .inCol h4{margin:0 0 7px;font-size:10px;letter-spacing:.17em;color:var(--violet);display:flex;gap:7px;align-items:center}
-#intro .inCol ul{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:7px}
-#intro .inCol li{font-size:11px;line-height:1.55;color:var(--ink2)}
-#intro .inCol li b{color:var(--forest)}
-#intro kbd{font-family:inherit;font-size:9.5px;font-weight:bold;color:var(--forest);background:var(--block);
+#intro .inHead,#featPop .inHead{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;border-bottom:1px solid var(--line);padding-bottom:11px}
+#intro .inHead b,#featPop .inHead b{font-size:16px;letter-spacing:.02em;color:var(--forest)}
+#intro .inHead small,#featPop .inHead small{color:var(--mut);font-size:10.5px;letter-spacing:.05em}
+#intro .inGrid,#featPop .inGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(206px,1fr));gap:12px;padding:13px 0 4px}
+#intro .inCol,#featPop .inCol{border:1px solid var(--line);border-radius:13px;padding:11px 13px;background:var(--surf)}
+#intro .inCol h4,#featPop .inCol h4{margin:0 0 7px;font-size:10px;letter-spacing:.17em;color:var(--violet);display:flex;gap:7px;align-items:center}
+#intro .inCol ul,#featPop .inCol ul{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:7px}
+#intro .inCol li,#featPop .inCol li{font-size:11px;line-height:1.55;color:var(--ink2)}
+#intro .inCol li b,#featPop .inCol li b{color:var(--forest)}
+#intro kbd,#featPop kbd{font-family:inherit;font-size:9.5px;font-weight:bold;color:var(--forest);background:var(--block);
   border:1px solid var(--line2);border-bottom-width:2px;border-radius:6px;padding:1px 5px;margin:0 2px}
-#intro .inFoot{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:12px;padding-top:12px;
+#intro .inFoot,#featPop .inFoot{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:12px;padding-top:12px;
   border-top:1px solid var(--line)}
-#intro .inFoot .inHint{font-size:10px;color:var(--mut);letter-spacing:.04em}
+#intro .inFoot .inHint,#featPop .inFoot .inHint{font-size:10px;color:var(--mut);letter-spacing:.04em}
 @keyframes inFade{from{opacity:0}to{opacity:1}}
 @keyframes inUp{from{opacity:0;transform:translateY(16px) scale(.985)}to{opacity:1;transform:none}}
 /* Footer: intro re-opener + the Ko-fi support dock (items 1 and 6). */
@@ -1023,6 +1023,12 @@ input[type=range]::-moz-range-thumb{width:12px;height:12px;border-radius:50%;bac
   border-radius:999px;padding:3px 11px;transition:.16s}
 #btnIntro:hover{transform:translateY(-1px);box-shadow:0 4px 12px rgba(106,86,152,.24)}
 #btnIntro:focus-visible{outline:2px solid var(--violet2);outline-offset:2px}
+/* Features button (work order 12): same pill family as Quick intro, teal accent. */
+#btnFeatures{font-family:inherit;font-size:9.5px;font-weight:bold;letter-spacing:.07em;color:var(--teal);
+  cursor:pointer;background:linear-gradient(135deg,var(--infobg),var(--block));border:1px solid var(--teal2);
+  border-radius:999px;padding:3px 11px;transition:.16s}
+#btnFeatures:hover{transform:translateY(-1px);box-shadow:0 4px 12px rgba(47,109,116,.24)}
+#btnFeatures:focus-visible{outline:2px solid var(--teal2);outline-offset:2px}
 #kofiDock{position:fixed;right:16px;bottom:42px;z-index:350;width:204px;height:74px}
 #kofiDock[hidden]{display:none}
 /* Ko-fi pins its own bubble to the viewport corner; the dock keeps it above the Support button. */
@@ -1516,11 +1522,11 @@ body.ai-live #timerMini,body.ai-live #verdictMini{display:inline-flex}
             <span class="ms" title="Guarded">Guarded</span>
             <span class="ms" title="Willing to Talk">Willing to Talk</span>
             <span class="ms" title="Feeling Understood">Feeling Understood</span>
-            <span class="ms" title="Seeing the Problem Clearly">Seeing the Problem Clearly</span>
+            <span class="ms" title="Seeing the Problem Clearly">Seeing PRBLM Clearly</span>
             <span class="ms" title="Wanting a Better Way">Wanting a Better Way</span>
-            <span class="ms" title="Seeing a Possible Fit">Seeing a Possible Fit</span>
+            <span class="ms" title="Seeing a Possible Fit">Seeing Possible Fit</span>
             <span class="ms" title="Feeling Reassured">Feeling Reassured</span>
-            <span class="ms" title="Ready for the Next Step">Ready for the Next Step</span>
+            <span class="ms" title="Ready for the Next Step">RDY 4 Next Step</span>
           </div></div>
         </div>
         <div id="stageCard"></div>
@@ -1574,6 +1580,7 @@ body.ai-live #timerMini,body.ai-live #verdictMini{display:inline-flex}
   <span><b>E</b> edit script</span><span><b>O</b> objections</span><span><b>F2</b> new call</span>
   <span><b>L</b> callbacks</span><span><b>Q</b> qualifiers</span><span class="hs"><b>← →</b> stages</span><span class="hs"><b>drag ⇄</b> resize</span>
   <button id="btnIntro" title="Show the quick intro again" aria-expanded="false" aria-controls="intro">❔ Quick intro</button>
+  <button id="btnFeatures" title="What this desk can do" aria-expanded="false" aria-controls="featPop">✨ Features</button>
   <button id="credit" title="Show or hide the Ko-fi support widget" aria-expanded="false" aria-controls="kofiDock">☕ Support us!<i>▾</i></button>
 </footer>
 </div>
@@ -1626,6 +1633,47 @@ body.ai-live #timerMini,body.ai-live #verdictMini{display:inline-flex}
     </div>
     <div class="inFoot"><button class="btn sun" id="inDismiss">Dismiss</button>
       <span class="inHint">Press <kbd>Esc</kbd> to close. Every <kbd>key</kbd> above is a live desk shortcut.</span></div>
+  </div>
+</div>
+
+<div id="featPop" hidden>
+  <div class="inCard" role="dialog" aria-modal="true" aria-labelledby="featTitle">
+    <div class="inHead"><b id="featTitle">✨ Features — what this desk can do</b>
+      <small>Everything runs in your browser; nothing leaves this device unless you switch on AI.</small>
+      <button class="btn mini" id="featClose" style="margin-left:auto">✕ Close</button></div>
+    <div class="inGrid">
+      <div class="inCol"><h4>🗓 Calendar</h4><ul>
+        <li>Just paste your campaign's booking link in <b>Qualifiers ▸ 🗓 Calendar</b> and Save.</li>
+        <li>Verified links connect instantly and <b>mirror the real open slots</b> into the date/time picker — read-only, it never books for you.</li>
+        <li>Other links connect via the local resolver or a one-time Calendar ID paste. Settings travel with your campaign .json.</li>
+      </ul></div>
+      <div class="inCol"><h4>🏢 Company</h4><ul>
+        <li>The <b>Company</b> button holds your campaign identity: name, phone, email, region and service addresses.</li>
+        <li><b>[COMPANY]</b> and <b>[COMPANY PHONE]</b> tokens in the script fill from it automatically.</li>
+      </ul></div>
+      <div class="inCol"><h4>🗂 Qualifiers</h4><ul>
+        <li>Everything the appointment page needs — lead details, gates, call context and concerns — <b>and more</b>.</li>
+        <li>Progress tracking, heard-from-call autofill, one-tap <b>Copy all</b> and .txt export.</li>
+      </ul></div>
+      <div class="inCol"><h4>✎ Script editor</h4><ul>
+        <li>Press <kbd>E</kbd> and edit any line, stage or branch in place.</li>
+        <li><b>Save Work</b> exports one campaign .json; load it next time on any machine. <b>Everything is saved locally</b> in your browser as you type.</li>
+      </ul></div>
+      <div class="inCol"><h4>⚡ Objections</h4><ul>
+        <li><b>Fully customizable spiels</b>: rewrite replies, add or delete objections — and add or remove whole categories in Edit mode.</li>
+        <li>Pin any reply to Live; pinned answers survive New Call.</li>
+      </ul></div>
+      <div class="inCol"><h4>⏰ Callback timer</h4><ul>
+        <li>Log a callback with its own timer; the <b>alarm rings before the slot</b> so a follow-up never slips.</li>
+        <li>Snooze, filter and export the log as CSV.</li>
+      </ul></div>
+      <div class="inCol"><h4>🎙 AI Live Transcription</h4><ul>
+        <li>Optional Whisper STT + off-script Brain. When set up correctly, a heard objection <b>auto-triggers its spiel</b>.</li>
+        <li>Heard details can auto-fill the qualifiers. The 🧭 guide walks you through setup.</li>
+      </ul></div>
+    </div>
+    <div class="inFoot"><button class="btn sun" id="featDismiss">Got it</button>
+      <span class="inHint">Press <kbd>Esc</kbd> to close. Reopen anytime from <b>✨ Features</b>, bottom right.</span></div>
   </div>
 </div>
 
@@ -3409,12 +3457,14 @@ function padHTML(){const keys=Object.keys(CATS).filter(k=>inCat(k).length||U.edi
   return '<button class="padtile" style="'+catVars(k)+'" data-nav-cat="'+k+'"><span class="em">'+c.em+'</span>'+
    '<span class="nm">'+esc(c.name)+'</span><span class="ct"><span>'+n+'</span><em>'+esc(c.sub||'')+'</em></span></button>'}).join('')+'</div>'+
  '<div class="padhint">Tap a category, then a reply. <b>◀ Back</b> returns here. Press <b>O</b> to collapse. '+
- (U.editObj?'Editing is on — open a reply to rewrite it.':'Press <b>✎ Edit</b> to rewrite any reply in place.')+'</div>'}
+  (U.editObj?'Editing is on — open a reply to rewrite it.':'Press <b>✎ Edit</b> to rewrite any reply in place.')+'</div>'+
+  (U.editObj?'<div class="edtools" style="margin-top:9px"><button class="btn mini" data-addcat="1">＋ Category</button></div>':'')}
 function rowHTML(o){return '<button class="orow" style="'+catVars(o.cat)+'" data-openobj="'+o.id+'"><span class="em">'+o.em+'</span>'+
  '<span class="tx"><b>'+esc(o.title)+'</b><small>'+esc(plain(o.say[0]||'').slice(0,88))+'…</small></span><span class="go">▸</span></button>'}
-function catHTML(k){const c=CATS[k]||{em:'📌',name:k,sub:''},list=inCat(k);
- return '<div class="cathead" style="'+catVars(k)+'"><span class="em">'+c.em+'</span><div><b>'+esc(c.name)+'</b><small>'+esc(c.sub||'')+'</small></div><span class="n">'+list.length+'</span></div>'+
-  list.map(rowHTML).join('')+(U.editObj?'<div class="edtools" style="margin-top:9px"><button class="btn mini" data-addobj="'+k+'">＋ Objection in this category</button></div>':'')}
+function catHTML(k){const c=CATS[k]||{em:'📌',name:k,sub:''},list=inCat(k),ed=U.editObj;
+ const ced=f=>ed?' contenteditable="true" spellcheck="false" class="ed" data-cated="'+k+'.'+f+'"':'';
+ return '<div class="cathead" style="'+catVars(k)+'"><span class="em"'+ced('em')+'>'+c.em+'</span><div><b'+ced('name')+'>'+esc(c.name)+'</b><small'+ced('sub')+'>'+esc(c.sub||'')+'</small></div><span class="n">'+list.length+'</span></div>'+
+  list.map(rowHTML).join('')+(ed?'<div class="edtools" style="margin-top:9px"><button class="btn mini" data-addobj="'+k+'">＋ Objection in this category</button><button class="btn mini bad" data-delcat="'+k+'">✕ Delete category</button></div>':'')}
 function oneHTML(id){const o=OBJ.find(x=>x.id===id);if(!o)return '<div class="empty">Reply not found.</div>';
  const c=CATS[o.cat]||{em:'📌',name:o.cat};const ed=U.editObj;
  const oed=f=>ed?' contenteditable="true" spellcheck="false" class="ed" data-oed="'+o.id+'.'+f+'"':'';
@@ -3909,6 +3959,11 @@ function showIntro(){const o=$('#intro');if(!o||!o.hidden)return;o.hidden=false;
  $('#btnIntro').setAttribute('aria-expanded','true');SFX.play('open');setTimeout(()=>$('#inDismiss').focus(),80)}
 function hideIntro(refocus){const o=$('#intro');if(!o||o.hidden)return;o.hidden=true;store.set('introSeen',true);
  $('#btnIntro').setAttribute('aria-expanded','false');if(refocus)$('#btnIntro').focus()}
+/* Features overview (work order 12): same modal pattern as the quick intro, no "seen" persistence. */
+function showFeatures(){const o=$('#featPop');if(!o||!o.hidden)return;o.hidden=false;
+ $('#btnFeatures').setAttribute('aria-expanded','true');SFX.play('open');setTimeout(()=>$('#featClose').focus(),80)}
+function hideFeatures(refocus){const o=$('#featPop');if(!o||o.hidden)return;o.hidden=true;
+ $('#btnFeatures').setAttribute('aria-expanded','false');if(refocus)$('#btnFeatures').focus()}
 const KOFI={ready:false,failed:false};
 function kofiDock(then){if(KOFI.ready){then(true);return}if(KOFI.failed){then(false);return}
  const sc=document.createElement('script');sc.src='https://storage.ko-fi.com/cdn/scripts/overlay-widget.js';sc.async=true;
@@ -4409,6 +4464,10 @@ function bind(){const s=SET;
  $('#liveGuide').onclick=e=>{if(e.target===$('#liveGuide'))liveGuideClose()};
  $('#btnIntro').onclick=()=>showIntro();
  $('#inDismiss').onclick=()=>hideIntro(true);
+ $('#btnFeatures').onclick=()=>showFeatures();
+ $('#featClose').onclick=()=>hideFeatures(true);
+ $('#featDismiss').onclick=()=>hideFeatures(true);
+ $('#featPop').addEventListener('click',e=>{if(e.target.id==='featPop')hideFeatures(true)});
  $('#intro').onclick=e=>{if(e.target===$('#intro'))hideIntro(false)};
  $('#credit').onclick=()=>setKofi($('#kofiDock').hidden);
  $('#btnSaveWork').onclick=saveWork;
@@ -4537,6 +4596,7 @@ function bind(){const s=SET;
  document.addEventListener('input',e=>{
   const ed=e.target.closest('[data-ed]');if(ed){setPath(ed.dataset.ed,ed.textContent);return}
   const oe=e.target.closest('[data-oed]');if(oe){const p=oe.dataset.oed.split('.');setOPath(p[0],p.slice(1).join('.'),oe.textContent);return}
+  const ce=e.target.closest('[data-cated]');if(ce){const p=ce.dataset.cated.split('.');if(CATS[p[0]]){CATS[p[0]][p[1]]=ce.textContent;persistSoon()}return}
   const q=e.target.closest('[data-q]');if(q){const k=q.dataset.q;S.lead[k]=q.value;delete S.autoFilled[k];
    if(q.value)S.checked[k]=true;else delete S.checked[k];saveLead();updateRow(k==='date'||k==='time'?'datetime':k);debouncedTokens()}});
  document.addEventListener('change',e=>{const f=e.target.closest&&e.target.closest('select[data-q]');if(!f)return;
@@ -4544,7 +4604,7 @@ function bind(){const s=SET;
   saveLead();updateRow(k);debouncedTokens()});
  document.addEventListener('focusout',e=>{const q=e.target;if(q&&q.dataset&&q.dataset.saddr!==undefined){CO.sites[+q.dataset.saddr].v=q.value;saveCo();debouncedTokens();return}
  if(q&&q.dataset&&q.dataset.slabel!==undefined){CO.sites[+q.dataset.slabel].l=q.value.trim()||('Site '+((+q.dataset.slabel)+1));saveCo();renderCoChips();return}
- if(e.target.closest&&e.target.closest('[data-ed],[data-oed]')){persist();renderVerdict()}});
+ if(e.target.closest&&e.target.closest('[data-ed],[data-oed],[data-cated]')){persist();renderVerdict()}});
  document.addEventListener('click',e=>{const T=e.target;
   const sf=T.closest('[data-sfx]');if(sf){SFX.play(sf.dataset.sfx);return}
   const pa=T.closest('[data-pfactivate]');if(pa){activate(pa.dataset.pfactivate);setPf(false);return}
@@ -4587,6 +4647,13 @@ function bind(){const s=SET;
     toast((P.kind==='agency'?'Agency line':'Built-in line')+' restored','ok',{label:'Undo',fn:()=>{SCRIPT=st;P.script=SCRIPT;persist();renderStage()}})}
    else toast('Custom profiles have no built-in to revert to — use Raw Markdown or reload the file','warn');return}
   if(T.closest('[data-objdone]')){clearTimeout(persistT);persist();U.editObj=false;$('#btnObjEdit').classList.remove('on');renderDeck();return}
+  if(T.closest('[data-addcat]')){const k=uid('cat');CATS[k]={em:'💬',name:'NEW CATEGORY',sub:''};
+   recolorCats();persist();U.nav={level:'cat',cat:k,id:null};renderDeck();
+   toast('Category added — rename it in place','ok');return}
+  const dcat=T.closest('[data-delcat]');if(dcat){const k=dcat.dataset.delcat,c=CATS[k];if(!c)return;
+   const stash=OBJ.slice();OBJ=OBJ.filter(o=>o.cat!==k);delete CATS[k];recolorCats();persist();
+   U.nav={level:'pad',cat:null,id:null};renderDeck();renderPivots();
+   toast('Category “'+c.name+'” deleted','warn',{label:'Undo',fn:()=>{OBJ=stash;CATS[k]=c;recolorCats();persist();renderDeck();renderPivots()}});return}
   const ao=T.closest('[data-addobj]');if(ao){const k=ao.dataset.addobj;
    const o={id:uid('o'),cat:k,em:'💬',title:'New objection',cues:[],kw:[],say:['Write the reply here.'],next:'',branches:[]};
    OBJ.push(o);persist();U.nav={level:'one',cat:k,id:o.id};renderDeck();return}
@@ -4689,6 +4756,7 @@ function bind(){const s=SET;
   if(typing&&e.key.length===1)SFX.play('type');
   if(!$('#liveGuide').hidden){if(e.key==='Escape'){e.preventDefault();SFX.play('cancel');liveGuideClose()}return}
   if(!$('#calPop').hidden){if(e.key==='Escape'){e.preventDefault();SFX.play('cancel');calPopClose()}return}
+  if(!$('#featPop').hidden){if(e.key==='Escape'){e.preventDefault();SFX.play('cancel');hideFeatures(true)}return}
   if(!$('#intro').hidden){if(e.key==='Escape'){e.preventDefault();SFX.play('cancel');hideIntro(true)}return}
   if(e.key==='F2'){e.preventDefault();SFX.play('confirm');newCall();return}
   if(e.key==='Escape'){if(U.drawer){closeDrawer();return}if(U.pfOpen){setPf(false);return}if(U.coOpen){setCo(false);return}}

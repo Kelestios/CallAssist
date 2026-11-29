@@ -1144,6 +1144,49 @@ body.ai-live #timerMini,body.ai-live #verdictMini{display:inline-flex}
 #credit:hover::after{animation:goldSheen .85s cubic-bezier(.2,.8,.25,1)}
 #credit:focus-visible{outline:2px solid var(--honey2);outline-offset:2px}
 @keyframes goldSheen{from{transform:translateX(-150%)}to{transform:translateX(260%)}}
+/* ── Work order 14: shift timer cluster, break timer, attention animations ── */
+#keys{position:relative;overflow:hidden}
+#shiftCluster{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);display:inline-flex;align-items:center;gap:4px}
+#shiftCluster .btn{padding:2px 8px;font-size:9px}
+#btnShift{min-width:128px;justify-content:center}
+#btnShift b{margin-left:5px;font-variant-numeric:tabular-nums}
+#btnShift.run{border-color:var(--leaf);color:var(--forest);background:var(--okbg)}
+#btnShift.paused{border-color:var(--honey);color:var(--amber);background:var(--warnbg)}
+#btnShiftStop[disabled]{opacity:.4;cursor:default}
+#btnShiftPP{min-width:27px;justify-content:center}
+#btnBreak{margin-left:22px}
+#btnBreak.run{border-color:var(--teal2);color:var(--teal);background:var(--infobg)}
+#btnBreak.ring{border-color:var(--terra2);color:var(--brick);background:var(--badbg);animation:doneAttn 1s ease-in-out infinite}
+.shiftPop,.breakPop{position:fixed;left:50%;transform:translateX(-50%);bottom:42px;z-index:355;width:min(370px,92vw);
+  background:var(--bg1);border:1px solid var(--line2);border-radius:14px;box-shadow:var(--shadow2);padding:12px 14px}
+.shiftPop[hidden],.breakPop[hidden]{display:none}
+.hotkeyPop{position:fixed;left:14px;bottom:42px;z-index:355;width:min(340px,92vw);
+  background:var(--bg1);border:1px solid var(--line2);border-radius:14px;box-shadow:var(--shadow2);padding:12px 14px}
+.hotkeyPop[hidden]{display:none}
+.hkRow{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:3px 0;font-size:10.5px;color:var(--ink2)}
+.hkRow .btn{min-width:86px;justify-content:center;font-variant-numeric:tabular-nums}
+.spHead{display:flex;align-items:center;gap:8px;margin-bottom:9px}
+.spHead b{font-size:11px;letter-spacing:.12em;color:var(--forest)}
+.spHead .btn{margin-left:auto}
+.spRange{display:flex;gap:8px;margin-bottom:8px}
+.spRange label{flex:1;font-size:9px;letter-spacing:.08em;color:var(--mut);display:flex;flex-direction:column;gap:3px}
+.spRange input{font-family:inherit;font-size:11px;padding:4px 6px;border:1px solid var(--line2);border-radius:7px;background:var(--surf);color:var(--ink)}
+.spRow{display:flex;justify-content:space-between;font-size:10.5px;color:var(--ink2);padding:3px 2px;border-bottom:1px dashed var(--line)}
+.spRow b{font-variant-numeric:tabular-nums;color:var(--forest)}
+.spTotal{margin-top:8px;font-size:10.5px;color:var(--mut)}
+.spTotal b{color:var(--forest);font-variant-numeric:tabular-nums}
+.spPresets{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px}
+#breakPop .row{display:flex;gap:6px}
+#breakPop input{flex:1;font-family:inherit;font-size:11px;padding:4px 6px;border:1px solid var(--line2);border-radius:7px;background:var(--surf);color:var(--ink)}
+#breakStatus{margin-top:8px;font-size:10.5px;color:var(--ink2)}
+/* Attention animations (items 3/3a): dramatic but contained — the bars clip overflow,
+   transforms stay small, and the global reduced-motion rule disables them. */
+#topbar{overflow:hidden}
+#profPill.on{animation:pfAttn 1.5s ease-in-out infinite}
+@keyframes pfAttn{0%,100%{transform:scale(1);filter:brightness(1)}50%{transform:scale(1.03);filter:brightness(1.18) saturate(1.3)}}
+.deck-nav{overflow:hidden}
+.btn.attn{animation:doneAttn 1.4s ease-in-out infinite}
+@keyframes doneAttn{0%,100%{transform:scale(1);box-shadow:0 0 0 0 var(--tint-honey)}50%{transform:scale(1.04);box-shadow:0 0 0 3px var(--tint-honey)}}
 #credit:focus-visible{outline:2px solid var(--honey);outline-offset:2px}
 #credit.on{background:var(--g-sun);color:var(--on-warm);box-shadow:0 0 0 3px var(--tint-honey);transform:translateY(-1px)}
 #credit i{font-style:normal;font-size:8px;opacity:.6;transition:transform .2s ease}
@@ -1369,6 +1412,15 @@ body.ai-live #timerMini,body.ai-live #verdictMini{display:inline-flex}
       </div>
 
       <div class="sec">
+        <h3>⌛ SHIFT TIMER</h3>
+        <div class="body">
+          <div class="fld"><span class="lbl">PAUSE / PLAY HOTKEY</span>
+            <div class="row"><button class="btn mini" id="shiftKeyCap" title="Click, then press the new key combination">Ctrl+`</button><button class="btn mini ghost" id="shiftKeyReset">↺ Default</button></div></div>
+          <p class="note">Start, pause and stop the shift from the ⌛ cluster in the bottom bar. Unpaused hours are saved on this device and travel with <b>Save Work</b>. Click the ⌛ button for the day log and date-range totals. The ⏲️ Break Timer rings after 10 / 15 / 30 / 60 minutes or a custom length.</p>
+        </div>
+      </div>
+
+      <div class="sec">
         <h3>🎚 READ-ALOUD &amp; LAYOUT</h3>
         <div class="body">
           <div class="fld"><span class="lbl">READ-ALOUD SIZE</span><div class="row"><input type="range" id="readRange" min="14" max="27" step="1" value="17"><span class="val" id="readVal">17px</span></div></div>
@@ -1577,8 +1629,13 @@ body.ai-live #timerMini,body.ai-live #verdictMini{display:inline-flex}
 </div>
 
 <footer id="keys">
-  <span><b>E</b> edit script</span><span><b>O</b> objections</span><span><b>F2</b> new call</span>
-  <span><b>L</b> callbacks</span><span><b>Q</b> qualifiers</span><span class="hs"><b>← →</b> stages</span><span class="hs"><b>drag ⇄</b> resize</span>
+  <button class="btn mini" id="btnHotkeys" aria-expanded="false" aria-controls="hotkeyPop" title="View and remap the desk hotkeys">⌨️ Hotkeys</button>
+  <button class="btn mini" id="btnBreak" aria-expanded="false" aria-controls="breakPop" title="Preset break alarm — 10 / 15 / 30 / 60 min or custom">⏲️ Break Timer</button>
+  <span id="shiftCluster">
+    <button class="btn mini bad" id="btnShiftStop" title="Stop the shift for today" disabled>■</button>
+    <button class="btn mini" id="btnShift" aria-expanded="false" aria-controls="shiftPop" title="Shift timer — open the day log and range totals">⌛ Shift timer <b id="shiftTime">0:00:00</b></button>
+    <button class="btn mini sun" id="btnShiftPP" title="Start / pause the shift (Ctrl+`)">▶</button>
+  </span>
   <button id="btnIntro" title="Show the quick intro again" aria-expanded="false" aria-controls="intro">❔ Quick intro</button>
   <button id="btnFeatures" title="What this desk can do" aria-expanded="false" aria-controls="featPop">✨ Features</button>
   <button id="credit" title="Show or hide the Ko-fi support widget" aria-expanded="false" aria-controls="kofiDock">☕ Support us!<i>▾</i></button>
@@ -1597,6 +1654,31 @@ body.ai-live #timerMini,body.ai-live #verdictMini{display:inline-flex}
 
 <div id="calPop" hidden></div>
 
+<div id="shiftPop" class="shiftPop" hidden>
+  <div class="spHead"><b>⌛ SHIFT LOG — UNPAUSED HOURS</b><button class="btn tiny ghost" id="shiftPopClose">✕</button></div>
+  <div class="spRange"><label>FROM <input type="date" id="shiftFrom"></label><label>TO <input type="date" id="shiftTo"></label></div>
+  <div id="shiftDays"></div>
+  <div class="spTotal" id="shiftTotal"></div>
+</div>
+
+<div id="breakPop" class="breakPop" hidden>
+  <div class="spHead"><b>⏲️ BREAK TIMER</b><button class="btn tiny ghost" id="breakPopClose">✕</button></div>
+  <div class="spPresets">
+    <button class="btn mini" data-breakmin="10">10 min</button>
+    <button class="btn mini" data-breakmin="15">15 min</button>
+    <button class="btn mini" data-breakmin="30">30 min</button>
+    <button class="btn mini" data-breakmin="60">60 min</button>
+  </div>
+  <div class="row"><input type="number" id="breakCustom" min="1" max="480" placeholder="Custom minutes"><button class="btn mini sun" id="breakCustomGo">Start</button></div>
+  <div id="breakStatus"></div>
+</div>
+
+<div id="hotkeyPop" class="hotkeyPop" hidden>
+  <div class="spHead"><b>⌨️ HOTKEYS — CLICK A KEY TO REMAP</b><button class="btn tiny ghost" id="hotkeyPopClose">✕</button></div>
+  <div id="hkRows"></div>
+  <div class="spTotal">drag ⇄ resizes panels · Esc closes menus<button class="btn tiny ghost" id="hkReset" style="margin-left:8px">↺ Defaults</button></div>
+</div>
+
 <div id="intro" hidden>
   <div class="inCard" role="dialog" aria-modal="true" aria-labelledby="inTitle">
     <div class="inHead"><b id="inTitle">Quick intro — how to drive the desk</b>
@@ -1604,12 +1686,12 @@ body.ai-live #timerMini,body.ai-live #verdictMini{display:inline-flex}
     <div class="inGrid inGrid5">
       <div class="inCol"><h4>🎛 Controls</h4><ul>
         <li>The header buttons decide <b>what sits on the bench</b>: ⚡ Objections, 🗂 Qualifiers, 🎙 Live, plus 🔄 New call and ⏰ Callbacks.</li>
-        <li>A desk you close turns into a <b>vertical rail</b> on the right edge. Click the rail or press <kbd>O</kbd> to bring it back.</li>
+        <li>A desk you close turns into a <b>vertical rail</b> on the right edge. Click the rail to bring it back — or map a key in <kbd>⌨️ Hotkeys</kbd>.</li>
         <li>Drag the <b>⇄ divider</b> to trade script room for deck room. <kbd>⚙ SETTINGS</kbd> and <kbd>🗂 QUALIFICATIONS</kbd> slide the side panels open and shut.</li>
-        <li>Keys: <kbd>E</kbd> edit · <kbd>O</kbd> objections · <kbd>Q</kbd> qualifiers · <kbd>L</kbd> callbacks · <kbd>F2</kbd> new call · <kbd>← →</kbd> stages.</li>
+        <li>Keys: <kbd>F2</kbd> new call · <kbd>← →</kbd> stages · <kbd>Ctrl+`</kbd> shift ⏯. Map edit / objections / qualifiers / callbacks yourself in <kbd>⌨️ Hotkeys</kbd> (Ctrl / Alt / Shift combos allowed).</li>
       </ul></div>
       <div class="inCol"><h4>✎ Edit anything</h4><ul>
-        <li>Press <kbd>✎ Edit script</kbd> (or <kbd>E</kbd>). Every line, coach note, stage title and branch turns clickable.</li>
+        <li>Press <kbd>✎ Edit script</kbd> (or your mapped key from <kbd>⌨️ Hotkeys</kbd>). Every line, coach note, stage title and branch turns clickable.</li>
         <li>Click it, type, press <b>Done</b>. Objection replies, qualifiers, company details and callbacks work the same way.</li>
         <li><b>New stage</b>, <b>new line</b> and <b>Undo</b> sit in that same strip. Edits save to this browser the moment you press Done.</li>
       </ul></div>
@@ -1656,7 +1738,7 @@ body.ai-live #timerMini,body.ai-live #verdictMini{display:inline-flex}
         <li>Progress tracking, heard-from-call autofill, one-tap <b>Copy all</b> and .txt export.</li>
       </ul></div>
       <div class="inCol"><h4>✎ Script editor</h4><ul>
-        <li>Press <kbd>E</kbd> and edit any line, stage or branch in place.</li>
+        <li>Press <kbd>✎ Edit</kbd> (or map a key in <kbd>⌨️ Hotkeys</kbd>) and edit any line, stage or branch in place.</li>
         <li><b>Save Work</b> exports one campaign .json; load it next time on any machine. <b>Everything is saved locally</b> in your browser as you type.</li>
       </ul></div>
       <div class="inCol"><h4>⚡ Objections</h4><ul>
@@ -1897,11 +1979,13 @@ function ripple(x,y,c){if(!SET.ripple)return;const d=document.createElement('div
 const SETDEF={theme:'solar',threshold:150,campZone:'PT',clockZone:'PT',agent:'Joe',alarmOn:true,alarmLead:10,alarmVol:70,cbZone:'PT',
  sfx:true,sfxVol:65,sfxPack:'default',hoverSfx:false,typeSfx:true,ripple:true,ai:false,source:'browser',channel:'customer',lang:'en-US',
  sens:.45,cooldown:2.5,autoSpiel:true,autoFill:true,sticky:true,brainOn:false,readSize:17,spacing:'comfortable',
- deck:50,coach:true,tapLog:true,autoLog:true};
+ deck:50,coach:true,tapLog:true,autoLog:true,shiftKey:'Ctrl+`',
+ keys:{edit:'',obj:'',newcall:'F2',cb:'',qual:'',resume:'',next:'ArrowRight',prev:'ArrowLeft'}};
 let BOOTED=false;
 const store={get(k,f){try{const v=localStorage.getItem('gceleste.v24.'+k);return v?JSON.parse(v):f}catch(e){return f}},
  set(k,v){try{localStorage.setItem('gceleste.v24.'+k,JSON.stringify(v));if(BOOTED)markDirty(k)}catch(e){}}};
 let SET=Object.assign({},SETDEF,store.get('set',{}));
+SET.keys=Object.assign({},SETDEF.keys,(SET.keys&&typeof SET.keys==='object')?SET.keys:{});
 if(!THEMES[SET.theme])SET.theme='solar';
 if(SET.sfxPack!=='sw')SET.sfxPack='default';
 const saveSet=()=>store.set('set',SET);
@@ -3453,13 +3537,13 @@ function deckNav(){const n=U.nav,q=U.q.trim();
  else if(n.level==='one'){const o=OBJ.find(x=>x.id===n.id);if(o){const c=CATS[o.cat]||{em:'📌',name:o.cat};
   h+='<span class="crumb"><span class="sep">›</span><button class="btn tiny" data-nav-cat="'+o.cat+'">'+c.em+' '+esc(c.name)+'</button><span class="sep">›</span><b>'+o.em+' '+esc(o.title)+'</b></span>'}}
  if(!q&&n.level!=='pad')h+='<button class="btn mini warn" data-nav-back="1" style="margin-left:auto">◀ Back</button>';
- if(U.editObj)h+='<button class="btn mini sun" data-objdone="1" style="margin-left:auto"><span class="edit-icon" aria-hidden="true">✓</span> Done editing</button>';
+ if(U.editObj)h+='<button class="btn mini sun attn" data-objdone="1" title="Press again to finish editing" style="margin-left:auto"><span class="edit-icon" aria-hidden="true">✓</span> Done editing</button>';
  $('#deckNav').innerHTML=h}
 function padHTML(){const keys=Object.keys(CATS).filter(k=>inCat(k).length||U.editObj);
  return '<div class="pad">'+keys.map(k=>{const c=CATS[k],n=inCat(k).length;
   return '<button class="padtile" style="'+catVars(k)+'" data-nav-cat="'+k+'"><span class="em">'+c.em+'</span>'+
    '<span class="nm">'+esc(c.name)+'</span><span class="ct"><span>'+n+'</span><em>'+esc(c.sub||'')+'</em></span></button>'}).join('')+'</div>'+
- '<div class="padhint">Tap a category, then a reply. <b>◀ Back</b> returns here. Press <b>O</b> to collapse. '+
+ '<div class="padhint">Tap a category, then a reply. <b>◀ Back</b> returns here. Map a collapse key in <b>⌨️ Hotkeys</b>. '+
   (U.editObj?'Editing is on — open a reply to rewrite it.':'Press <b>✎ Edit</b> to rewrite any reply in place.')+'</div>'+
   (U.editObj?'<div class="edtools" style="margin-top:9px"><button class="btn mini" data-addcat="1">＋ Category</button></div>':'')}
 function rowHTML(o){return '<button class="orow" style="'+catVars(o.cat)+'" data-openobj="'+o.id+'"><span class="em">'+o.em+'</span>'+
@@ -4072,7 +4156,7 @@ function importCampaign(text,fname){let j=null;try{j=JSON.parse(text)}catch(e){t
  const p=s.p,prevId=activeId,stashP=clone(P),stashCO=clone(CO),stashSET=clone(SET),stashCAL=clone(CAL);
  const prof={id:uid('p'),name:p.name,kind:'custom',em:p.em,script:p.script,obj:p.obj,cats:colorCats(p.cats),
   fields:p.fields,gates:p.gates,rules:p.rules};
- PROFILES.push(prof);saveProfiles();CO_FROM(p.company);if(p.settings)SET_FROM(p.settings);calApplyJ(p.cal);
+ PROFILES.push(prof);saveProfiles();CO_FROM(p.company);if(p.settings)SET_FROM(p.settings);calApplyJ(p.cal);SHIFT_FROM(p.shift);
  activate(prof.id);renderAll();clearDirty();
  toast('Loaded '+p.name+(s.warn.length?' · '+s.warn.join(', '):''),'ok',
   {label:'Undo',fn:()=>{const i=PROFILES.findIndex(x=>x.id===prof.id);if(i>=0)PROFILES.splice(i,1);
@@ -4080,7 +4164,9 @@ function importCampaign(text,fname){let j=null;try{j=JSON.parse(text)}catch(e){t
    Object.keys(SET).forEach(k=>delete SET[k]);Object.assign(SET,stashSET);saveSet();
    Object.keys(CAL).forEach(k=>delete CAL[k]);Object.assign(CAL,stashCAL);saveCal();calAfterSwitch();
    saveProfiles();activate(PROFILES.some(x=>x.id===prevId)?prevId:'agency');renderCo();renderAll();toast('Load undone','warn')}})}
-function setPf(o){U.pfOpen=o;document.body.classList.toggle('pf-open',o);$('#profPill').classList.toggle('on',o);if(o){U.coOpen=false;document.body.classList.remove('co-open');renderProfiles()}measure()}
+function setPf(o){U.pfOpen=o;document.body.classList.toggle('pf-open',o);$('#profPill').classList.toggle('on',o);
+ if(o){U.coOpen=false;document.body.classList.remove('co-open');renderProfiles()}measure();
+ $('#profPill').title=o?'Press again to close Scripts & Profiles':'Scripts & profiles — save or load your campaign file'}
 function applyTheme(){const t=THEMES[SET.theme]?SET.theme:'solar';SET.theme=t;
  document.body.dataset.theme=t;
  $('#themeSelect2').value=t;
@@ -4185,8 +4271,8 @@ function fullProfile(altName){return{type:'gceleste-profile',version:1,exported:
  settings:{theme:SET.theme,threshold:SET.threshold,agent:SET.agent,campZone:SET.campZone,clockZone:SET.clockZone,cbZone:SET.cbZone,
   alarmOn:SET.alarmOn,alarmLead:SET.alarmLead,alarmVol:SET.alarmVol,sfx:SET.sfx,sfxVol:SET.sfxVol,sfxPack:SET.sfxPack,
   hoverSfx:SET.hoverSfx,typeSfx:SET.typeSfx,ripple:SET.ripple,deck:SET.deck,coach:SET.coach,tapLog:SET.tapLog,autoLog:SET.autoLog,
-  readSize:SET.readSize,spacing:SET.spacing,autoSpiel:SET.autoSpiel,autoFill:SET.autoFill,sticky:SET.sticky},
- calendar:calExport(),views:clone(store.get('views',[]))}}
+  readSize:SET.readSize,spacing:SET.spacing,autoSpiel:SET.autoSpiel,autoFill:SET.autoFill,sticky:SET.sticky,shiftKey:SET.shiftKey,keys:clone(SET.keys)},
+  calendar:calExport(),views:clone(store.get('views',[])),shift:{days:clone(SHIFT.days)}}}
 function sanitizeProfile(j,fallback){const warn=[],issues=[];
  if(!j||typeof j!=='object'||Array.isArray(j))return{err:'Not a campaign file (expected one JSON object).'};
  const raw=Array.isArray(j.script)?j.script.filter(s=>s&&typeof s==='object'):[];
@@ -4226,7 +4312,8 @@ function sanitizeProfile(j,fallback){const warn=[],issues=[];
  if(j.calendar&&!jcal)issues.push({l:'w',t:'calendar in the file was not an object — ignored.'});
  if(!j.calendar)issues.push({l:'i',t:'This file has no calendar settings — older file, nothing to restore.'});
  return{p:{name:String(j.name||fallback||'Imported campaign').slice(0,48),em:String(j.em||'📁').slice(0,4),
-  script:script,obj:obj,cats:cats,fields:fields,gates:gates,rules:rules,company:company,settings:st,cal:jcal,issues:issues},warn:warn}}
+  script:script,obj:obj,cats:cats,fields:fields,gates:gates,rules:rules,company:company,settings:st,cal:jcal,
+  shift:(j.shift&&typeof j.shift==='object'&&!Array.isArray(j.shift))?j.shift:null,issues:issues},warn:warn}}
 function CO_FROM(c){if(!c)return;
  ['name','email','phone'].forEach(k=>{if(typeof c[k]==='string')CO[k]=c[k]});
  if(Array.isArray(c.sites)&&c.sites.length){CO.sites=c.sites.map(s=>({l:String((s&&s.l)||'').slice(0,28),v:String((s&&s.v)||'')})).filter(s=>s.l||s.v);
@@ -4236,7 +4323,9 @@ function SET_FROM(s){if(!s)return;
  const N=['threshold','alarmLead','alarmVol','sfxVol','deck','readSize','cooldown','sens'],B=['alarmOn','sfx','hoverSfx','typeSfx','ripple','ai','autoSpiel','autoFill','sticky','coach','tapLog','autoLog','brainOn'];
  N.forEach(k=>{if(s[k]!==undefined&&isFinite(+s[k]))SET[k]=+s[k]});
  B.forEach(k=>{if(s[k]!==undefined)SET[k]=!!s[k]});
- ['agent','campZone','clockZone','cbZone','source','channel','lang','spacing'].forEach(k=>{if(typeof s[k]==='string'&&s[k])SET[k]=s[k]});
+ ['agent','campZone','clockZone','cbZone','source','channel','lang','spacing','shiftKey'].forEach(k=>{if(typeof s[k]==='string'&&s[k])SET[k]=s[k]});
+ if(s.keys&&typeof s.keys==='object'){const kk={};Object.keys(SETDEF.keys).forEach(k=>{if(typeof s.keys[k]==='string'&&s.keys[k])kk[k]=s.keys[k]});
+  SET.keys=Object.assign({},SETDEF.keys,kk)}
  if(s.theme&&THEMES[s.theme])SET.theme=s.theme;
  if(s.sfxPack==='sw'||s.sfxPack==='default')SET.sfxPack=s.sfxPack;
  saveSet();applyTheme();applySetUI()}
@@ -4274,6 +4363,7 @@ function profCommit(){const p=G.prof;if(!p){toast('Load a campaign file first','
  if(p.company)CO_FROM(p.company);
  if(p.settings)SET_FROM(p.settings);
  calApplyJ(p.cal);
+ SHIFT_FROM(p.shift);
  PROFILES.push(prof);saveProfiles();clearDirty();
  activate(prof.id);applySetUI();renderAll();store.set('gateSeen',true);enterDesk()}
 function readFile(file,cb){const r=new FileReader();r.onload=()=>cb(String(r.result||''));r.readAsText(file)}
@@ -4290,6 +4380,7 @@ function applySetUI(){const s=SET;
  $('#thSelect').value=String(s.threshold);$('#thLabel').textContent=s.threshold?'$'+s.threshold:'none';
  $('#campZone').value=s.campZone;$('#clockZone').value=s.clockZone;$('#agentName').value=s.agent||'Joe';
  $('#tAlarm').checked=s.alarmOn;$('#alarmLead').value=String(s.alarmLead);
+ $('#shiftKeyCap').textContent=s.shiftKey;if(!$('#hotkeyPop').hidden)renderHotkeys();
  $('#alarmVol').value=s.alarmVol;$('#alarmVolVal').textContent=s.alarmVol+'%';$('#cbZone').value=s.cbZone;
  $('#tSfx').checked=s.sfx;$('#packSelect').value=s.sfxPack==='sw'?'sw':'default';$('#sfxVol').value=s.sfxVol;$('#sfxVolVal').textContent=s.sfxVol+'%';
  $('#tHover').checked=s.hoverSfx;$('#tType').checked=s.typeSfx;$('#tRipple').checked=s.ripple;
@@ -4471,6 +4562,23 @@ function bind(){const s=SET;
  $('#featClose').onclick=()=>hideFeatures(true);
  $('#featDismiss').onclick=()=>hideFeatures(true);
  $('#featPop').addEventListener('click',e=>{if(e.target.id==='featPop')hideFeatures(true)});
+ /* Work order 14: shift cluster, break timer, hotkey capture */
+ $('#btnShiftPP').onclick=shiftToggle;
+ $('#btnShiftStop').onclick=shiftStop;
+ $('#btnShift').onclick=()=>{$('#shiftPop').hidden?openShiftPop():closeShiftPop()};
+ $('#shiftPopClose').onclick=closeShiftPop;
+ $('#shiftFrom').addEventListener('change',renderShiftPop);
+ $('#shiftTo').addEventListener('change',renderShiftPop);
+ $('#btnBreak').onclick=()=>{if(BREAK.ringing){breakCancel();toast('Break alarm stopped','ok');return}
+  const p=$('#breakPop');p.hidden=!p.hidden;$('#btnBreak').setAttribute('aria-expanded',String(!p.hidden));if(!p.hidden)renderBreak()};
+ $('#breakPopClose').onclick=()=>{$('#breakPop').hidden=true;$('#btnBreak').setAttribute('aria-expanded','false')};
+ $$('#breakPop [data-breakmin]').forEach(b=>{b.onclick=()=>breakStart(+b.dataset.breakmin)});
+ $('#breakCustomGo').onclick=()=>breakStart($('#breakCustom').value);
+ $('#shiftKeyCap').onclick=()=>keyCapStart('shift');
+ $('#shiftKeyReset').onclick=()=>{SET.shiftKey='Ctrl+`';saveSet();applySetUI();toast('Shift hotkey reset to Ctrl+`','ok')};
+ $('#btnHotkeys').onclick=()=>{const p=$('#hotkeyPop');p.hidden=!p.hidden;$('#btnHotkeys').setAttribute('aria-expanded',String(!p.hidden));if(!p.hidden)renderHotkeys()};
+ $('#hotkeyPopClose').onclick=()=>{$('#hotkeyPop').hidden=true;$('#btnHotkeys').setAttribute('aria-expanded','false')};
+ $('#hkReset').onclick=hotkeysReset;
  $('#intro').onclick=e=>{if(e.target===$('#intro'))hideIntro(false)};
  $('#credit').onclick=()=>setKofi($('#kofiDock').hidden);
  $('#btnSaveWork').onclick=saveWork;
@@ -4609,6 +4717,10 @@ function bind(){const s=SET;
  if(q&&q.dataset&&q.dataset.slabel!==undefined){CO.sites[+q.dataset.slabel].l=q.value.trim()||('Site '+((+q.dataset.slabel)+1));saveCo();renderCoChips();return}
  if(e.target.closest&&e.target.closest('[data-ed],[data-oed],[data-cated]')){persist();renderVerdict()}});
  document.addEventListener('click',e=>{const T=e.target;
+  if(!$('#shiftPop').hidden&&T.closest&&!T.closest('#shiftPop')&&!T.closest('#btnShift'))closeShiftPop();
+  if(!$('#breakPop').hidden&&T.closest&&!T.closest('#breakPop')&&!T.closest('#btnBreak')){$('#breakPop').hidden=true;$('#btnBreak').setAttribute('aria-expanded','false')}
+  if(!$('#hotkeyPop').hidden&&T.closest&&!T.closest('#hotkeyPop')&&!T.closest('#btnHotkeys')){$('#hotkeyPop').hidden=true;$('#btnHotkeys').setAttribute('aria-expanded','false')}
+  const hc=T.closest('[data-hkcap]');if(hc){keyCapStart(hc.dataset.hkcap);return}
   const sf=T.closest('[data-sfx]');if(sf){SFX.play(sf.dataset.sfx);return}
   const pa=T.closest('[data-pfactivate]');if(pa){activate(pa.dataset.pfactivate);setPf(false);return}
   const fd=T.closest('[data-flddel]');if(fd){const i=+fd.dataset.flddel;const st=clone(FIELDS);
@@ -4761,28 +4873,137 @@ function bind(){const s=SET;
   if(!$('#calPop').hidden){if(e.key==='Escape'){e.preventDefault();SFX.play('cancel');calPopClose()}return}
   if(!$('#featPop').hidden){if(e.key==='Escape'){e.preventDefault();SFX.play('cancel');hideFeatures(true)}return}
   if(!$('#intro').hidden){if(e.key==='Escape'){e.preventDefault();SFX.play('cancel');hideIntro(true)}return}
-  if(e.key==='F2'){e.preventDefault();SFX.play('confirm');newCall();return}
+  if(comboMatch(e,SET.shiftKey)){e.preventDefault();SFX.play('confirm');shiftToggle();return}
+  if(e.key==='Escape'){if(!$('#shiftPop').hidden){closeShiftPop();return}if(!$('#breakPop').hidden){$('#breakPop').hidden=true;$('#btnBreak').setAttribute('aria-expanded','false');return}
+   if(!$('#hotkeyPop').hidden){$('#hotkeyPop').hidden=true;$('#btnHotkeys').setAttribute('aria-expanded','false');return}}
+  if(keyMatch(e,SET.keys.newcall)){e.preventDefault();SFX.play('confirm');newCall();return}
   if(e.key==='Escape'){if(U.drawer){closeDrawer();return}if(U.pfOpen){setPf(false);return}if(U.coOpen){setCo(false);return}}
   const g=e.target.closest&&e.target.closest('[data-gate]');
   if(g&&(e.key==='Enter'||e.key===' ')){e.preventDefault();const k=g.dataset.gate;S.gates[k]=!S.gates[k];
    saveGates();renderGates();renderVerdict();SFX.play(S.gates[k]?'on':'off');return}
   if(typing)return;
-  const k=e.key.toLowerCase();
-  if(k==='e'){SFX.play('cursor');setEdit(!U.editScript);return}
-  if(k==='o'){if(S.active!=='obj'){U.nav={level:'pad',cat:null,id:null};U.q='';$('#objSearch').value='';setActive('obj')}else setActive(null);return}
-  if(k==='l'){SFX.play('open');openDrawer('cb');return}
-  if(k==='q'){SFX.play('cursor');$('#btnQual').click();return}
-  if(k==='r'){SFX.play('cancel');resumeCall();return}
-  if(e.key==='ArrowRight'){SFX.play('sweep');goStage(S.stage+1)}
-  else if(e.key==='ArrowLeft'){SFX.play('sweep');goStage(S.stage-1)}});
+  if(keyMatch(e,SET.keys.edit)){SFX.play('cursor');setEdit(!U.editScript);return}
+  if(keyMatch(e,SET.keys.obj)){if(S.active!=='obj'){U.nav={level:'pad',cat:null,id:null};U.q='';$('#objSearch').value='';setActive('obj')}else setActive(null);return}
+  if(keyMatch(e,SET.keys.cb)){SFX.play('open');openDrawer('cb');return}
+  if(keyMatch(e,SET.keys.qual)){SFX.play('cursor');$('#btnQual').click();return}
+  if(keyMatch(e,SET.keys.resume)){SFX.play('cancel');resumeCall();return}
+  if(keyMatch(e,SET.keys.next)){SFX.play('sweep');goStage(S.stage+1)}
+  else if(keyMatch(e,SET.keys.prev)){SFX.play('sweep');goStage(S.stage-1)}});
  addEventListener('resize',()=>{applyLayout();applyPanels();measure()});
  if(window.ResizeObserver)new ResizeObserver(measure).observe($('#head'));
- addEventListener('beforeunload',()=>{persist();saveLead();saveCtx();saveGates();saveSet();saveBrain();saveCo();saveCbs()});
+ addEventListener('beforeunload',()=>{shiftAccrue();saveShift();persist();saveLead();saveCtx();saveGates();saveSet();saveBrain();saveCo();saveCbs()});
  document.addEventListener('visibilitychange',()=>{if(!document.hidden){checkAlarms();tickClock();tickCb()}})}
 
-function heartbeat(){tickClock();checkAlarms();Alarm.tickBar();if(U.drawer==='cb')tickCb();else cbBadge()}
+/* ── Work order 14: shift timer + break timer ─────────────────────────────
+   Shift hours accrue only while the desk is open and the shift is running.
+   Days persist browser-local and travel with the campaign file (Save Work). */
+const dayKey=(d=new Date())=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+let SHIFT=store.get('shift',null);
+if(!SHIFT||typeof SHIFT!=='object'||!SHIFT.days||typeof SHIFT.days!=='object')SHIFT={state:'idle',days:{}};
+if(['idle','running','paused','stopped'].indexOf(SHIFT.state)<0)SHIFT.state='idle';
+let shiftLast=Date.now(),shiftSaveT=0;
+const saveShift=()=>store.set('shift',SHIFT);
+function shiftAccrue(){if(SHIFT.state!=='running')return;const n=Date.now(),d=n-shiftLast;shiftLast=n;
+ if(d>0){const k=dayKey();SHIFT.days[k]=(SHIFT.days[k]||0)+d}}
+const shiftToday=()=>SHIFT.days[dayKey()]||0;
+function fmtHMS(ms){const s=Math.max(0,Math.floor(ms/1000));return Math.floor(s/3600)+':'+pad(Math.floor(s/60)%60)+':'+pad(s%60)}
+function shiftToggle(){shiftAccrue();
+ if(SHIFT.state==='running'){SHIFT.state='paused';toast('Shift paused','warn')}
+ else{const was=SHIFT.state;SHIFT.state='running';shiftLast=Date.now();
+  toast(was==='paused'?'Shift resumed':was==='stopped'?'Shift restarted':'Shift started','ok')}
+ saveShift();renderShift()}
+function shiftStop(){if(SHIFT.state==='idle'||SHIFT.state==='stopped')return;shiftAccrue();SHIFT.state='stopped';
+ saveShift();renderShift();toast('Shift stopped — '+fmtHMS(shiftToday())+' today','ok')}
+function renderShift(){const b=$('#btnShift');if(!b)return;
+ $('#shiftTime').textContent=fmtHMS(shiftToday());
+ b.classList.toggle('run',SHIFT.state==='running');b.classList.toggle('paused',SHIFT.state==='paused');
+ $('#btnShiftPP').textContent=SHIFT.state==='running'?'⏸':'▶';
+ $('#btnShiftPP').title=(SHIFT.state==='running'?'Pause':'Play')+' the shift ('+SET.shiftKey+')';
+ $('#btnShiftStop').disabled=SHIFT.state==='idle'||SHIFT.state==='stopped';
+ if(!$('#shiftPop').hidden)renderShiftPop()}
+function shiftRange(){const f=$('#shiftFrom').value,t=$('#shiftTo').value;return(f&&t&&t>=f)?[f,t]:null}
+function renderShiftPop(){const r=shiftRange();
+ const keys=Object.keys(SHIFT.days).filter(k=>SHIFT.days[k]>0).sort();
+ const inR=r?keys.filter(k=>k>=r[0]&&k<=r[1]):keys;
+ $('#shiftDays').innerHTML=inR.length?inR.map(k=>'<div class="spRow"><span>'+k+'</span><b>'+fmtHMS(SHIFT.days[k])+'</b></div>').join('')
+  :'<div class="empty" style="padding:8px">No shift hours recorded'+(r?' in this range':' yet')+'.</div>';
+ const tot=inR.reduce((a,k)=>a+SHIFT.days[k],0);
+ $('#shiftTotal').innerHTML=r?('Range total (unpaused): <b>'+fmtHMS(tot)+'</b>'):'Pick a from/to date to total a range.'}
+function openShiftPop(){const p=$('#shiftPop');
+ if(!$('#shiftFrom').value){const d=new Date();d.setDate(d.getDate()-6);$('#shiftFrom').value=dayKey(d);$('#shiftTo').value=dayKey()}
+ p.hidden=false;$('#btnShift').setAttribute('aria-expanded','true');renderShiftPop()}
+function closeShiftPop(){$('#shiftPop').hidden=true;$('#btnShift').setAttribute('aria-expanded','false')}
+function SHIFT_FROM(s){if(!s||typeof s!=='object'||!s.days||typeof s.days!=='object')return;
+ const days={};Object.keys(s.days).forEach(k=>{if(/^\d{4}-\d{2}-\d{2}$/.test(k)&&isFinite(+s.days[k])&&+s.days[k]>=0)days[k]=Math.round(+s.days[k])});
+ shiftAccrue();SHIFT.days=days;saveShift();renderShift()}
+/* Break timer: preset or custom countdown; rings via the alarm voice until stopped. */
+let BREAK={until:null,ringing:false,loop:null};
+function breakStopSound(){clearInterval(BREAK.loop);BREAK.loop=null}
+function breakStart(mins){mins=Math.round(+mins);if(!isFinite(mins))return;mins=Math.max(1,Math.min(480,mins));
+ breakStopSound();BREAK={until:Date.now()+mins*6e4,ringing:false,loop:null};
+ $('#breakPop').hidden=true;$('#btnBreak').setAttribute('aria-expanded','false');
+ renderBreak();toast('Break timer armed — '+mins+' min','ok')}
+function breakCancel(){breakStopSound();BREAK={until:null,ringing:false,loop:null};renderBreak()}
+function breakTick(){if(!BREAK.until)return;
+ if(!BREAK.ringing&&Date.now()>=BREAK.until){BREAK.ringing=true;Alarm.burst();BREAK.loop=setInterval(()=>Alarm.burst(),1400);
+  toast('Break over — press the ⏲️ button to stop','warn')}
+ renderBreak()}
+function renderBreak(){const b=$('#btnBreak');if(!b)return;
+ if(BREAK.ringing){b.textContent='⏲️ STOP ALARM';b.className='btn mini ring'}
+ else if(BREAK.until){b.textContent='⏲️ '+mmss(Math.max(0,BREAK.until-Date.now()));b.className='btn mini run'}
+ else{b.textContent='⏲️ Break Timer';b.className='btn mini'}
+ if(!$('#breakPop').hidden){$('#breakStatus').innerHTML=BREAK.until
+  ?(BREAK.ringing?'<b>Ringing.</b> ':'Running: <b>'+mmss(Math.max(0,BREAK.until-Date.now()))+'</b> left. ')+'<button class="btn mini bad" id="breakStopBtn">'+(BREAK.ringing?'■ Stop alarm':'✕ Cancel')+'</button>'
+  :'';
+  const sb=$('#breakStopBtn');if(sb)sb.onclick=()=>{breakCancel();$('#breakPop').hidden=true;$('#btnBreak').setAttribute('aria-expanded','false')}}}
+/* Reconfigurable hotkeys (work order 14): ⌨️ Hotkeys popup + the settings capture.
+   Shift keeps SET.shiftKey; the desk actions live in SET.keys. */
+const KEYACTS=[
+ {id:'edit',l:'Edit script',d:'e'},
+ {id:'obj',l:'Objections desk',d:'o'},
+ {id:'newcall',l:'New call',d:'F2'},
+ {id:'cb',l:'Callbacks',d:'l'},
+ {id:'qual',l:'Qualifiers',d:'q'},
+ {id:'resume',l:'Back to script',d:'r'},
+ {id:'next',l:'Next stage',d:'ArrowRight'},
+ {id:'prev',l:'Previous stage',d:'ArrowLeft'},
+ {id:'shift',l:'Shift pause / play',d:'Ctrl+`'}];
+const keyOf=a=>a==='shift'?SET.shiftKey:SET.keys[a];
+function comboOf(e){if(['Control','Alt','Shift','Meta'].indexOf(e.key)>=0)return null;
+ const p=[];if(e.ctrlKey)p.push('Ctrl');if(e.altKey)p.push('Alt');if(e.shiftKey)p.push('Shift');if(e.metaKey)p.push('Meta');
+ p.push(e.key);return p.join('+')}
+function comboMatch(e,spec){if(!spec)return false;const parts=String(spec).split('+'),key=parts[parts.length-1];
+ const mods={Ctrl:e.ctrlKey,Alt:e.altKey,Shift:e.shiftKey,Meta:e.metaKey};
+ for(const m of ['Ctrl','Alt','Shift','Meta']){if((parts.indexOf(m)>=0)!==!!mods[m])return false}
+ return e.key===key||(key.length===1&&e.key.toLowerCase()===key.toLowerCase())}
+/* Plain single-key specs stay shift-tolerant (E still fires edit), like the old footer keys. */
+function keyMatch(e,spec){if(!spec)return false;const parts=String(spec).split('+');
+ if(parts.length>1)return comboMatch(e,spec);
+ return !e.ctrlKey&&!e.altKey&&!e.metaKey&&e.key.toLowerCase()===parts[0].toLowerCase()}
+let keyCapTarget=null;
+function keyCapStart(target){keyCapTarget=target;
+ if(target==='shift'){$('#shiftKeyCap').textContent='Press keys…';$('#shiftKeyCap').classList.add('on')}
+ renderHotkeys();document.addEventListener('keydown',keyCapListen,true)}
+function keyCapListen(e){if(!keyCapTarget)return;e.preventDefault();e.stopImmediatePropagation();
+ if(e.key==='Escape'){keyCapEnd();return}
+ const c=comboOf(e);if(!c)return;
+ if(c==='Escape'){toast('Esc is reserved for closing menus','warn');return}
+ const clash=KEYACTS.find(a=>a.id!==keyCapTarget&&keyOf(a.id)===c);
+ if(clash){toast('Already mapped to '+clash.l,'warn');keyCapEnd();return}
+ if(keyCapTarget==='shift')SET.shiftKey=c;else SET.keys[keyCapTarget]=c;
+ saveSet();keyCapEnd();applySetUI();toast('Hotkey set to '+c,'ok')}
+function keyCapEnd(){const t=keyCapTarget;keyCapTarget=null;document.removeEventListener('keydown',keyCapListen,true);
+ if(t==='shift'){$('#shiftKeyCap').classList.remove('on');$('#shiftKeyCap').textContent=SET.shiftKey}
+ renderHotkeys()}
+function renderHotkeys(){const w=$('#hkRows');if(!w)return;
+ w.innerHTML=KEYACTS.map(a=>'<div class="hkRow"><span>'+a.l+'</span><button class="btn mini'+(keyCapTarget===a.id?' on':'')+'" data-hkcap="'+a.id+'" title="Click, then press the new key — Ctrl / Alt / Shift combos allowed">'+esc(keyCapTarget===a.id?'Press keys…':(keyOf(a.id)||'—'))+'</button></div>').join('')}
+function hotkeysReset(){SET.keys=Object.assign({},SETDEF.keys);SET.shiftKey=SETDEF.shiftKey;saveSet();applySetUI();renderHotkeys();toast('Hotkeys restored to defaults','ok')}
+
+function heartbeat(){tickClock();checkAlarms();Alarm.tickBar();if(U.drawer==='cb')tickCb();else cbBadge();
+ shiftAccrue();renderShift();breakTick();
+ if(SHIFT.state==='running'&&++shiftSaveT>=10){shiftSaveT=0;saveShift()}}
 recolorCats();renderSfxGrid();applySetUI();bind();renderCo();renderProfiles();renderStage();renderPivots();renderDeck();renderQual();
-renderCbs();renderTimer();rebuildTranscript();renderLive();applyLayout();applyPanels();objCount();tickClock();
+renderCbs();renderTimer();rebuildTranscript();renderLive();applyLayout();applyPanels();objCount();tickClock();renderShift();renderBreak();
 $('#rawTabScript').classList.add('on');
 setInterval(heartbeat,1000);
 if(store.get('gateSeen',false)){

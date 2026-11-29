@@ -2,7 +2,7 @@
 
 Orientation for users and AI agents working on [Kelestios/CallAssist](https://github.com/Kelestios/CallAssist).
 
-**Updated:** 2026-11-29. **Current `main` application blob:** `8f041a4275b25b5b2c645244642b85acc8ac6e7b` (work order 11, **merged** by fast-forward push of commit `8410445` with the user's pre-approval. Previous main blob `ea536d5fa3bb66cdfe3913075a5357053dd0ed7f` = work order 10 via `94c2884`; before that `e94228a6c222fc31d6c91e547f20b6bd6456425f` = work order 9 via `a31986b`). Use the commit containing each entry for its merge history. **Work order 9 request 1 (new Agent 1 JSON) remains pending the user's re-upload** — the shipped Agent 1 is still revision 2 of `Agent 1_07626559.json`.
+**Updated:** 2026-11-29. **Current `main` application blob:** `36d0b3ff9929669b0cdab83e9bf4c2f49b783b46` (work order 12, **merged** by fast-forward push of commit `ac687ab` with the user's pre-approval. Previous main blob `8f041a4275b25b5b2c645244642b85acc8ac6e7b` = work order 11 via `8410445`; before that `ea536d5fa3bb66cdfe3913075a5357053dd0ed7f` = work order 10 via `94c2884`). Use the commit containing each entry for its merge history. **Work order 9 request 1 (new Agent 1 JSON) remains pending the user's re-upload** — the shipped Agent 1 is still revision 2 of `Agent 1_07626559.json`.
 
 This is a snapshot, not a claim that the repository will remain unchanged. Check the current branch and source before starting a new work order.
 
@@ -61,7 +61,7 @@ An earlier November 19 console had one shared transcription/Brain URL field. **T
 
 ### Work order 12 — shortened tile labels, Features button, category add/remove — merged 2026-11-29
 
-Status: **merged to `main`** 2026-11-29 by fast-forward push with the user's pre-approval ("merge right away"). Commit and blob recorded in the header after remote verification.
+Status: **merged to `main`** 2026-11-29 by fast-forward push with the user's pre-approval ("merge right away") — commit [`ac687ab`](https://github.com/Kelestios/CallAssist/commit/ac687aba508b32d5687a27aea77a30ee49dfe17e), base `70d5df9`. Application blob `36d0b3ff9929669b0cdab83e9bf4c2f49b783b46` (verified on remote `main`).
 
 What changed (only the three requested items; previous merged work preserved):
 

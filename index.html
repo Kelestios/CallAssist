@@ -1147,14 +1147,14 @@ body.ai-live #timerMini,body.ai-live #verdictMini{display:inline-flex}
 /* ── Work order 14: shift timer cluster, break timer, attention animations ── */
 #keys{position:relative;overflow:hidden}
 #shiftCluster{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);display:inline-flex;align-items:center;gap:4px}
-#shiftCluster .btn{padding:2px 8px;font-size:9px}
+#shiftCluster .btn{padding:3px 10px;font-size:12.5px;font-weight:bold;line-height:1.15}
 #btnShift{min-width:128px;justify-content:center}
 #btnShift b{margin-left:5px;font-variant-numeric:tabular-nums}
 #btnShift.run{border-color:var(--leaf);color:var(--forest);background:var(--okbg)}
 #btnShift.paused{border-color:var(--honey);color:var(--amber);background:var(--warnbg)}
 #btnShiftStop[disabled]{opacity:.4;cursor:default}
 #btnShiftPP{min-width:27px;justify-content:center}
-#btnBreak{margin-left:22px}
+#btnBreak{margin-left:0}
 #btnBreak.run{border-color:var(--teal2);color:var(--teal);background:var(--infobg)}
 #btnBreak.ring{border-color:var(--terra2);color:var(--brick);background:var(--badbg);animation:doneAttn 1s ease-in-out infinite}
 .shiftPop,.breakPop{position:fixed;left:50%;transform:translateX(-50%);bottom:42px;z-index:355;width:min(370px,92vw);
@@ -1182,8 +1182,7 @@ body.ai-live #timerMini,body.ai-live #verdictMini{display:inline-flex}
 /* Attention animations (items 3/3a): dramatic but contained — the bars clip overflow,
    transforms stay small, and the global reduced-motion rule disables them. */
 #topbar{overflow:hidden}
-#profPill.on{animation:pfAttn 1.5s ease-in-out infinite}
-@keyframes pfAttn{0%,100%{transform:scale(1);filter:brightness(1)}50%{transform:scale(1.03);filter:brightness(1.18) saturate(1.3)}}
+#profPill.on{animation:wob .4s ease-in-out infinite;transform-origin:50% 50%}
 .deck-nav{overflow:hidden}
 .btn.attn{animation:doneAttn 1.4s ease-in-out infinite}
 @keyframes doneAttn{0%,100%{transform:scale(1);box-shadow:0 0 0 0 var(--tint-honey)}50%{transform:scale(1.04);box-shadow:0 0 0 3px var(--tint-honey)}}
@@ -1200,6 +1199,24 @@ body.ai-live #timerMini,body.ai-live #verdictMini{display:inline-flex}
 .edit-icon{display:inline-block}
 #btnEdit.on .edit-icon,[data-objdone] .edit-icon{animation:editNudge 1.5s ease-in-out infinite}
 [data-objdone],body.editing #edDone{animation:savePrompt 1.8s ease-in-out infinite}
+/* WO15: iOS-style wobble while editing. Category tiles and the ＋ Category button jiggle on
+   the pad; the script Done buttons and the expanded 📜 pill wobble too (rotation-only, so
+   nothing leaves its bar). USER REVISION: the reply pills and the opened reply — the items
+   ready for input — pulse like gentle water ripples around their border instead of wobbling,
+   so editing isn't disorienting. The global reduced-motion rule disables all of it. */
+@keyframes wob{0%,100%{transform:rotate(-1.6deg)}50%{transform:rotate(1.6deg)}}
+.wob{animation:wob .38s ease-in-out infinite;transform-origin:50% 50%}
+.pad .padtile.wob:nth-child(2n){animation-duration:.46s;animation-delay:-.15s}
+.pad .padtile.wob:nth-child(3n){animation-duration:.33s;animation-delay:-.22s}
+/* water-ripple border pulse: two soft concentric rings breathe outward in the category colour
+   (--tc), no rotation or scale, so the text stays steady while you read/type. */
+@keyframes rip{0%,100%{box-shadow:0 0 0 0 color-mix(in srgb,var(--tc) 38%,transparent),0 0 0 0 color-mix(in srgb,var(--tc) 18%,transparent)}50%{box-shadow:0 0 0 4px color-mix(in srgb,var(--tc) 22%,transparent),0 0 0 8px color-mix(in srgb,var(--tc) 8%,transparent)}}
+#deckScroll .orow.wob{animation:rip 1.8s ease-in-out infinite}
+#deckScroll .orow.wob:nth-child(2n){animation-duration:2.1s;animation-delay:-.5s}
+#deckScroll .orow.wob:nth-child(3n){animation-duration:1.6s;animation-delay:-.9s}
+.oone.selwob{animation:rip 2s ease-in-out infinite}
+body.editing #btnEdit,body.editing #edDone{animation:wob .4s ease-in-out infinite;transform-origin:50% 50%}
+#cbDrawer .d-head{cursor:pointer}
 /* reduce-motion must not hide content: the gate's entrance relies on animation
    fill-state, so pin the settled values explicitly */
 @media (prefers-reduced-motion:reduce){
@@ -1630,8 +1647,8 @@ body.ai-live #timerMini,body.ai-live #verdictMini{display:inline-flex}
 
 <footer id="keys">
   <button class="btn mini" id="btnHotkeys" aria-expanded="false" aria-controls="hotkeyPop" title="View and remap the desk hotkeys">⌨️ Hotkeys</button>
-  <button class="btn mini" id="btnBreak" aria-expanded="false" aria-controls="breakPop" title="Preset break alarm — 10 / 15 / 30 / 60 min or custom">⏲️ Break Timer</button>
   <span id="shiftCluster">
+    <button class="btn mini" id="btnBreak" aria-expanded="false" aria-controls="breakPop" title="Preset break alarm — 10 / 15 / 30 / 60 min or custom">⏲️ Break Timer</button>
     <button class="btn mini bad" id="btnShiftStop" title="Stop the shift for today" disabled>■</button>
     <button class="btn mini" id="btnShift" aria-expanded="false" aria-controls="shiftPop" title="Shift timer — open the day log and range totals">⌛ Shift timer <b id="shiftTime">0:00:00</b></button>
     <button class="btn mini sun" id="btnShiftPP" title="Start / pause the shift (Ctrl+`)">▶</button>
@@ -1764,7 +1781,7 @@ body.ai-live #timerMini,body.ai-live #verdictMini{display:inline-flex}
 <div id="scrim"></div>
 
 <aside class="drawer" id="cbDrawer">
-  <div class="d-head"><h3>⏰ CALLBACK LOG</h3><span class="sub">Alarm rings before each slot</span><button class="btn mini x" data-close>✕</button></div>
+  <div class="d-head" id="cbHead" title="Click the bar to close"><h3>⏰ CALLBACK LOG</h3><span class="sub">Alarm rings before each slot</span><button class="btn mini x" data-close>✕</button></div>
   <div class="d-body">
     <div class="row wrap">
       <button class="btn mini sun" id="btnCbNew">＋ New callback</button>
@@ -3541,21 +3558,21 @@ function deckNav(){const n=U.nav,q=U.q.trim();
  $('#deckNav').innerHTML=h}
 function padHTML(){const keys=Object.keys(CATS).filter(k=>inCat(k).length||U.editObj);
  return '<div class="pad">'+keys.map(k=>{const c=CATS[k],n=inCat(k).length;
-  return '<button class="padtile" style="'+catVars(k)+'" data-nav-cat="'+k+'"><span class="em">'+c.em+'</span>'+
+  return '<button class="padtile'+(U.editObj?' wob':'')+'" style="'+catVars(k)+'" data-nav-cat="'+k+'"><span class="em">'+c.em+'</span>'+
    '<span class="nm">'+esc(c.name)+'</span><span class="ct"><span>'+n+'</span><em>'+esc(c.sub||'')+'</em></span></button>'}).join('')+'</div>'+
  '<div class="padhint">Tap a category, then a reply. <b>◀ Back</b> returns here. Map a collapse key in <b>⌨️ Hotkeys</b>. '+
-  (U.editObj?'Editing is on — open a reply to rewrite it.':'Press <b>✎ Edit</b> to rewrite any reply in place.')+'</div>'+
-  (U.editObj?'<div class="edtools" style="margin-top:9px"><button class="btn mini" data-addcat="1">＋ Category</button></div>':'')}
-function rowHTML(o){return '<button class="orow" style="'+catVars(o.cat)+'" data-openobj="'+o.id+'"><span class="em">'+o.em+'</span>'+
+  (U.editObj?'Editing is on — <b>pick a category</b> to edit its replies.':'Press <b>✎ Edit</b> to rewrite any reply in place.')+'</div>'+
+  (U.editObj?'<div class="edtools" style="margin-top:9px"><button class="btn mini wob" data-addcat="1">＋ Category</button></div>':'')}
+function rowHTML(o,wob){return '<button class="orow'+(wob?' wob':'')+'" style="'+catVars(o.cat)+'" data-openobj="'+o.id+'"><span class="em">'+o.em+'</span>'+
  '<span class="tx"><b>'+esc(o.title)+'</b><small>'+esc(plain(o.say[0]||'').slice(0,88))+'…</small></span><span class="go">▸</span></button>'}
 function catHTML(k){const c=CATS[k]||{em:'📌',name:k,sub:''},list=inCat(k),ed=U.editObj;
  const ced=f=>ed?' contenteditable="true" spellcheck="false" class="ed" data-cated="'+k+'.'+f+'"':'';
  return '<div class="cathead" style="'+catVars(k)+'"><span class="em"'+ced('em')+'>'+c.em+'</span><div><b'+ced('name')+'>'+esc(c.name)+'</b><small'+ced('sub')+'>'+esc(c.sub||'')+'</small></div><span class="n">'+list.length+'</span></div>'+
-  list.map(rowHTML).join('')+(ed?'<div class="edtools" style="margin-top:9px"><button class="btn mini" data-addobj="'+k+'">＋ Objection in this category</button><button class="btn mini bad" data-delcat="'+k+'">✕ Delete category</button></div>':'')}
+  list.map(o=>rowHTML(o,ed)).join('')+(ed?'<div class="edtools" style="margin-top:9px"><button class="btn mini" data-addobj="'+k+'">＋ Objection in this category</button><button class="btn mini bad" data-delcat="'+k+'">✕ Delete category</button></div>':'')}
 function oneHTML(id){const o=OBJ.find(x=>x.id===id);if(!o)return '<div class="empty">Reply not found.</div>';
  const c=CATS[o.cat]||{em:'📌',name:o.cat};const ed=U.editObj;
  const oed=f=>ed?' contenteditable="true" spellcheck="false" class="ed" data-oed="'+o.id+'.'+f+'"':'';
- return '<div class="oone" style="'+catVars(o.cat)+'">'+
+ return '<div class="oone'+(ed?' selwob':'')+'" style="'+catVars(o.cat)+'">'+
   '<div class="oone-head"><span class="em"'+oed('em')+'>'+o.em+'</span><div class="tt"><span class="cat">'+c.em+' '+esc(c.name)+'</span>'+
   '<b><span'+oed('title')+'>'+esc(o.title)+'</span></b></div></div><div class="oone-body">'+
   o.say.map((s,i)=>'<div class="osay"'+(ed?'':' data-copy="'+esc(plain(s))+'" title="Tap to copy"')+'><span class="n">LINE '+(i+1)+'</span>'+
@@ -4500,8 +4517,11 @@ function bind(){const s=SET;
  calBind();
  $('#btnEdit').onclick=()=>setEdit(!U.editScript);$('#btnEdit2').onclick=()=>setEdit(!U.editScript);
  $('#edDone').onclick=()=>setEdit(false);
+ /* WO15: clicking the CALLBACK LOG top bar closes the drawer (✕ still works). */
+ $('#cbHead').addEventListener('click',e=>{if(!e.target.closest('button'))closeDrawer()});
  $('#btnObjEdit').onclick=()=>{U.editObj=!U.editObj;$('#btnObjEdit').classList.toggle('on',U.editObj);
-  if(U.editObj&&U.nav.level==='pad')U.nav={level:'cat',cat:Object.keys(CATS)[0],id:null};renderDeck()};
+  /* WO15: editing from the pad stays on the pad — the wobbling categories invite a choice. */
+  renderDeck()};
  $('#btnDeck').onclick=()=>setActive(S.active==='obj'?null:'obj');
  $('#objRail').onclick=()=>setActive('obj');$('#btnDeckClose').onclick=()=>setActive(null);$('#btnDeckCollapse').onclick=()=>setActive(null);
  $('#btnDeckHalf').onclick=()=>{if(S.active!=='obj')setActive('obj',true);setDeckSize(50)};

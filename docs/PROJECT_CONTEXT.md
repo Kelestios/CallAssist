@@ -2,7 +2,7 @@
 
 Orientation for users and AI agents working on [Kelestios/CallAssist](https://github.com/Kelestios/CallAssist).
 
-**Updated:** 2026-11-29. **Current `main` application blob:** `c9e63cf0b725464d6a8eeb89a6b6e5445486e1cf` (work order 14, **merged** by fast-forward push of commit `958c5ed` with the user's approval. Previous main blob `3c7aac58a598ff7773ae890980d3de3bdfc4c19a` = work order 13 via `d72ca52`; before that `36d0b3ff9929669b0cdab83e9bf4c2f49b783b46` = work order 12 via `ac687ab`). Use the commit containing each entry for its merge history. **Work order 15 (iOS-style edit wobbles, bigger shift/break cluster, drawer head-close) is implemented locally on top of `7b0fd4d`, not merged.** Work order 13 resolved work order 9's pending request 1 (uploaded Agent 1 JSON).
+**Updated:** 2026-11-29. **Current `main` application blob:** `a63264c0fb9798f02b38936035c02433cf9c6cef` (work order 15, **merged** by fast-forward push of commit `8cf5883` with the user's approval; includes the user's ripple revision on input-ready pills. Previous main blob `c9e63cf0b725464d6a8eeb89a6b6e5445486e1cf` = work order 14 via `958c5ed`; before that `3c7aac58a598ff7773ae890980d3de3bdfc4c19a` = work order 13 via `d72ca52`; before that `36d0b3ff9929669b0cdab83e9bf4c2f49b783b46` = work order 12 via `ac687ab`). Use the commit containing each entry for its merge history. **Work order 15 (iOS-style edit wobbles, bigger shift/break cluster, drawer head-close) is merged on top of `7b0fd4d` via commit `8cf5883` (blob `a63264c`).** Work order 13 resolved work order 9's pending request 1 (uploaded Agent 1 JSON).
 
 This is a snapshot, not a claim that the repository will remain unchanged. Check the current branch and source before starting a new work order.
 
@@ -60,9 +60,9 @@ An earlier November 19 console had one shared transcription/Brain URL field. **T
 
 ## 4. Verified change log
 
-### Work order 15 — iOS-style edit wobbles, bigger shift/break cluster, drawer head-close — implemented locally 2026-11-29
+### Work order 15 — iOS-style edit wobbles, bigger shift/break cluster, drawer head-close — merged 2026-11-29
 
-Status: **implemented locally, not merged** (base `7b0fd4d`, main blob `c9e63cf`). Awaiting push approval.
+Status: **merged to `main`** 2026-11-29 by fast-forward push with the user's approval — commit [`8cf5883`](https://github.com/Kelestios/CallAssist/commit/8cf58838f9086220aa07642dccbc72cc7435917a), base `7b0fd4d`. Application blob `a63264c0fb9798f02b38936035c02433cf9c6cef` (verified on remote `main`). Includes the user's pre-merge revision: input-ready reply pills and the opened reply use a gentle water-ripple border pulse (`rip`) instead of the rotation wobble.
 
 What changed (only the requested items; previous merged work preserved):
 

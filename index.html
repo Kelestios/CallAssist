@@ -181,9 +181,11 @@ body.dragging{user-select:none;cursor:col-resize}
 #bg .grain{position:absolute;inset:0;opacity:.05;
   background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='170' height='170'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.92' numOctaves='2'/%3E%3C/filter%3E%3Crect width='170' height='170' filter='url(%23n)' opacity='0.62'/%3E%3C/svg%3E")}
 #bg .vig{position:absolute;inset:0;background:radial-gradient(125% 92% at 50% 38%,transparent 54%,var(--vig))}
-.ripple{position:fixed;z-index:400;pointer-events:none;border-radius:50%;transform:translate(-50%,-50%);
-  border:2px solid var(--rc,var(--leaf));animation:rip .5s cubic-bezier(.2,.8,.25,1) forwards}
-@keyframes rip{from{width:6px;height:6px;opacity:.85}to{width:64px;height:64px;opacity:0}}
+ .ripple{position:fixed;z-index:400;pointer-events:none;border-radius:50%;transform:translate(-50%,-50%);
+  border:2px solid var(--rc,var(--leaf));animation:ripClick .5s cubic-bezier(.2,.8,.25,1) forwards}
+ /* renamed from `rip` (work order 16): WO15 reused the name for the deck's water-ripple border
+    pulse, which silently replaced these click-ripple size keyframes. Both now coexist. */
+ @keyframes ripClick{from{width:6px;height:6px;opacity:.85}to{width:64px;height:64px;opacity:0}}
 /* ── cinematic gate ── */
 #gate{position:fixed;inset:0;z-index:300;background:#0c1710;color:#f0e9d6;display:flex;flex-direction:column;
   overflow:hidden;transition:opacity .8s ease,transform .8s cubic-bezier(.4,0,.2,1)}
@@ -607,11 +609,22 @@ body.editing .edbar{display:flex}
 .edbar b{font-size:10px;letter-spacing:.14em;color:var(--amber)}
 .edbar .sp{margin-left:auto;display:flex;gap:5px;flex-wrap:wrap}
 #pivots{margin-top:12px;border:1px dashed var(--line2);border-radius:12px;padding:10px 12px;background:var(--tint-honey)}
-#pivots h5{font-size:9px;letter-spacing:.2em;color:var(--amber);margin-bottom:8px}
+#pivots h5{font-size:9px;letter-spacing:.2em;color:var(--amber);margin-bottom:8px;display:flex;align-items:center;gap:8px}
+#pivots h5 #btnPivEdit{margin-left:auto;letter-spacing:.06em}
 #pivots .chips{display:flex;flex-wrap:wrap;gap:6px}
 .pivot{font-family:inherit;font-size:10px;color:var(--ink2);background:var(--surf);border:1px solid var(--line2);
-  border-radius:999px;padding:5px 11px;cursor:pointer;transition:.15s;display:inline-flex;gap:5px;align-items:center}
+  border-radius:999px;padding:5px 11px;cursor:pointer;transition:.15s;display:inline-flex;gap:5px;align-items:center;--tc:var(--honey)}
 .pivot:hover{border-color:var(--honey);color:var(--amber);transform:translateY(-1px)}
+.pivot.pinned{border-color:var(--honey);background:var(--honeybg)}
+/* WO16 item 5: pivot edit — the chips ready for input pulse with the same water ripple as the
+   deck's reply pills (rip, category-tinted via the inline --tc), staggered like the deck. */
+#pivots.pivedit .pivot{animation:rip 1.8s ease-in-out infinite;transform:none}
+#pivots.pivedit .pivot:nth-child(2n){animation-duration:2.1s;animation-delay:-.5s}
+#pivots.pivedit .pivot:nth-child(3n){animation-duration:1.6s;animation-delay:-.9s}
+#btnPivEdit.on{animation:wob .4s ease-in-out infinite;transform-origin:50% 50%}
+.pivx{display:inline-flex;align-items:center;justify-content:center;width:13px;height:13px;margin-left:2px;flex:none;
+  border-radius:50%;background:var(--badbg);border:1px solid var(--terra2);color:var(--brick);font-size:8px;font-weight:bold;line-height:1}
+.pivx:hover{background:var(--brick);color:var(--on-accent)}
 #dncBanner{display:none;margin-top:12px;border:1px solid var(--terra2);background:var(--badbg);color:var(--brick);border-radius:12px;padding:11px 14px;font-size:11px;line-height:1.6}
 #dncBanner.show{display:block}
 #divider{flex:0 0 12px;position:relative;cursor:col-resize;touch-action:none;
@@ -995,20 +1008,33 @@ input[type=range]::-moz-range-thumb{width:12px;height:12px;border-radius:50%;bac
 @keyframes tIn{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
 .toast.out{animation:tOut .25s both}
 @keyframes tOut{to{opacity:0;transform:translateY(10px)}}
-#intro,#featPop{position:fixed;inset:0;z-index:360;display:grid;place-items:center;padding:22px;
+/* Work order 16: Quick intro + Features share these rules so both popups behave identically
+   (item 3). Larger window, presentable wrapping, centered bold pill titles, hover emboss and a
+   continuous water-ripple border pulse on the whole card while open — same family as the deck's
+   `rip` pulse (item 1d/2a: ripple, not wobble). The global reduced-motion rule disables it. */
+#intro,#featPop{position:fixed;inset:0;z-index:360;display:grid;place-items:center;padding:18px;
   background:rgba(26,21,8,.5);backdrop-filter:blur(2px);animation:inFade .2s ease}
 #intro[hidden],#featPop[hidden]{display:none}
-#intro .inCard,#featPop .inCard{width:min(1120px,95vw);max-height:86vh;overflow:auto;background:var(--bg1);
-  border:1px solid var(--line2);border-radius:18px;box-shadow:var(--shadow2);padding:18px 20px 16px;
-  animation:inUp .28s cubic-bezier(.2,.8,.25,1)}
+#intro .inCard,#featPop .inCard{width:min(1240px,96vw);max-height:90vh;overflow:auto;background:var(--bg1);
+  border:1px solid var(--line2);border-radius:18px;box-shadow:var(--shadow2);padding:20px 24px 18px;--tc:var(--leaf);
+  animation:inUp .3s cubic-bezier(.2,.8,.25,1),popRip 2.6s ease-in-out .3s infinite}
+@keyframes popRip{0%,100%{box-shadow:var(--shadow2),0 0 0 0 color-mix(in srgb,var(--tc) 34%,transparent),0 0 0 0 color-mix(in srgb,var(--tc) 16%,transparent)}
+  50%{box-shadow:var(--shadow2),0 0 0 5px color-mix(in srgb,var(--tc) 20%,transparent),0 0 0 11px color-mix(in srgb,var(--tc) 7%,transparent)}}
+#intro .inCard{--tc:var(--violet)}
+#featPop .inCard{--tc:var(--teal)}
 #intro .inHead,#featPop .inHead{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;border-bottom:1px solid var(--line);padding-bottom:11px}
-#intro .inHead b,#featPop .inHead b{font-size:16px;letter-spacing:.02em;color:var(--forest)}
+#intro .inHead b,#featPop .inHead b{font-size:17px;font-weight:800;letter-spacing:.02em;color:var(--forest)}
 #intro .inHead small,#featPop .inHead small{color:var(--mut);font-size:10.5px;letter-spacing:.05em}
-#intro .inGrid,#featPop .inGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(206px,1fr));gap:12px;padding:13px 0 4px}
-#intro .inCol,#featPop .inCol{border:1px solid var(--line);border-radius:13px;padding:11px 13px;background:var(--surf)}
-#intro .inCol h4,#featPop .inCol h4{margin:0 0 7px;font-size:10px;letter-spacing:.17em;color:var(--violet);display:flex;gap:7px;align-items:center}
-#intro .inCol ul,#featPop .inCol ul{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:7px}
-#intro .inCol li,#featPop .inCol li{font-size:11px;line-height:1.55;color:var(--ink2)}
+#intro .inGrid,#featPop .inGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));gap:13px;padding:15px 0 5px;align-items:start}
+#intro .inCol,#featPop .inCol{border:1px solid var(--line);border-radius:13px;padding:12px 14px;background:var(--surf);
+  transition:transform .16s ease,box-shadow .16s ease,border-color .16s ease}
+/* hover emboss: the pill lifts and catches a soft raised-edge light (item 1c/2b) */
+#intro .inCol:hover,#featPop .inCol:hover{transform:translateY(-2px);border-color:var(--line2);
+  box-shadow:0 6px 16px rgba(26,21,8,.16),inset 0 1px 0 rgba(255,255,255,.5),inset 0 -1px 0 rgba(26,21,8,.08)}
+#intro .inCol h4,#featPop .inCol h4{margin:0 0 8px;font-size:11.5px;font-weight:800;letter-spacing:.14em;color:var(--violet);
+  display:flex;gap:7px;align-items:center;justify-content:center;text-align:center}
+#intro .inCol ul,#featPop .inCol ul{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:8px}
+#intro .inCol li,#featPop .inCol li{font-size:11.5px;line-height:1.62;color:var(--ink2);overflow-wrap:break-word;hyphens:auto}
 #intro .inCol li b,#featPop .inCol li b{color:var(--forest)}
 #intro kbd,#featPop kbd{font-family:inherit;font-size:9.5px;font-weight:bold;color:var(--forest);background:var(--block);
   border:1px solid var(--line2);border-bottom-width:2px;border-radius:6px;padding:1px 5px;margin:0 2px}
@@ -1215,6 +1241,10 @@ body.ai-live #timerMini,body.ai-live #verdictMini{display:inline-flex}
 #deckScroll .orow.wob:nth-child(2n){animation-duration:2.1s;animation-delay:-.5s}
 #deckScroll .orow.wob:nth-child(3n){animation-duration:1.6s;animation-delay:-.9s}
 .oone.selwob{animation:rip 2s ease-in-out infinite}
+/* WO16 item 4: while script edit is active the whole stage card — every stage — breathes with the
+   same water-ripple border pulse as the deck's reply pills, tinted with the edit amber. */
+body.editing #stageCard{--tc:var(--honey);animation:rip 2s ease-in-out infinite}
+body.editing #stageCard.in{animation:stIn .34s both,rip 2s ease-in-out .34s infinite}
 body.editing #btnEdit,body.editing #edDone{animation:wob .4s ease-in-out infinite;transform-origin:50% 50%}
 #cbDrawer .d-head{cursor:pointer}
 /* reduce-motion must not hide content: the gate's entrance relies on animation
@@ -1600,7 +1630,7 @@ body.editing #btnEdit,body.editing #edDone{animation:wob .4s ease-in-out infinit
         </div>
         <div id="stageCard"></div>
         <div id="dncBanner">🚫 <b>DNC selected.</b> Honor any clear no-contact request — mark Do Not Call in the dialer now (TCPA). Say: “No problem at all — I'll put you on the do-not-call list right now so we don't contact you again. Have a good day.”</div>
-        <div id="pivots"><h5>⚡ QUICK PIVOTS — tap to open the full reply</h5><div class="chips" id="pivotChips"></div></div>
+        <div id="pivots"><h5>⚡ QUICK PIVOTS — tap to open the full reply<button class="btn tiny violet" id="btnPivEdit" aria-pressed="false" title="Edit the Quick Pivots strip — ripple, then ✕ removes a chip here only">✎ Edit</button></h5><div class="chips" id="pivotChips"></div></div>
       </div>
     </section>
 
@@ -1710,6 +1740,7 @@ body.editing #btnEdit,body.editing #edDone{animation:wob .4s ease-in-out infinit
       <div class="inCol"><h4>✎ Edit anything</h4><ul>
         <li>Press <kbd>✎ Edit script</kbd> (or your mapped key from <kbd>⌨️ Hotkeys</kbd>). Every line, coach note, stage title and branch turns clickable.</li>
         <li>Click it, type, press <b>Done</b>. Objection replies, qualifiers, company details and callbacks work the same way.</li>
+        <li>The <b>⚡ Quick Pivots</b> strip under the script has its own <b>✎ Edit</b> — chips ripple, ✕ removes one from the strip only, and <b>📌 Pin to Pivot</b> on any desk reply adds it there.</li>
         <li><b>New stage</b>, <b>new line</b> and <b>Undo</b> sit in that same strip. Edits save to this browser the moment you press Done.</li>
       </ul></div>
       <div class="inCol"><h4>💾 Save and load</h4><ul>
@@ -1760,7 +1791,7 @@ body.editing #btnEdit,body.editing #edDone{animation:wob .4s ease-in-out infinit
       </ul></div>
       <div class="inCol"><h4>⚡ Objections</h4><ul>
         <li><b>Fully customizable spiels</b>: rewrite replies, add or delete objections — and add or remove whole categories in Edit mode.</li>
-        <li>Pin any reply to Live; pinned answers survive New Call.</li>
+        <li>Pin any reply to Live, or to the ⚡ Quick Pivots strip under the script; pinned Live answers survive New Call.</li>
       </ul></div>
       <div class="inCol"><h4>⏰ Callback timer</h4><ul>
         <li>Log a callback with its own timer; the <b>alarm rings before the slot</b> so a follow-up never slips.</li>
@@ -2536,7 +2567,7 @@ let SCRIPT=P.script,OBJ=P.obj,CATS=P.cats,FIELDS=P.fields,GATES=P.gates,RULES=P.
 const saveProfiles=()=>{store.set('profiles',PROFILES);store.set('active',activeId)};
 function activate(id){if(PROFILES.some(x=>x.id===id)&&id!==activeId)calAfterSwitch();const p=PROFILES.find(x=>x.id===id);if(!p)return;
  activeId=id;P=p;SCRIPT=p.script;OBJ=p.obj;CATS=p.cats;FIELDS=p.fields;GATES=p.gates;RULES=p.rules;
- S.stage=0;S.spiel=null;S.pinned=false;S.pins=[];lastFire={};U.nav={level:'pad',cat:null,id:null};U.q='';
+ S.stage=0;S.spiel=null;S.pinned=false;S.pins=[];lastFire={};U.nav={level:'pad',cat:null,id:null};U.q='';U.editPiv=false;
  recolorCats();saveProfiles();renderAll();toast('Profile loaded — '+p.name,'ok')}
 function persist(){P.script=SCRIPT;P.obj=OBJ;P.cats=CATS;P.fields=FIELDS;P.gates=GATES;P.rules=RULES;saveProfiles()}
 let persistT=null;const persistSoon=()=>{clearTimeout(persistT);persistT=setTimeout(persist,420)};
@@ -2549,7 +2580,7 @@ let S={stage:0,lead:store.get('lead',null)||{},ctx:store.get('ctx',{}),custom:st
 FIELDS.forEach(f=>{if(f.k!=='datetime'&&S.lead[f.k]===undefined)S.lead[f.k]=''});
 if(!S.lead.date)S.lead.date='';if(!S.lead.time)S.lead.time='';
 let U={drawer:null,cfgOpen:true,rightOpen:true,qualOpen:true,coOpen:false,coLabels:false,pfOpen:false,heardOpen:true,
- nav:{level:'pad',cat:null,id:null},q:'',editScript:false,editObj:false,rawMode:'script',
+ nav:{level:'pad',cat:null,id:null},q:'',editScript:false,editObj:false,editPiv:false,rawMode:'script',
  cbQ:'',cbFilter:'upcoming',cbSort:'soon',cbSel:new Set(),cbEdit:null,cbLead:null,cbCtx:null};
 let lastFire={},timerInt=null,undoCall=null,brainBusy=false,interimEl=null,hSeq=0,callStart=Date.now(),baseTitle=document.title;
 let CBS=store.get('cbs',null);
@@ -3536,9 +3567,22 @@ function renderStage(){
   '<div class="coach">🧭 <span'+edAttr('s.coach')+'>'+esc(s.coach||'')+'</span></div></div>'+foot;
  card.classList.remove('in');void card.offsetWidth;card.classList.add('in');renderRail()}
 function goStage(i){i=Math.max(0,Math.min(SCRIPT.length-1,i));if(i===S.stage)return;S.stage=i;renderStage();$('#scriptScroll').scrollTo({top:0,behavior:'smooth'})}
-function renderPivots(){const q=OBJ.filter(o=>/quick|pivot/i.test(o.cat)||/quick/i.test((CATS[o.cat]||{}).name||''));
- const list=q.length?q.slice(0,12):OBJ.slice(0,10);
- $('#pivotChips').innerHTML=list.map(o=>'<button class="pivot" data-openobj="'+o.id+'"><span>'+o.em+'</span>'+esc(o.title)+'</button>').join('')}
+/* WO16 item 5: the strip = pinned pivots (📌, from the desk's Pin to Pivot) + the quick-category
+   replies, minus anything removed here with ✕. Pin/hide lists live on the profile (P.pivPins /
+   P.pivHide), persist with saveProfiles and export via fullProfile(). Removing a chip only hides
+   it from this strip — the reply stays in the objection desk. Edit mode ripples the chips like
+   the deck's reply pills do. */
+function renderPivots(){const pins=P.pivPins||[],hide=P.pivHide||[],ed=!!U.editPiv;
+ const q=OBJ.filter(o=>!hide.includes(o.id)&&(/quick|pivot/i.test(o.cat)||/quick/i.test((CATS[o.cat]||{}).name||'')));
+ const base=q.length?q.slice(0,12):OBJ.slice(0,10).filter(o=>!hide.includes(o.id));
+ const list=pins.map(id=>OBJ.find(o=>o.id===id)).filter(Boolean).concat(base.filter(o=>!pins.includes(o.id)));
+ $('#pivots').classList.toggle('pivedit',ed);
+ $('#pivotChips').innerHTML=list.length?list.map(o=>{const p=pins.includes(o.id);
+  return '<button class="pivot'+(p?' pinned':'')+'" style="'+catVars(o.cat)+'" data-openobj="'+o.id+'"'+(p?' title="Pinned to Quick Pivots"':'')+'>'+(p?'<span>📌</span>':'')+
+   '<span>'+o.em+'</span>'+esc(o.title)+(ed?'<span class="pivx" role="button" data-pivx="'+o.id+'" title="'+(p?'Unpin from Quick Pivots':'Remove from this strip — the reply stays in the desk')+'">✕</span>':'')+'</button>'}).join('')
+  :'<span style="font-size:10px;color:var(--mut)">No pivots yet — pin replies from the objection desk with <b>📌 Pin to Pivot</b>.</span>';
+ const b=$('#btnPivEdit');if(b){b.classList.toggle('on',ed);b.innerHTML=ed?'✓ Done':'✎ Edit';
+  b.setAttribute('aria-pressed',String(ed));b.title=ed?'Press again to stop editing Quick Pivots':'Edit the Quick Pivots strip — ripple, then ✕ removes a chip here only'}}
 function setPath(path,val){const p=path.split('.');if(p[0]!=='s')return;
  let o=SCRIPT[S.stage];for(let i=1;i<p.length-1;i++){if(o==null)return;o=o[p[i]]}
  if(o)o[p[p.length-1]]=val;persistSoon()}
@@ -3584,6 +3628,7 @@ function oneHTML(id){const o=OBJ.find(x=>x.id===id);if(!o)return '<div class="em
   '<div class="ocues"><b>LISTENS FOR:</b> <span'+oed('cues')+'>'+esc((o.cues||[]).join(' | '))+'</span>'+(o.autoCues?' <em style="color:var(--amber)">· auto-derived</em>':'')+'</div>'+
   '<div class="oacts"><button class="btn mini sun" data-copy="'+esc(o.say.map(plain).join('\n'))+'">📋 Copy reply</button>'+
   '<button class="btn mini warn" data-pin="'+o.id+'">📌 Pin to Live</button>'+
+  '<button class="btn mini warn" data-pivpin="'+o.id+'">'+((P.pivPins||[]).includes(o.id)?'📌 Unpin from Pivots':'📌 Pin to Pivot')+'</button>'+
   '<button class="btn mini" data-concern="'+esc(o.title)+'">＋ Log concern</button>'+
   (ed?'<button class="btn mini" data-oaddsay="'+o.id+'">＋ line</button><button class="btn mini bad" data-odelobj="'+o.id+'">✕ Delete</button>':'')+
   '<button class="btn mini ghost" data-nav-cat="'+o.cat+'">◀ More in '+c.em+'</button></div></div></div>'}
@@ -4172,7 +4217,7 @@ function importCampaign(text,fname){let j=null;try{j=JSON.parse(text)}catch(e){t
  if(s.err){toast(s.err,'bad');return}
  const p=s.p,prevId=activeId,stashP=clone(P),stashCO=clone(CO),stashSET=clone(SET),stashCAL=clone(CAL);
  const prof={id:uid('p'),name:p.name,kind:'custom',em:p.em,script:p.script,obj:p.obj,cats:colorCats(p.cats),
-  fields:p.fields,gates:p.gates,rules:p.rules};
+  fields:p.fields,gates:p.gates,rules:p.rules,pivPins:p.pivPins||[],pivHide:p.pivHide||[]};
  PROFILES.push(prof);saveProfiles();CO_FROM(p.company);if(p.settings)SET_FROM(p.settings);calApplyJ(p.cal);SHIFT_FROM(p.shift);
  activate(prof.id);renderAll();clearDirty();
  toast('Loaded '+p.name+(s.warn.length?' · '+s.warn.join(', '):''),'ok',
@@ -4284,6 +4329,7 @@ function enterDesk(){const g=$('#gate');g.classList.add('leaving');SFX.play('ent
 function fullProfile(altName){return{type:'gceleste-profile',version:1,exported:new Date().toISOString(),
  name:String(altName||P.name||'Campaign').slice(0,48),kind:P.kind||'custom',em:P.em||'📁',
  script:clone(P.script),obj:clone(P.obj),cats:clone(P.cats),fields:clone(P.fields),gates:clone(P.gates),rules:clone(RULES),
+ pivPins:clone(P.pivPins||[]),pivHide:clone(P.pivHide||[]),
  company:{name:CO.name,email:CO.email,phone:CO.phone,region:CO.region,sites:clone(CO.sites)},
  settings:{theme:SET.theme,threshold:SET.threshold,agent:SET.agent,campZone:SET.campZone,clockZone:SET.clockZone,cbZone:SET.cbZone,
   alarmOn:SET.alarmOn,alarmLead:SET.alarmLead,alarmVol:SET.alarmVol,sfx:SET.sfx,sfxVol:SET.sfxVol,sfxPack:SET.sfxPack,
@@ -4325,11 +4371,16 @@ function sanitizeProfile(j,fallback){const warn=[],issues=[];
  const company={name:String(src.name||CO.name||''),email:String(src.email||CO.email||''),phone:String(src.phone||CO.phone||''),
   region:String(Math.max(0,Math.min(parseInt(src.region,10)||0,sites.length-1))),sites:sites.slice(0,6)};
  const st=j.settings&&typeof j.settings==='object'?j.settings:null;
+ /* WO16: Quick Pivots curation (pinned / hidden reply ids) travels with the campaign file;
+    ids that don't exist in this file's deck are dropped. */
+ const okIds=new Set(obj.map(o=>o.id));
+ const idList=v=>Array.isArray(v)?v.filter(x=>typeof x==='string'&&okIds.has(x)).slice(0,200):[];
  const jcal=(j.calendar&&typeof j.calendar==='object'&&!Array.isArray(j.calendar))?j.calendar:null;
  if(j.calendar&&!jcal)issues.push({l:'w',t:'calendar in the file was not an object — ignored.'});
  if(!j.calendar)issues.push({l:'i',t:'This file has no calendar settings — older file, nothing to restore.'});
  return{p:{name:String(j.name||fallback||'Imported campaign').slice(0,48),em:String(j.em||'📁').slice(0,4),
   script:script,obj:obj,cats:cats,fields:fields,gates:gates,rules:rules,company:company,settings:st,cal:jcal,
+  pivPins:idList(j.pivPins),pivHide:idList(j.pivHide),
   shift:(j.shift&&typeof j.shift==='object'&&!Array.isArray(j.shift))?j.shift:null,issues:issues},warn:warn}}
 function CO_FROM(c){if(!c)return;
  ['name','email','phone'].forEach(k=>{if(typeof c[k]==='string')CO[k]=c[k]});
@@ -4376,7 +4427,8 @@ function profReview(){const p=G.prof;if(!p)return;
 function profCommit(){const p=G.prof;if(!p){toast('Load a campaign file first','bad');return}
  const name=$('#profName').value.trim()||p.name;
  const prof={id:uid('p'),name:name.slice(0,48),kind:'custom',em:p.em||'📁',
-  script:p.script,obj:p.obj,cats:colorCats(p.cats),fields:p.fields,gates:p.gates,rules:p.rules};
+  script:p.script,obj:p.obj,cats:colorCats(p.cats),fields:p.fields,gates:p.gates,rules:p.rules,
+  pivPins:p.pivPins||[],pivHide:p.pivHide||[]};
  if(p.company)CO_FROM(p.company);
  if(p.settings)SET_FROM(p.settings);
  calApplyJ(p.cal);
@@ -4577,6 +4629,8 @@ function bind(){const s=SET;
  $('#btnLiveGuideClose').onclick=liveGuideClose;
  $('#liveGuide').onclick=e=>{if(e.target===$('#liveGuide'))liveGuideClose()};
  $('#btnIntro').onclick=()=>showIntro();
+ $('#btnPivEdit').onclick=()=>{U.editPiv=!U.editPiv;renderPivots();
+  if(U.editPiv){SFX.play('on');toast('Editing Quick Pivots — ✕ removes a chip from this strip only','ok')}else SFX.play('off')};
  $('#inDismiss').onclick=()=>hideIntro(true);
  $('#btnFeatures').onclick=()=>showFeatures();
  $('#featClose').onclick=()=>hideFeatures(true);
@@ -4802,6 +4856,14 @@ function bind(){const s=SET;
   if(T.closest('[data-nav-home]')){U.q='';$('#objSearch').value='';U.nav={level:'pad',cat:null,id:null};renderDeck();$('#deckScroll').scrollTop=0;return}
   if(T.closest('[data-nav-back]')){deckBack();return}
   const nc=T.closest('[data-nav-cat]');if(nc){openCat(nc.dataset.navCat);return}
+  /* WO16 item 5a: ✕ on a pivot chip (strip edit mode) removes it there only — the reply stays in
+     the desk. Must be checked BEFORE data-openobj, since the ✕ sits inside the pivot button. */
+  const px=T.closest('[data-pivx]');if(px){const id=px.dataset.pivx;P.pivPins=P.pivPins||[];P.pivHide=P.pivHide||[];
+   const i=P.pivPins.indexOf(id);
+   if(i>=0){P.pivPins.splice(i,1);toast('Unpinned from Quick Pivots','warn')}
+   else if(!P.pivHide.includes(id)){P.pivHide.push(id);toast('Hidden from Quick Pivots — the reply stays in the desk','warn',
+    {label:'Undo',fn:()=>{P.pivHide=(P.pivHide||[]).filter(h=>h!==id);saveProfiles();renderPivots()}})}
+   saveProfiles();renderPivots();if(U.nav.level==='one')renderDeck();return}
   const oo=T.closest('[data-openobj]');if(oo){openObj(oo.dataset.openobj);return}
   const obh=T.closest('.obr-h');if(obh){obh.parentElement.classList.toggle('open');return}
   if(T.closest('#btnMind')){const open=$('#mindBar').classList.toggle('open');
@@ -4810,6 +4872,15 @@ function bind(){const s=SET;
    if(o){if(S.pins.some(p=>p.o.id===o.id))toast('Already pinned to Live','warn');
     else{S.pins.push({o,s:1});toast('Pinned to Live','ok')}
     setActive('live',true);renderPins()}return}
+  /* WO16 item 5b: Pin to Pivot — the desk button adds/removes the reply on the Quick Pivots strip.
+     Item 5a: ✕ on a chip while the strip's edit mode is on removes it there only (the reply stays
+     in the desk). Both lists persist on the profile via saveProfiles(). */
+  const pp=T.closest('[data-pivpin]');if(pp){const id=pp.dataset.pivpin,o=OBJ.find(x=>x.id===id);
+   if(o){P.pivPins=P.pivPins||[];P.pivHide=(P.pivHide||[]).filter(h=>h!==id);
+    const i=P.pivPins.indexOf(id);
+    if(i>=0){P.pivPins.splice(i,1);toast('Removed from Quick Pivots','warn')}
+    else{P.pivPins.push(id);toast('Pinned to Quick Pivots — see ⚡ under the script','ok')}
+    saveProfiles();renderPivots();if(U.nav.level==='one')renderDeck()}return}
   const cn=T.closest('[data-concern]');if(cn){addConcern(cn.dataset.concern);return}
   const sp=T.closest('[data-spiel]');if(sp){const a=sp.dataset.spiel;
    if(a==='done'){if(S.spiel){S.branchLog.push({t:Date.now(),label:'Handled: '+S.spiel.o.title});

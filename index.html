@@ -2077,10 +2077,15 @@ SET.keys=Object.assign({},SETDEF.keys,(SET.keys&&typeof SET.keys==='object')?SET
 if(!THEMES[SET.theme])SET.theme='solar';
 if(SET.sfxPack!=='sw')SET.sfxPack='default';
 const saveSet=()=>store.set('set',SET);
-let CO=Object.assign({name:'Norcal Energy Geeks',email:'hello@norcalenergygeeks.com',phone:'707-596-3448',
- north:'755 Southpoint Blvd, Petaluma CA',south:'1181 Cadillac Ct, Milpitas, CA',region:'0'},store.get('co',{}));
+/* WO20: shipped defaults carry no company details — a fresh browser starts with an empty
+   Company panel and each agent fills in their own campaign's details (saved browser-locally
+   and carried by their own Save Work file). Anything already saved in this browser
+   (store 'co') still overrides these empty defaults, so existing local data is untouched. */
+let CO=Object.assign({name:'',email:'',phone:'',north:'',south:'',region:'0'},store.get('co',{}));
 // Service addresses belong to the campaign: any number of labelled sites.
-if(!Array.isArray(CO.sites)||!CO.sites.length)CO.sites=[{l:'NorthBay',v:CO.north||''},{l:'SouthBay',v:CO.south||''}];
+if(!Array.isArray(CO.sites)||!CO.sites.length)CO.sites=(CO.north||CO.south)
+ ?[{l:'NorthBay',v:CO.north||''},{l:'SouthBay',v:CO.south||''}]
+ :[{l:'Site',v:''}];
 if(CO.region==='south')CO.region='1';else if(CO.region==='north')CO.region='0';
 const coSync=()=>{CO.sites=CO.sites.filter(s=>s&&typeof s==='object');
  CO.sites.forEach((s,i)=>{if(i===0)CO.north=s.v;if(i===1)CO.south=s.v});
@@ -3475,17 +3480,13 @@ const GHL_HOST='https://backend.leadconnectorhq.com';
 function ghlSlug(u){const m=/leadconnectorhq\.com\/widget\/bookings\/([^/?#]+)/i.exec(String(u||''));return m?m[1]:''}
 function ghlId(){const v=String(CAL.ghlId||'').trim();return /^[A-Za-z0-9]{12,40}$/.test(v)?v:''}
 function ghlLooksId(k){return /^[A-Za-z0-9]{12,40}$/.test(String(k||''))}
-/* Verified slug → calendar-ID pairs so a campaign link alone connects live slots. The
-   provider locks slug lookup to its own origins, so an arbitrary slug cannot be resolved
-   from a third-party page; these public, non-credential IDs were resolved server-side and
-   verified live against free-slots (2026-11-29):
-     northvelvetpath → HsnCG1cFP5kgDX57I5tC, America/Los_Angeles (user's campaign)
-     communityfc     → PuXqhrj8kqMGPDAdgg5u, America/Toronto (public "Sunday IT Career
-                       Networking and Strategy Call" — second verified example, 3 open
-                       Sundays in a 30-day window). Read-only; no booking writes. */
-const GHL_KNOWN={
- northvelvetpath:{id:'HsnCG1cFP5kgDX57I5tC',tz:'America/Los_Angeles'},
- communityfc:{id:'PuXqhrj8kqMGPDAdgg5u',tz:'America/Toronto'}};
+/* Slug → calendar-ID pairs so a saved campaign link alone connects live slots. The provider
+   locks slug lookup to its own origins, so an arbitrary slug cannot be resolved from a
+   third-party page. WO20: the shipped map is intentionally EMPTY — the app's defaults carry
+   no stored calendar details. Connect a LeadConnector link via the Advanced resolver
+   (tools/cal-resolver.mjs) or a one-time Calendar ID paste; entries may be added back here
+   only after live server-side verification, never by slug guessing. */
+const GHL_KNOWN={};
 function ghlKnown(slug){const k=GHL_KNOWN[String(slug||'').toLowerCase()];return k&&ghlLooksId(k.id)?k:null}
 /* Offline, instant: fill the Calendar ID from the verified map when a known link is saved
    without one. Never overrides an ID the agent set, never overrides a chosen timezone. */

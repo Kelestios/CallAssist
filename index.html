@@ -571,7 +571,7 @@ body.editing .rchip{cursor:grab}
 .sline{font-size:var(--read);line-height:var(--lead);color:var(--ink);padding:8px 12px;border-left:3px solid var(--leaf);
   background:var(--tint-leaf);border-radius:0 9px 9px 0;cursor:copy;transition:background .15s;position:relative}
 .sline:hover{background:var(--tint-leaf-h)}
-.sline .cue{display:inline-block;font-size:8.5px;letter-spacing:.15em;color:var(--on-warm);background:var(--g-sun);border-radius:5px;
+.sline .cue,.osay .cue{display:inline-block;font-size:8.5px;letter-spacing:.15em;color:var(--on-warm);background:var(--g-sun);border-radius:5px;
   padding:2px 7px;margin-left:8px;vertical-align:middle;font-weight:bold}
 /* placeholder chips — a tight box that hugs the small word and centres on the line.
    NOTE: .tok.empty must restate padding/line-height because the generic empty-state rule
@@ -783,6 +783,7 @@ body.editing .edbar{display:flex}
 /* WO18 item 1: ▲ minimizes a Focus Pin to a headline-only bar (same button size as the ✕). */
 .pin-min+.pin-x{margin-left:0}
 .sp-min .spiel-in{flex-direction:row;align-items:center;gap:8px;padding:7px 11px;cursor:pointer}
+.sp-min .mem{flex:none;font-size:13px;line-height:1}
 .sp-min .mtitle{flex:1;min-width:0;font-size:11.5px;font-weight:700;color:var(--ink);
   white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .sp-min .mexp{flex:none;font-size:8px;color:var(--faint)}
@@ -1769,14 +1770,15 @@ body.editing #btnEdit,body.editing #edDone{animation:wob .4s ease-in-out infinit
       <div class="inCol"><h4>🎛 Controls</h4><ul>
         <li>The header buttons decide <b>what sits on the bench</b>: ⚡ Objections, 🗂 Qualifiers, 🎙 Live, plus 🔄 New call and ⏰ Callbacks.</li>
         <li>A desk you close turns into a <b>vertical rail</b> on the right edge. Click the rail to bring it back — or map a key in <kbd>⌨️ Hotkeys</kbd>.</li>
-        <li>🎙 <b>Live Transcription &amp; Focus Pins</b>: each pinned card has a <b>▲</b> that minimizes it to just the headline (press the bar to expand), and a <b>long-press + drag</b> that reorders the stack — hardest objection on top.</li>
+        <li>🎙 <b>Live Transcription &amp; Focus Pins</b>: each pinned card has a <b>▲</b> that minimizes it to an <b>emoji + headline bar</b> (press the bar to expand), and a <b>long-press + drag</b> that reorders the stack — hardest objection on top.</li>
         <li>Drag the <b>⇄ divider</b> to trade script room for deck room. <kbd>⚙ SETTINGS</kbd> and <kbd>🗂 QUALIFICATIONS</kbd> slide the side panels open and shut.</li>
         <li>Keys: <kbd>F2</kbd> new call · <kbd>← →</kbd> stages · <kbd>Ctrl+`</kbd> shift ⏯. Map edit / objections / qualifiers / callbacks yourself in <kbd>⌨️ Hotkeys</kbd> (Ctrl / Alt / Shift combos allowed).</li>
       </ul></div>
       <div class="inCol"><h4>✎ Edit anything</h4><ul>
         <li>Press <kbd>✎ Edit script</kbd> (or your mapped key from <kbd>⌨️ Hotkeys</kbd>). Every line, coach note, stage title and branch turns clickable.</li>
         <li>Click it, type, press <b>Done</b>. Objection replies, qualifiers, company details and callbacks work the same way.</li>
-        <li>The <b>⚡ Quick Pivots</b> strip under the script has its own <b>✎ Edit</b> — chips ripple, ✕ removes one from the strip only, and <b>📌 Pin to Pivot</b> on any desk reply adds it there.</li>
+        <li><b>Gold cue pills</b> (like <b>URGENCY</b> or <b>⭐ RECORD BILL</b>): press the <b>＋ cue</b> button — under a script block, beside <b>＋ line / ＋ branch / ＋ phrase</b>, or on any objection reply in <b>✎ Edit</b> — or just type <b>{{YOUR WORD}}</b> into a line or reply and it turns gold.</li>
+        <li>The <b>⚡ Quick Pivots</b> strip under the script has its own <b>✎ Edit</b> — chips ripple, ✕ removes one from the strip only, and <b>📌 Pin to Pivot</b> on any desk reply adds it there. <b>Long-press + drag</b> a chip to reorder anytime; 📌 pinned chips stay first and only swap among themselves.</li>
         <li>With <b>✎ Edit</b> on in the Objections desk, <b>long-press + drag</b> reply pills and category tiles to set your own order — it saves with the deck. Same drag in <b>✎ QUALIFIER FIELDS</b> (grab the <b>⋮⋮</b>) reorders the checklist.</li>
         <li><b>New stage</b>, <b>new line</b> and <b>Undo</b> sit in that same strip. Edits save to this browser the moment you press Done.</li>
       </ul></div>
@@ -1825,10 +1827,13 @@ body.editing #btnEdit,body.editing #edDone{animation:wob .4s ease-in-out infinit
       </ul></div>
       <div class="inCol"><h4>✎ Script editor</h4><ul>
         <li>Press <kbd>✎ Edit</kbd> (or map a key in <kbd>⌨️ Hotkeys</kbd>) and edit any line, stage or branch in place.</li>
+        <li><b>Gold cue pills</b>: press <b>＋ cue</b> in a block's toolbar (beside ＋ line / ＋ branch / ＋ phrase), or type <b>{{YOUR WORD}}</b> at the end of a line — it becomes a gold pill like <b>URGENCY</b>.</li>
+        <li>The <b>⚡ Quick Pivots</b> strip <b>long-presses + drags</b> to reorder, like the Focus Pins stack; 📌 pinned chips stay first and reorder only among themselves. The order saves with the campaign .json.</li>
         <li><b>Save Work</b> exports one campaign .json; load it next time on any machine. <b>Everything is saved locally</b> in your browser as you type.</li>
       </ul></div>
       <div class="inCol"><h4>⚡ Objections</h4><ul>
         <li><b>Fully customizable spiels</b>: rewrite replies, add or delete objections — and add or remove whole categories in Edit mode.</li>
+        <li>Any reply line takes a <b>gold cue pill</b>: press <b>＋ cue</b> on the line, or type <b>{{YOUR WORD}}</b> into it. Cues show on desk cards and Focus Pins, and stay out of copied/spoken text.</li>
         <li>Pin any reply to Live, or to the ⚡ Quick Pivots strip under the script; pinned Live answers survive New Call.</li>
         <li>In Edit mode, <b>long-press + drag</b> reply pills or category tiles to reorder them — your sequence is saved with the campaign file.</li>
       </ul></div>
@@ -1839,7 +1844,7 @@ body.editing #btnEdit,body.editing #edDone{animation:wob .4s ease-in-out infinit
       <div class="inCol"><h4>🎙 AI Live Transcription</h4><ul>
         <li>Optional Whisper STT + off-script Brain. When set up correctly, a heard objection <b>auto-triggers its spiel</b>.</li>
         <li>Heard details can auto-fill the qualifiers. The 🧭 guide walks you through setup.</li>
-        <li>The <b>Focus Pins</b> stack works with transcription on or off — and its whole purpose is repetition: pin the objections <b>you</b> fumble most, <b>▲ minimize</b> cards to headline-only bars, drag the hardest one to the top, and drill it until it's reflex.</li>
+        <li>The <b>Focus Pins</b> stack works with transcription on or off — and its whole purpose is repetition: pin the objections <b>you</b> fumble most, <b>▲ minimize</b> cards to emoji + headline bars, drag the hardest one to the top, and drill it until it's reflex.</li>
       </ul></div>
     </div>
     <div class="inFoot"><button class="btn sun" id="featDismiss">Got it</button>
@@ -3577,12 +3582,17 @@ function tok(k,dayIdx){const K=k.toUpperCase();
  if(S.custom[ck])return S.custom[ck];
  if(S.lead[ck])return S.lead[ck];
  return''}
-function rich(line){let dn=0;return esc(line).replace(/\[([^\]]+)\]/g,(m,k)=>{const K=k.toUpperCase();
-  if(K==='DAY')dn++;const v=tok(k,dn);
-  if(v)return '<span class="tok filled">'+esc(v)+'</span>';
-  return '<span class="tok '+(KNOWN_TOKENS[K]?'empty':'custom')+'">'+esc(K)+'</span>'})}
-function plain(line){let dn=0;return line.replace(/\[([^\]]+)\]/g,(m,k)=>{const K=k.toUpperCase();
-  if(K==='DAY')dn++;return tok(k,dn)||('['+k+']')})}
+/* WO21 item 1: {{WORD}} typed anywhere in a spoken line renders as the same gold cue pill the
+   shipped script lines carry — the typable twin of the ＋ cue buttons. Cue text is a stage
+   direction, never spoken, so plain() (copy / previews) drops the marker entirely. */
+function rich(line){let dn=0;return esc(line)
+  .replace(/\{\{([^{}]*)\}\}/g,(m,c)=>'<span class="cue">'+c+'</span>')
+  .replace(/\[([^\]]+)\]/g,(m,k)=>{const K=k.toUpperCase();
+   if(K==='DAY')dn++;const v=tok(k,dn);
+   if(v)return '<span class="tok filled">'+esc(v)+'</span>';
+   return '<span class="tok '+(KNOWN_TOKENS[K]?'empty':'custom')+'">'+esc(K)+'</span>'})}
+function plain(line){let dn=0;return line.replace(/\s*\{\{[^{}]*\}\}/g,'').replace(/\[([^\]]+)\]/g,(m,k)=>{const K=k.toUpperCase();
+   if(K==='DAY')dn++;return tok(k,dn)||('['+k+']')})}
 
 function edAttr(path){return U.editScript?' contenteditable="true" spellcheck="false" class="ed" data-ed="'+path+'"':''}
 function renderRail(){const total=SCRIPT.length;
@@ -3596,8 +3606,8 @@ function lineHTML(l,path,i){const inner=U.editScript?'<span'+edAttr(path+'.t')+'
   +(U.editScript?'<span class="edtools"><button class="btn tiny" data-addline="'+path+'">＋ line</button><button class="btn tiny bad" data-delline="'+path+'">✕</button>'+(l.cue?'':'<button class="btn tiny" data-addcue="'+path+'">＋ cue</button>')+'</span>':'')+'</div>'}
 function branchHTML(b,path){const open=U.editScript?' open':'';
  return '<div class="branch k-'+b.k+open+'"><button class="branch-head"><span'+edAttr(path+'.label')+'>'+esc(b.label)+'</span><span class="car">▸</span></button><div class="branch-body">'+
-  b.say.map((s,j)=>{const p=path+'.say.'+j;
-   return '<div class="sline"'+(U.editScript?'':' data-copy="'+esc(plain(s))+'"')+'><span'+edAttr(p)+'>'+esc(U.editScript?s:plain(s))+'</span>'
+   b.say.map((s,j)=>{const p=path+'.say.'+j;
+    return '<div class="sline"'+(U.editScript?'':' data-copy="'+esc(plain(s))+'"')+'><span'+edAttr(p)+'>'+(U.editScript?esc(s):rich(s))+'</span>'
     +(U.editScript?'<span class="edtools"><button class="btn tiny bad" data-delsay="'+p+'">✕</button></span>':'')+'</div>'}).join('')+
   (b.note||U.editScript?'<div class="bnote">→ <span'+edAttr(path+'.note')+'>'+esc(b.note||'')+'</span></div>':'')+
   (U.editScript?'<span class="edtools"><button class="btn tiny" data-addsay="'+path+'">＋ reply line</button><button class="btn tiny bad" data-delbranch="'+path+'">✕ branch</button></span>':'')+
@@ -3624,7 +3634,7 @@ function renderStage(){
   const brs=(b.branches||[]).map((br,j)=>branchHTML(br,bp+'.branches.'+j)).join('');
   return '<div class="block">'+hb+(phr?'<div class="bank"><div class="chips">'+phr+'</div></div>':'')+lines+brs+
    (b.note||U.editScript?'<div class="bnote">→ <span'+edAttr(bp+'.note')+'>'+esc(b.note||'')+'</span></div>':'')+
-   (U.editScript?'<span class="edtools"><button class="btn mini" data-addline="'+bp+'">＋ line</button><button class="btn mini" data-addbranch="'+bp+'">＋ branch</button><button class="btn mini" data-addphrase="'+bp+'">＋ phrase</button></span>':'')+
+   (U.editScript?'<span class="edtools"><button class="btn mini" data-addline="'+bp+'">＋ line</button><button class="btn mini" data-addbranch="'+bp+'">＋ branch</button><button class="btn mini" data-addphrase="'+bp+'">＋ phrase</button><button class="btn mini" data-addcueblk="'+bp+'" title="Add a gold cue pill (like URGENCY or ⭐ RECORD BILL) to this block\'s last line">＋ cue</button></span>':'')+
    '</div>'}).join('')}
  const foot='<div class="sc-foot"><button class="btn mini" data-nav="-1" '+(S.stage===0?'disabled':'')+'>◀ Prev</button>'+
   '<span class="next">→ NEXT: <b><span'+edAttr('s.next')+'>'+esc(s.next)+'</span></b></span>'+
@@ -3638,18 +3648,26 @@ function goStage(i){i=Math.max(0,Math.min(SCRIPT.length-1,i));if(i===S.stage)ret
    replies, minus anything removed here with ✕. Pin/hide lists live on the profile (P.pivPins /
    P.pivHide), persist with saveProfiles and export via fullProfile(). Removing a chip only hides
    it from this strip — the reply stays in the objection desk. Edit mode ripples the chips like
-   the deck's reply pills do. */
-function renderPivots(){const pins=P.pivPins||[],hide=P.pivHide||[],ed=!!U.editPiv;
- const q=OBJ.filter(o=>!hide.includes(o.id)&&(/quick|pivot/i.test(o.cat)||/quick/i.test((CATS[o.cat]||{}).name||'')));
- const base=q.length?q.slice(0,12):OBJ.slice(0,10).filter(o=>!hide.includes(o.id));
- const list=pins.map(id=>OBJ.find(o=>o.id===id)).filter(Boolean).concat(base.filter(o=>!pins.includes(o.id)));
- $('#pivots').classList.toggle('pivedit',ed);
- $('#pivotChips').innerHTML=list.length?list.map(o=>{const p=pins.includes(o.id);
-  return '<button class="pivot'+(p?' pinned':'')+'" style="'+catVars(o.cat)+'" data-openobj="'+o.id+'"'+(p?' title="Pinned to Quick Pivots"':'')+'>'+(p?'<span>📌</span>':'')+
-   '<span>'+o.em+'</span>'+esc(o.title)+(ed?'<span class="pivx" role="button" data-pivx="'+o.id+'" title="'+(p?'Unpin from Quick Pivots':'Remove from this strip — the reply stays in the desk')+'">✕</span>':'')+'</button>'}).join('')
-  :'<span style="font-size:10px;color:var(--mut)">No pivots yet — pin replies from the objection desk with <b>📌 Pin to Pivot</b>.</span>';
- const b=$('#btnPivEdit');if(b){b.classList.toggle('on',ed);b.innerHTML=ed?'✓ Done':'✎ Edit';
-  b.setAttribute('aria-pressed',String(ed));b.title=ed?'Press again to stop editing Quick Pivots':'Edit the Quick Pivots strip — ripple, then ✕ removes a chip here only'}}
+   the deck's reply pills do.
+   WO21 item 2: chips long-press drag to reorder. 📌 pinned chips always render first and only
+   reorder among themselves (drag is segment-locked); the free segment's order persists per
+   profile in P.pivOrd (ids not listed keep their deck order) and travels with the campaign JSON. */
+function renderPivots(){const pins=P.pivPins||[],hide=P.pivHide||[],ord=P.pivOrd||[],ed=!!U.editPiv;
+  const q=OBJ.filter(o=>!hide.includes(o.id)&&(/quick|pivot/i.test(o.cat)||/quick/i.test((CATS[o.cat]||{}).name||'')));
+  const base=q.length?q.slice(0,12):OBJ.slice(0,10).filter(o=>!hide.includes(o.id));
+  let free=base.filter(o=>!pins.includes(o.id));
+  if(ord.length){const rank={};ord.forEach((id,i)=>{if(!(id in rank))rank[id]=i});
+   free=free.map((o,i)=>({o,i})).sort((a,b)=>{
+    const ra=(a.o.id in rank)?rank[a.o.id]:1e6+a.i,rb=(b.o.id in rank)?rank[b.o.id]:1e6+b.i;
+    return ra-rb}).map(x=>x.o)}
+  const list=pins.map(id=>OBJ.find(o=>o.id===id)).filter(Boolean).concat(free);
+  $('#pivots').classList.toggle('pivedit',ed);
+  $('#pivotChips').innerHTML=list.length?list.map(o=>{const p=pins.includes(o.id);
+   return '<button class="pivot'+(p?' pinned':'')+'" style="'+catVars(o.cat)+'" data-openobj="'+o.id+'"'+(p?' title="Pinned to Quick Pivots"':'')+'>'+(p?'<span>📌</span>':'')+
+    '<span>'+o.em+'</span>'+esc(o.title)+(ed?'<span class="pivx" role="button" data-pivx="'+o.id+'" title="'+(p?'Unpin from Quick Pivots':'Remove from this strip — the reply stays in the desk')+'">✕</span>':'')+'</button>'}).join('')
+   :'<span style="font-size:10px;color:var(--mut)">No pivots yet — pin replies from the objection desk with <b>📌 Pin to Pivot</b>.</span>';
+  const b=$('#btnPivEdit');if(b){b.classList.toggle('on',ed);b.innerHTML=ed?'✓ Done':'✎ Edit';
+   b.setAttribute('aria-pressed',String(ed));b.title=ed?'Press again to stop editing Quick Pivots':'Edit the Quick Pivots strip — ripple, ✕ removes a chip here only; long-press + drag reorders chips anytime'}}
 function setPath(path,val){const p=path.split('.');if(p[0]!=='s')return;
  let o=SCRIPT[S.stage];for(let i=1;i<p.length-1;i++){if(o==null)return;o=o[p[i]]}
  if(o)o[p[p.length-1]]=val;persistSoon()}
@@ -3686,11 +3704,11 @@ function oneHTML(id){const o=OBJ.find(x=>x.id===id);if(!o)return '<div class="em
  return '<div class="oone'+(ed?' selwob':'')+'" style="'+catVars(o.cat)+'">'+
   '<div class="oone-head"><span class="em"'+oed('em')+'>'+o.em+'</span><div class="tt"><span class="cat">'+c.em+' '+esc(c.name)+'</span>'+
   '<b><span'+oed('title')+'>'+esc(o.title)+'</span></b></div></div><div class="oone-body">'+
-  o.say.map((s,i)=>'<div class="osay"'+(ed?'':' data-copy="'+esc(plain(s))+'" title="Tap to copy"')+'><span class="n">LINE '+(i+1)+'</span>'+
-   (ed?'<span'+oed('say.'+i)+'>'+esc(s)+'</span>':rich(s))+
-   (ed?'<span class="edtools"><button class="btn tiny bad" data-odelsay="'+o.id+'.'+i+'">✕</button></span>':'')+'</div>').join('')+
+   o.say.map((s,i)=>'<div class="osay"'+(ed?'':' data-copy="'+esc(plain(s))+'" title="Tap to copy"')+'><span class="n">LINE '+(i+1)+'</span>'+
+    (ed?'<span'+oed('say.'+i)+'>'+esc(s)+'</span>':rich(s))+
+    (ed?'<span class="edtools"><button class="btn tiny" data-oaddcue="'+o.id+'.'+i+'" title="Add a gold cue pill — type your own word inside {{…}}">＋ cue</button><button class="btn tiny bad" data-odelsay="'+o.id+'.'+i+'">✕</button></span>':'')+'</div>').join('')+
   (o.branches||[]).map((b,bi)=>'<div class="obr'+(ed?' open':'')+'"><button class="obr-h"><span'+oed('branches.'+bi+'.label')+'>'+esc(b.label)+'</span><span class="car">▸</span></button>'+
-   '<div class="obr-b">'+b.say.map((s,j)=>'<div class="osay"'+(ed?'':' data-copy="'+esc(plain(s))+'"')+'><span'+oed('branches.'+bi+'.say.'+j)+'>'+esc(ed?s:plain(s))+'</span></div>').join('')+'</div></div>').join('')+
+    '<div class="obr-b">'+b.say.map((s,j)=>'<div class="osay"'+(ed?'':' data-copy="'+esc(plain(s))+'"')+'><span'+oed('branches.'+bi+'.say.'+j)+'>'+(ed?esc(s):rich(s))+'</span></div>').join('')+'</div></div>').join('')+
   (o.next||ed?'<div class="onext">→ NEXT: <span'+oed('next')+'>'+esc(o.next||'')+'</span></div>':'')+
   '<div class="ocues"><b>LISTENS FOR:</b> <span'+oed('cues')+'>'+esc((o.cues||[]).join(' | '))+'</span>'+(o.autoCues?' <em style="color:var(--amber)">· auto-derived</em>':'')+'</div>'+
   '<div class="oacts"><button class="btn mini sun" data-copy="'+esc(o.say.map(plain).join('\n'))+'">📋 Copy reply</button>'+
@@ -4006,7 +4024,7 @@ function renderPins(){const w=$('#pinWrap');if(!w)return;
    /* WO18 item 1: ▲ minimizes the card to a headline-only bar; clicking that bar restores it. */
    if(p.min)return '<div class="spiel sp-min" data-pinid="'+esc(o.id)+'" style="'+catVars(o.cat)+'">'+
     '<div class="spiel-in" data-expandpin="'+esc(o.id)+'" role="button" tabindex="0" title="Click to expand this pin">'+
-    '<span class="mtitle">'+esc(o.title)+'</span><span class="mexp" aria-hidden="true">▼</span></div></div>';
+    '<span class="mem" aria-hidden="true">'+o.em+'</span><span class="mtitle">'+esc(o.title)+'</span><span class="mexp" aria-hidden="true">▼</span></div></div>';
    return '<div class="spiel" data-pinid="'+esc(o.id)+'" style="'+catVars(o.cat)+'"><div class="spiel-in">'+
     '<div class="spiel-top"><span>'+o.em+'</span><span class="cat">'+c.em+' '+esc(c.name)+'</span><span class="badge">📌</span>'+
     '<button type="button" class="btn tiny ghost pin-x pin-min" data-minpin="'+esc(o.id)+'" title="Minimize to the headline" aria-label="Minimize this pin">▲</button>'+
@@ -4289,7 +4307,7 @@ function importCampaign(text,fname){let j=null;try{j=JSON.parse(text)}catch(e){t
  if(s.err){toast(s.err,'bad');return}
  const p=s.p,prevId=activeId,stashP=clone(P),stashCO=clone(CO),stashSET=clone(SET),stashCAL=clone(CAL);
  const prof={id:uid('p'),name:p.name,kind:'custom',em:p.em,script:p.script,obj:p.obj,cats:colorCats(p.cats),
-  fields:p.fields,gates:p.gates,rules:p.rules,pivPins:p.pivPins||[],pivHide:p.pivHide||[]};
+  fields:p.fields,gates:p.gates,rules:p.rules,pivPins:p.pivPins||[],pivHide:p.pivHide||[],pivOrd:p.pivOrd||[]};
  PROFILES.push(prof);saveProfiles();CO_FROM(p.company);if(p.settings)SET_FROM(p.settings);calApplyJ(p.cal);SHIFT_FROM(p.shift);
  activate(prof.id);PINS_FROM(p.pins);renderAll();clearDirty();
  toast('Loaded '+p.name+(s.warn.length?' · '+s.warn.join(', '):''),'ok',
@@ -4401,8 +4419,8 @@ function enterDesk(){const g=$('#gate');g.classList.add('leaving');SFX.play('ent
 function fullProfile(altName){return{type:'gceleste-profile',version:1,exported:new Date().toISOString(),
  name:String(altName||P.name||'Campaign').slice(0,48),kind:P.kind||'custom',em:P.em||'📁',
  script:clone(P.script),obj:clone(P.obj),cats:clone(P.cats),fields:clone(P.fields),gates:clone(P.gates),rules:clone(RULES),
- pivPins:clone(P.pivPins||[]),pivHide:clone(P.pivHide||[]),
- pins:S.pins.map(p=>p.o.id),
+  pivPins:clone(P.pivPins||[]),pivHide:clone(P.pivHide||[]),pivOrd:clone(P.pivOrd||[]),
+  pins:S.pins.map(p=>p.o.id),
  company:{name:CO.name,email:CO.email,phone:CO.phone,region:CO.region,sites:clone(CO.sites)},
  settings:{theme:SET.theme,threshold:SET.threshold,agent:SET.agent,campZone:SET.campZone,clockZone:SET.clockZone,cbZone:SET.cbZone,
   alarmOn:SET.alarmOn,alarmLead:SET.alarmLead,alarmVol:SET.alarmVol,sfx:SET.sfx,sfxVol:SET.sfxVol,sfxPack:SET.sfxPack,
@@ -4453,7 +4471,7 @@ function sanitizeProfile(j,fallback){const warn=[],issues=[];
  if(!j.calendar)issues.push({l:'i',t:'This file has no calendar settings — older file, nothing to restore.'});
  return{p:{name:String(j.name||fallback||'Imported campaign').slice(0,48),em:String(j.em||'📁').slice(0,4),
   script:script,obj:obj,cats:cats,fields:fields,gates:gates,rules:rules,company:company,settings:st,cal:jcal,
-  pivPins:idList(j.pivPins),pivHide:idList(j.pivHide),pins:idList(j.pins),
+   pivPins:idList(j.pivPins),pivHide:idList(j.pivHide),pivOrd:idList(j.pivOrd),pins:idList(j.pins),
   shift:(j.shift&&typeof j.shift==='object'&&!Array.isArray(j.shift))?j.shift:null,issues:issues},warn:warn}}
 /* WO17 item 4: Live-pinned reply ids travel with the campaign file. Restore after
    activate() (which clears S.pins); ids unknown to the loaded deck were already dropped
@@ -4507,7 +4525,7 @@ function profCommit(){const p=G.prof;if(!p){toast('Load a campaign file first','
  const name=$('#profName').value.trim()||p.name;
  const prof={id:uid('p'),name:name.slice(0,48),kind:'custom',em:p.em||'📁',
   script:p.script,obj:p.obj,cats:colorCats(p.cats),fields:p.fields,gates:p.gates,rules:p.rules,
-  pivPins:p.pivPins||[],pivHide:p.pivHide||[]};
+  pivPins:p.pivPins||[],pivHide:p.pivHide||[],pivOrd:p.pivOrd||[]};
  if(p.company)CO_FROM(p.company);
  if(p.settings)SET_FROM(p.settings);
  calApplyJ(p.cal);
@@ -4557,31 +4575,36 @@ function applySetUI(){const s=SET;
    pointer; release commits the new order to the model. A pre-long-press move (>8px) cancels,
    so clicks and scrolling keep working untouched. */
 let DRAG=null;
-function dragArm(e,list,el,itemSel,commit,immediate){
- if(DRAG||(e.button!=null&&e.button!==0))return;
- DRAG={list,el,itemSel,commit,sx:e.clientX,sy:e.clientY,pid:e.pointerId,on:false,timer:null,
-  orig:Array.from(list.children)};
- const go=()=>{if(!DRAG||DRAG.on)return;DRAG.on=true;document.body.classList.add('reordering');
-  el.classList.add('drag-wob');SFX.play('sweep');
-  try{el.setPointerCapture(e.pointerId)}catch(x){}};
- if(immediate)go();else DRAG.timer=setTimeout(go,420);
- window.addEventListener('pointermove',dragMove);
- window.addEventListener('pointerup',dragEnd);
- window.addEventListener('pointercancel',dragCancel)}
+/* WO21 item 2: optional 7th arg `seg` classifies items into segments; an item may only be
+   dropped relative to same-segment siblings (Quick Pivots: 📌 pinned chips reorder among
+   themselves and can never cross past the last pinned chip, and vice-versa). */
+function dragArm(e,list,el,itemSel,commit,immediate,seg){
+  if(DRAG||(e.button!=null&&e.button!==0))return;
+  DRAG={list,el,itemSel,commit,sx:e.clientX,sy:e.clientY,pid:e.pointerId,on:false,timer:null,
+   seg:seg||null,segV:seg?seg(el):null,
+   orig:Array.from(list.children)};
+  const go=()=>{if(!DRAG||DRAG.on)return;DRAG.on=true;document.body.classList.add('reordering');
+   el.classList.add('drag-wob');SFX.play('sweep');
+   try{el.setPointerCapture(e.pointerId)}catch(x){}};
+  if(immediate)go();else DRAG.timer=setTimeout(go,420);
+  window.addEventListener('pointermove',dragMove);
+  window.addEventListener('pointerup',dragEnd);
+  window.addEventListener('pointercancel',dragCancel)}
 function dragMove(e){
- if(!DRAG)return;
- if(!DRAG.on){if(Math.abs(e.clientX-DRAG.sx)>8||Math.abs(e.clientY-DRAG.sy)>8)dragCancel();return}
- e.preventDefault();
- const list=DRAG.list,el=DRAG.el;
- let target=null,best=Infinity,after=false;
- for(const s of list.children){
-  if(s===el||!s.matches||!s.matches(DRAG.itemSel))continue;
-  const r=s.getBoundingClientRect();if(!r.width&&!r.height)continue;
-  const dx=e.clientX-(r.left+r.width/2),dy=e.clientY-(r.top+r.height/2),d=dx*dx+dy*dy*4;
-  if(d<best){best=d;target=s;after=dy>0||(Math.abs(dy)*2<r.height&&dx>0)}}
- if(!target)return;
- if(after){if(target.nextSibling!==el)list.insertBefore(el,target.nextSibling)}
- else if(el.nextSibling!==target&&el!==target)list.insertBefore(el,target)}
+  if(!DRAG)return;
+  if(!DRAG.on){if(Math.abs(e.clientX-DRAG.sx)>8||Math.abs(e.clientY-DRAG.sy)>8)dragCancel();return}
+  e.preventDefault();
+  const list=DRAG.list,el=DRAG.el;
+  let target=null,best=Infinity,after=false;
+  for(const s of list.children){
+   if(s===el||!s.matches||!s.matches(DRAG.itemSel))continue;
+   if(DRAG.seg&&DRAG.seg(s)!==DRAG.segV)continue;
+   const r=s.getBoundingClientRect();if(!r.width&&!r.height)continue;
+   const dx=e.clientX-(r.left+r.width/2),dy=e.clientY-(r.top+r.height/2),d=dx*dx+dy*dy*4;
+   if(d<best){best=d;target=s;after=dy>0||(Math.abs(dy)*2<r.height&&dx>0)}}
+  if(!target)return;
+  if(after){if(target.nextSibling!==el)list.insertBefore(el,target.nextSibling)}
+  else if(el.nextSibling!==target&&el!==target)list.insertBefore(el,target)}
 function dragCleanup(d){window.removeEventListener('pointermove',dragMove);
  window.removeEventListener('pointerup',dragEnd);window.removeEventListener('pointercancel',dragCancel);
  clearTimeout(d.timer);document.body.classList.remove('reordering')}
@@ -4601,10 +4624,20 @@ function suppressClickOnce(){
  window.addEventListener('click',kill,{capture:true,once:true});
  const t=setTimeout(()=>window.removeEventListener('click',kill,true),350)}
 function commitPinOrder(list){
- const ids=Array.from(list.children).filter(el=>el.matches('.spiel[data-pinid]')).map(el=>el.getAttribute('data-pinid'));
- const byId={};S.pins.forEach(p=>{byId[p.o.id]=p});
- S.pins=ids.map(id=>byId[id]).filter(Boolean);
- renderPins();renderSpiel()}
+  const ids=Array.from(list.children).filter(el=>el.matches('.spiel[data-pinid]')).map(el=>el.getAttribute('data-pinid'));
+  const byId={};S.pins.forEach(p=>{byId[p.o.id]=p});
+  S.pins=ids.map(id=>byId[id]).filter(Boolean);
+  renderPins();renderSpiel()}
+/* WO21 item 2: Quick Pivots drop — pinned ids rewrite P.pivPins (pinned-first order), free ids
+   persist as P.pivOrd. A segment-locked drag can never move a 📌 chip past the last pinned
+   chip, so both segments stay intact; unrendered pin ids (deleted replies) are kept at the end. */
+function commitPivotOrder(list){
+  const ids=Array.from(list.children).filter(el=>el.matches('.pivot[data-openobj]')).map(el=>el.getAttribute('data-openobj'));
+  const pins=P.pivPins||[];
+  const domPinned=ids.filter(id=>pins.includes(id));
+  P.pivPins=domPinned.concat(pins.filter(id=>!domPinned.includes(id)));
+  P.pivOrd=ids.filter(id=>!P.pivPins.includes(id));
+  saveProfiles();renderPivots();toast('Pivot order saved','ok')}
 function commitRowOrder(list){
  if(U.nav.level!=='cat'||U.q.trim()){renderDeck();return}
  const cat=U.nav.cat,byId={};OBJ.forEach(o=>{byId[o.id]=o});
@@ -4632,13 +4665,18 @@ document.addEventListener('pointerdown',e=>{
   if(row&&list){e.preventDefault();dragArm(e,list,row,'.pf-item',commitFieldOrder,true)}return}
  const card=e.target.closest&&e.target.closest('#pinWrap .spiel[data-pinid]');
  if(card&&!e.target.closest('button,input,a')){dragArm(e,document.getElementById('pinWrap'),card,'.spiel',commitPinOrder,false);return}
+ /* WO21 item 2: Quick Pivots chips long-press drag to reorder (like the Focus Pins stack).
+    Segment-locked: 📌 pinned chips only reorder among the pinned, free chips among the free. */
+ const pchip=e.target.closest&&e.target.closest('#pivotChips .pivot');
+ if(pchip&&!e.target.closest('.pivx')){dragArm(e,document.getElementById('pivotChips'),pchip,'.pivot',commitPivotOrder,false,
+   el=>el.classList.contains('pinned')?'p':'f');return}
  if(!U.editObj||U.q.trim())return;
  const tile=e.target.closest('.padtile');
  if(tile&&tile.parentElement){dragArm(e,tile.parentElement,tile,'.padtile',commitTileOrder,false);return}
  const row=e.target.closest('#deckScroll .orow');
  if(row){dragArm(e,document.getElementById('deckScroll'),row,'.orow',commitRowOrder,false)}
 },true);
-const HIT='button,a,input,select,textarea,summary,[role="button"],[role="checkbox"],[data-copy],[data-openobj],[data-nav-cat],[data-nav-home],[data-nav-back],[data-stage],[data-nav],[data-gate],[data-yn],[data-check-q],[data-focus],[data-focus-q],[data-region],[data-cocopy],[data-sfx],[data-spiel],[data-pin],[data-unpin],[data-clearpins],[data-pindone],[data-concern],[data-cbq],[data-cbsel],[data-cbdone],[data-cbreopen],[data-cbload],[data-cbedit],[data-cbrearm],[data-cbdel],[data-view],[data-delview],[data-delconcern],[data-tc],[data-close],[data-qual-jump],[data-hfield],[data-hrevert],[data-pfactivate],[data-flddel],[data-addline],[data-delline],[data-addcue],[data-addbranch],[data-delbranch],[data-addsay],[data-delsay],[data-addblock],[data-delblock],[data-addstage],[data-delstage],[data-addphrase],[data-objdone],[data-addobj],[data-oaddsay],[data-odelsay],[data-odelobj],.sline,.osay,.branch-head,.obr-h,.padtile,.orow,.rchip,.pivot,.bankchip,.qcheck,.grow,.deck-rail,.viewchip,.ctxchip,.conchip,.sfxc,.cbq,.tgl,.gpath,.gdrop,.glink,.gbtn,#divider,#qualDivider,#qualHead,#profPill,#themeSelect2,#objHeadHit,#objTotal3,#liveHeadHit,[data-expandpin],.fld-grip';
+const HIT='button,a,input,select,textarea,summary,[role="button"],[role="checkbox"],[data-copy],[data-openobj],[data-nav-cat],[data-nav-home],[data-nav-back],[data-stage],[data-nav],[data-gate],[data-yn],[data-check-q],[data-focus],[data-focus-q],[data-region],[data-cocopy],[data-sfx],[data-spiel],[data-pin],[data-unpin],[data-clearpins],[data-pindone],[data-concern],[data-cbq],[data-cbsel],[data-cbdone],[data-cbreopen],[data-cbload],[data-cbedit],[data-cbrearm],[data-cbdel],[data-view],[data-delview],[data-delconcern],[data-tc],[data-close],[data-qual-jump],[data-hfield],[data-hrevert],[data-pfactivate],[data-flddel],[data-addline],[data-delline],[data-addcue],[data-addcueblk],[data-oaddcue],[data-addbranch],[data-delbranch],[data-addsay],[data-delsay],[data-addblock],[data-delblock],[data-addstage],[data-delstage],[data-addphrase],[data-objdone],[data-addobj],[data-oaddsay],[data-odelsay],[data-odelobj],.sline,.osay,.branch-head,.obr-h,.padtile,.orow,.rchip,.pivot,.bankchip,.qcheck,.grow,.deck-rail,.viewchip,.ctxchip,.conchip,.sfxc,.cbq,.tgl,.gpath,.gdrop,.glink,.gbtn,#divider,#qualDivider,#qualHead,#profPill,#themeSelect2,#objHeadHit,#objTotal3,#liveHeadHit,[data-expandpin],.fld-grip';
 const BADSEL='.btn.bad,[data-cbdel],[data-delconcern],[data-delview],[data-hrevert],[data-delline],[data-delbranch],[data-delsay],[data-delblock],[data-delstage],[data-odelsay],[data-odelobj],[data-flddel],#btnClearQual,#btnCbDelSel,#btnCbClearDone,#btnCbClearSamples,#btnStopAlarm,#abStop,#btnPfDel,#edRevert';
 const CANCELSEL='[data-close],#btnDeckClose,#btnDeckCollapse,#btnLiveClose,#btnLiveCollapse,#btnCoClose,#btnPfClose,#btnCbCancel,#btnQualClose,[data-spiel="dismiss"],#btnCfgHide,#back1,#back2,#gSkip,#objHeadHit,#objTotal3,#liveHeadHit';
 const OKSEL='.btn.sun,.btn.grid,.btn.honey,.gbig,#btnCbSave,#btnViewOk,[data-cbdone],[data-spiel="done"],#abDone,#btnConfirmFilled,#btnTestAlarm,#rawApply,#edDone,#btnFieldsReset,#btnSystemAudio,#btnGateSystem';
@@ -4967,9 +5005,16 @@ function bind(){const s=SET;
  document.addEventListener('change',e=>{const f=e.target.closest&&e.target.closest('select[data-q]');if(!f)return;
   const k=f.dataset.q;S.lead[k]=f.value;delete S.autoFilled[k];if(f.value)S.checked[k]=true;else delete S.checked[k];
   saveLead();updateRow(k);debouncedTokens()});
- document.addEventListener('focusout',e=>{const q=e.target;if(q&&q.dataset&&q.dataset.saddr!==undefined){CO.sites[+q.dataset.saddr].v=q.value;saveCo();debouncedTokens();return}
- if(q&&q.dataset&&q.dataset.slabel!==undefined){CO.sites[+q.dataset.slabel].l=q.value.trim()||('Site '+((+q.dataset.slabel)+1));saveCo();renderCoChips();return}
- if(e.target.closest&&e.target.closest('[data-ed],[data-oed],[data-cated]')){persist();renderVerdict()}});
+  document.addEventListener('focusout',e=>{const q=e.target;if(q&&q.dataset&&q.dataset.saddr!==undefined){CO.sites[+q.dataset.saddr].v=q.value;saveCo();debouncedTokens();return}
+  if(q&&q.dataset&&q.dataset.slabel!==undefined){CO.sites[+q.dataset.slabel].l=q.value.trim()||('Site '+((+q.dataset.slabel)+1));saveCo();renderCoChips();return}
+  /* WO21 item 1a: typing {{WORD}} at the end of a script line normalizes into the line's cue
+     field on blur — the gold pill appears in place, same as the ＋ cue buttons produce. */
+  const edEl=e.target.closest&&e.target.closest('[data-ed]');
+  if(edEl&&/\.t$/.test(edEl.dataset.ed||'')){const c=splitCue(edEl.textContent);
+   if(c.cue){const p=edEl.dataset.ed.split('.');let o=SCRIPT[S.stage];
+    for(let i=1;i<p.length-1;i++)o=o[p[i]];
+    if(o){o.t=c.t;o.cue=c.cue;persist();renderStage();renderVerdict();return}}}
+  if(e.target.closest&&e.target.closest('[data-ed],[data-oed],[data-cated]')){persist();renderVerdict()}});
  document.addEventListener('click',e=>{const T=e.target;
   if(!$('#shiftPop').hidden&&T.closest&&!T.closest('#shiftPop')&&!T.closest('#btnShift'))closeShiftPop();
   if(!$('#breakPop').hidden&&T.closest&&!T.closest('#breakPop')&&!T.closest('#btnBreak')){$('#breakPop').hidden=true;$('#btnBreak').setAttribute('aria-expanded','false')}
@@ -4999,8 +5044,18 @@ function bind(){const s=SET;
   const dl=T.closest('[data-delline]');if(dl){const pp=dl.dataset.delline.split('.');let o=SCRIPT[S.stage];
    for(let i=1;i<pp.length-1;i++)o=o[pp[i]];if(Array.isArray(o))o.splice(+pp[pp.length-1],1);
    persist();renderStage();return}
-  const ac=T.closest('[data-addcue]');if(ac){const pp=ac.dataset.addcue.split('.');let o=SCRIPT[S.stage];
-   for(let i=1;i<pp.length-1;i++)o=o[pp[i]];const l=o[+pp[pp.length-1]];if(l)l.cue='CUE';persist();renderStage();return}
+   const ac=T.closest('[data-addcue]');if(ac){const pp=ac.dataset.addcue.split('.');let o=SCRIPT[S.stage];
+    for(let i=1;i<pp.length-1;i++)o=o[pp[i]];const l=o[+pp[pp.length-1]];if(l)l.cue='CUE';persist();renderStage();return}
+   /* WO21 item 1b: ＋ cue in the block toolbar (beside ＋ line / ＋ branch / ＋ phrase) puts a
+      gold cue pill on the block's last line — creating the line first when the block has none. */
+   const acb=T.closest('[data-addcueblk]');if(acb){const p=acb.dataset.addcueblk.split('.');let o=SCRIPT[S.stage];
+    for(let i=1;i<p.length;i++)o=o[p[i]];
+    if(o){o.lines=o.lines||[];
+     if(!o.lines.length)o.lines.push({t:'Write your line here.',cue:''});
+     const l=o.lines[o.lines.length-1];
+     if(l.cue)toast('That line already has a cue — click the gold pill to rename it','warn');
+     else l.cue='CUE';
+     persist();renderStage()}return}
   const ab=T.closest('[data-addbranch]');if(ab){const p=ab.dataset.addbranch.split('.');let o=SCRIPT[S.stage];
    for(let i=1;i<p.length;i++)o=o[p[i]];o.branches=o.branches||[];
    o.branches.push({k:'alt',label:'🟠 IF CONDITION',say:['Write the reply here.']});persist();renderStage();return}
@@ -5028,7 +5083,13 @@ function bind(){const s=SET;
    OBJ.push(o);persist();U.nav={level:'one',cat:k,id:o.id};renderDeck();return}
   const oas=T.closest('[data-oaddsay]');if(oas){const o=OBJ.find(x=>x.id===oas.dataset.oaddsay);
    if(o){o.say.push('Another line.');persist();renderDeck()}return}
-  const ods=T.closest('[data-odelsay]');if(ods){const p=ods.dataset.odelsay.split('.');const o=OBJ.find(x=>x.id===p[0]);
+   /* WO21 item 1c: ＋ cue on an objection reply appends a gold cue marker — the word is edited
+      inline inside {{…}} (edit mode shows it raw; view mode renders the gold pill via rich()). */
+   const oac=T.closest('[data-oaddcue]');if(oac){const p=oac.dataset.oaddcue.split('.');const o=OBJ.find(x=>x.id===p[0]);
+    if(o&&o.say[+p[1]]!==undefined){const cur=String(o.say[+p[1]]);
+     if(/\{\{[^{}]*\}\}\s*$/.test(cur))toast('That line already ends with a cue — edit the word inside the braces','warn');
+     else{o.say[+p[1]]=cur.replace(/\s+$/,'')+' {{CUE}}';persist();renderDeck();toast('Cue added — type your own word inside {{ }}','ok')}}return}
+   const ods=T.closest('[data-odelsay]');if(ods){const p=ods.dataset.odelsay.split('.');const o=OBJ.find(x=>x.id===p[0]);
    if(o){o.say.splice(+p[1],1);persist();renderDeck()}return}
   const odo=T.closest('[data-odelobj]');if(odo){const id=odo.dataset.odelobj,i=OBJ.findIndex(x=>x.id===id);
    if(i>=0){const st=OBJ[i];OBJ.splice(i,1);persist();U.nav={level:'cat',cat:st.cat,id:null};renderDeck();renderPivots();

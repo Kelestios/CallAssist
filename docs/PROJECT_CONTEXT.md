@@ -163,7 +163,7 @@ A separate Windows setup was previously tested: Whisper STT at `http://localhost
 
 | WO | Merged | Commit | One-line summary |
 | --- | --- | --- | --- |
-| 22 | 2026-12-01 | (docs-only) | WO21 completion audit (62 jsdom + 25 real Chromium, all pass; Raw-editor round-trip gap closed) · docs restructured: compact manual + CHANGELOG.md + pitfalls/fast-start |
+| 22 | 2026-12-01 | `c48bbb1` | WO21 completion audit (62 jsdom + 25 real Chromium, all pass; Raw-editor round-trip gap closed) · docs restructured: compact manual + CHANGELOG.md + pitfalls/fast-start |
 | 21 | 2026-12-01 | `df8792f` | Authorable gold cue pills (＋ cue buttons + typable `{{WORD}}`, `plain()`-stripped copies) · Quick Pivots long-press drag, pinned-first segment lock, `pivOrd` persisted/exported · emoji on minimized pin bars |
 | 20 | 2026-12-01 | `304697f` | Shipped defaults carry no company details (blank `CO`) and no calendar details (`GHL_KNOWN` empty); saved local data untouched |
 | 19 | 2026-11-30 | `dfbe44b` | Agent 1 revision 5 verbatim from upload (rewritten REASON/PAIN/SWAP, GIO category, 50 replies, rev-3 o6/d1, standard labels); WO18 focus set kept per user choice; Agency verified identical |

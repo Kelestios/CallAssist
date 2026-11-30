@@ -4,7 +4,7 @@ Detailed per-work-order records moved here from PROJECT_CONTEXT.md (work order 2
 
 ### Work order 22 — WO21 completion audit + docs restructure for credit-efficient future agents — merged 2026-12-01
 
-Status: **merged to `main`** 2026-12-01 by fast-forward push under the work order's standing authorization ("Push right away"). Base `c86bbae` (WO21 docs follow-up). **Docs-only change — `index.html` is byte-identical to WO21 (blob `c17dcf894751a0aff24db00020c07ee79fb532c9`, re-verified after the audit).**
+Status: **merged to `main`** 2026-12-01 by fast-forward push under the work order's standing authorization ("Push right away") — commit [`c48bbb1`](https://github.com/Kelestios/CallAssist/commit/c48bbb1), base `c86bbae` (WO21 docs follow-up). **Docs-only change — `index.html` is byte-identical to WO21 (blob `c17dcf894751a0aff24db00020c07ee79fb532c9`, re-verified on remote `main` after the push).**
 
 Request recap: optimize `/docs` so the next agent knows the pitfalls, challenges and bottlenecks and saves credits; a recent work order (21) was suspected unfinished — amend anything missed.
 

@@ -2,7 +2,7 @@
 
 Orientation for users and AI agents working on [Kelestios/CallAssist](https://github.com/Kelestios/CallAssist). **Read this file first; it is deliberately compact.** Full per-work-order history lives in [CHANGELOG.md](CHANGELOG.md) — open it only when your task touches a specific feature's history. The reusable task prompt is [NEXT_CHANGE_PROMPT.md](NEXT_CHANGE_PROMPT.md).
 
-**Updated:** 2026-12-01 (work order 24 — booking handoff + leaderboard + Pastebin, **merged to `main`** by fast-forward with approval; WO23 extension remains ON HOLD/unprocessed in a separate working tree). **Current `main` application blob:** `00be9d2cbb937ea75b18a23b0cc285ef34d68590` (work order 24, implementation `4f308b5`, main tip `3cea281`; previous blob `c17dcf894751a0aff24db00020c07ee79fb532c9` = WO21). WO24 modifies `index.html` and adds `api/`, `server/`, `migrations/`, `tests-wo24/`, `tests-live/`; see CHANGELOG.md + `docs/WO24_GUIDE.md` + `docs/BOOKING_MAP.md`. **Not deployed** — hosting/env setup awaits approval. This is a snapshot: check the current branch and source before starting a work order.
+**Updated:** 2026-12-02 (work order 25 — editable profile names + upload defaults to the file name, **implemented locally, NOT merged** — push awaits approval). Remote `main` tip is `d4e1054` (WO24 docs follow-up); **current `main` application blob:** `00be9d2cbb937ea75b18a23b0cc285ef34d68590` (work order 24, implementation `4f308b5`; previous blob `c17dcf894751a0aff24db00020c07ee79fb532c9` = WO21). WO24 added `api/`, `server/`, `migrations/`, `tests-wo24/`, `tests-live/`; see CHANGELOG.md + `docs/WO24_GUIDE.md` + `docs/BOOKING_MAP.md`. WO25 touches `index.html` only (rename UI + upload-name default; local commit `d00f1a6`, app blob `be9c0ed9831f85e2d20551754f02746493316f67`). **Not deployed** — hosting/env setup awaits approval. WO23 extension remains ON HOLD/unprocessed in a separate working tree. This is a snapshot: check the current branch and source before starting a work order.
 
 ## 1. What this project is, and the rules of the tree
 
@@ -61,6 +61,7 @@ Qualifiers & calendar
 
 Data & persistence
 - Campaign work-file JSON export/import (Save Work / Load campaign / gate loader); browser-local autosave; per-profile script/objections/categories/fields/gates/rules/pivot curation; company/settings/calendar/shift are **browser-global**, applied from files only via import, never on profile switch.
+- **Profile names are editable** (WO25): ✎ per row in Scripts & Profiles → inline input; Enter/blur saves, Esc cancels, empty keeps the old name, 48-char cap, Undo toast. Label-only — content/kind/ids untouched; a renamed built-in opts out of exact-match auto-refresh. **Uploads default to the file name** (`.json` stripped, both desk and gate paths), not the file's internal `name`; a pre-typed gate name still wins, and the internal name is only the fallback for nameless sources.
 - Untouched saved Agent 1 copies matching R1–R4 exact-match baselines auto-refresh to revision 5; edited/renamed copies are never overwritten.
 
 Booking handoff & leaderboard (WO24, merged; server not yet deployed)
@@ -84,9 +85,9 @@ State model (know which bucket you're editing):
 
 Key functions (grep anchors):
 - Boot/profiles: `builtinProfile`, `activate`, `baseScript`, migration baselines `AGENT1_R1_*`…`AGENT1_R4_OBJ`, `colorCats`, `shipGone`.
-- Render: `renderAll`, `renderStage`/`lineHTML`/`branchHTML`, `renderRail`, `renderDeck`/`padHTML`/`catHTML`/`rowHTML`, `renderPivots`, `renderLive`, `renderPins`, `renderSpiel`, `renderQual`, `renderFields`.
+- Render: `renderAll`, `renderStage`/`lineHTML`/`branchHTML`, `renderRail`, `renderDeck`/`padHTML`/`catHTML`/`rowHTML`, `renderPivots`, `renderLive`, `renderPins`, `renderSpiel`, `renderQual`, `renderFields`, `renderProfiles`/`pfRenameCommit` (WO25 rename: `U.pfRename`, `data-pfrename`/`data-pfname`).
 - Text pipeline: `rich` (HTML + gold `{{cue}}` pills + `[TOKEN]` chips), `plain` (copy strings, strips cues), `splitCue` (single trailing marker), `tok`/`KNOWN_TOKENS`, `esc`.
-- Export/import: `fullProfile`, `sanitizeProfile` (deck-scoped `idList` for `pivPins/pivHide/pivOrd/pins`), `importCampaign` (Load campaign), `profStage`/`profCommit` (gate loader), `PINS_FROM`, `CO_FROM`, `SET_FROM`, `calApplyJ`, `SHIFT_FROM`. **Any new id-list export key must be added to `fullProfile`, `sanitizeProfile` and BOTH import paths.**
+- Export/import: `fullProfile`, `sanitizeProfile` (deck-scoped `idList` for `pivPins/pivHide/pivOrd/pins`; WO25: caller file name takes precedence over `j.name`), `importCampaign` (Load campaign), `profStage`/`profCommit` (gate loader), `wireFile` (strips `.json`), `PINS_FROM`, `CO_FROM`, `SET_FROM`, `calApplyJ`, `SHIFT_FROM`. **Any new id-list export key must be added to `fullProfile`, `sanitizeProfile` and BOTH import paths.**
 - Drag reorder: `dragArm(e,list,el,itemSel,commit,immediate,seg)` / `dragMove` / `dragEnd` / `dragCancel` + `commitPinOrder commitPivotOrder commitRowOrder commitTileOrder commitFieldOrder`; armed from one capture-phase `document pointerdown`.
 - Events: ONE delegated `document click` handler (search `document.addEventListener('click'`), plus `input`/`change`/`focusout` delegations. Sound/ripple selectors `HIT BADSEL CANCELSEL OKSEL NAVSEL TOGSEL` — **new interactive elements must be added to HIT** (and the right sound selector).
 - Call flow: `newCall` (F2; keeps pins/pivots), `match`/`fireSpiel` (routing), `AE` (audio engine: browser SR vs Whisper), `saveWork`/`download`, `enterDesk`, `maybeIntro`/`showIntro`.
@@ -118,6 +119,7 @@ App architecture traps:
 14. **Timezone traps:** typed Today/Tomorrow uses browser-local assumptions; calendar labels must already be in the Appointment TZ (frontend never converts); `calTzIsDefault()` treats "zone equals campaign default" as not-explicitly-chosen for auto-follow.
 15. **HighLevel prefill keys (WO24, live-verified):** URL Query Keys are the form's `hiddenFieldQueryKey` values — NOT input ids (random field ids) and NOT `contact.*` field keys; some keys contain `:`/`(`/`)`/`?` literally. Dropdowns need EXACT option text. Slot click target is `li.widgets-time-slot` then the **Select** button; back affordance is `.appointment_widgets--revamp--back-button`. The widget fires its own analytics POSTs + an invisible Cloudflare Turnstile — do not touch either. Details: `docs/BOOKING_MAP.md`.
 16. **WO24 server traps:** version IDs must be campaign-scoped (identical content in two campaigns otherwise collides on the PK while `ON CONFLICT(campaign,content_hash)` doesn't cover it — found by tests); mock-adapter failure flags must live on the returned object, not closed-over opts; jsdom cross-realm arrays fail `assert.deepEqual` (compare JSON); test fixtures shared by reference get mutated by oversized-payload tests (deep-clone first).
+17. **Real Chromium fires `focusout` when a focused element is removed from the DOM** (WO25; jsdom does not). A blur-commit handler will re-commit whatever the removed input still holds — a cancel path must blank/neutralize the value BEFORE the repaint that removes it. Also: when a blur-commit repaints a list, a click that moved focus to a sibling button can land on a detached node — skip the repaint when `relatedTarget` is inside the same list and let the click handler render.
 
 ## 5. Testing — recipes and harness pitfalls (saves the most credits)
 
@@ -138,6 +140,7 @@ jsdom recipe + traps:
 Real Chromium recipe + traps:
 - **Locator actionability checks are unreliable in this environment** (known since WO8): dispatch element clicks via `page.evaluate(el.click())` on real nodes — the app's delegated listeners are exercised unchanged. Use REAL browser APIs for keyboard typing, mouse long-press drags, downloads, `setInputFiles`, reloads and F2.
 - **The first-visit Quick intro overlay re-opens after gate entry and swallows real mouse input** (WO18/WO22): `store.set('introSeen',true)` via evaluate right after load, before clicking `gSkip`. Symptom if you forget: evaluate-clicks pass but real drags/downloads silently fail.
+- **Wait ~1.3s after `gSkip` before any focus-dependent step** (WO25): `enterDesk` hides the gate and reveals `#app` only after 820ms, and `focus()` silently fails while the desk is hidden (activeElement stays BODY). evaluate-clicks work earlier, which masks the problem.
 - **`scrollIntoView` can silently not take after re-renders** (WO22): the scroller is `#scriptScroll`; set `sc.scrollTop = target.offsetTop - sc.clientHeight/2` directly, wait, re-read rects, and confirm `document.elementFromPoint(x,y)` hits the intended chip before any mouse drag.
 - Long-press drag: `mouse.move → mouse.down → wait 550ms → mouse.move(target,{steps:12}) → mouse.up`; assert `.drag-wob` mid-hold and model state after drop.
 - SAVE WORK: click **`#btnSaveWork` by id** (text-search can match a different button — WO22 false failure); intercept with `ctx acceptDownloads:true` + `page.waitForEvent('download')` attached BEFORE the click; `download.saveAs()` then parse the JSON.
@@ -172,6 +175,7 @@ HTML / localhost / Cloudflare: the core desk needs no server; a local HTTP origi
 - **Date handling:** typed Today/Tomorrow and inferred years assume browser-local timezone; test midnight/year boundaries; prefer picker/ISO dates.
 - **UI/accessibility:** drag reorder is pointer-only (no keyboard alternative); no formal accessibility audit; keyboard grid navigation, focus management and refresh announcements need review; edits during async panel repaint unreviewed.
 - **Cue-marker conventions:** raw braces in CSV export, search matches inside markers, only single trailing markers normalize (§4.6). Touch-input dragging never exercised (mouse only; Pointer Events should cover it).
+- **Profile renames (WO25):** renaming a custom profile changes its `wo24CampaignKey()` (name-derived), so future handoff credits/leaderboard rows group under the new key; past events keep their attribution. Built-in/agency keys are kind-based and rename-proof. Renaming the built-in to a legacy shipped name ("Gio Script"/"Solar line") lets the boot migration demote it to a custom copy (§4.5 semantics).
 - **Deployment:** Cloudflare settings, public docs exposure, hosted CORS and live service connectivity unaudited.
 - **Verification limits that recur every WO:** microphone/STT/Brain, live calendar-provider network and Cloudflare are untouched unless a work order says otherwise. Producer/supplied test counts are historical claims, never independent verification.
 
@@ -183,6 +187,7 @@ A separate Windows setup was previously tested: Whisper STT at `http://localhost
 
 | WO | Merged | Commit | One-line summary |
 | --- | --- | --- | --- |
+| 25 | — (local, pending approval) | `d00f1a6` (app blob `be9c0ed9`) | ✎ Rename any profile in Scripts & Profiles (Enter/blur saves, Esc cancels, Undo) · uploads default to the file name (`.json` stripped) instead of the internal name; 34 jsdom + 17 real-browser checks pass, WO24 suites re-run 23+13 |
 | 24 | 2026-12-01 | `4f308b5` (main tip `3cea281`) | Clean Copy all · 📅 Book Calendar with live-verified HighLevel prefill (14/14 fields) · Booking-handoffs metric + idempotent events · libSQL server API + Pastebin outbox · 🧭 Explore Scripts leaderboard; 23 unit/API + 13 real-browser checks pass |
 | 22 | 2026-12-01 | `c48bbb1` | WO21 completion audit (62 jsdom + 25 real Chromium, all pass; Raw-editor round-trip gap closed) · docs restructured: compact manual + CHANGELOG.md + pitfalls/fast-start |
 | 21 | 2026-12-01 | `df8792f` | Authorable gold cue pills (＋ cue buttons + typable `{{WORD}}`, `plain()`-stripped copies) · Quick Pivots long-press drag, pinned-first segment lock, `pivOrd` persisted/exported · emoji on minimized pin bars |

@@ -454,6 +454,7 @@ body.pf-open #profDrop{max-height:min(52vh,440px)}
 .pf-item .em{font-size:16px}
 .pf-item .tx{flex:1;min-width:0}
 .pf-item .tx b{display:block;font-size:11.5px;color:var(--forest)}
+.pf-item .tx .pf-rename{display:block;width:100%;font-size:11.5px;font-weight:700;color:var(--forest);background:var(--surf);border:1px solid var(--leaf);border-radius:6px;padding:2px 6px;font-family:inherit}
 .pf-item .tx small{font-size:9.5px;color:var(--faint)}
 #layout{position:relative;z-index:1;flex:1;min-height:0;display:grid;grid-template-rows:1fr auto}
 #cols{display:flex;min-height:0;min-width:0}
@@ -2744,7 +2745,7 @@ let S={stage:0,lead:store.get('lead',null)||{},ctx:store.get('ctx',{}),custom:st
 FIELDS.forEach(f=>{if(f.k!=='datetime'&&S.lead[f.k]===undefined)S.lead[f.k]=''});
 if(!S.lead.date)S.lead.date='';if(!S.lead.time)S.lead.time='';
 seedDefPins(P); // WO18: the shipped Focus Pins load with the active profile on boot
-let U={drawer:null,cfgOpen:true,rightOpen:true,qualOpen:true,coOpen:false,coLabels:false,pfOpen:false,heardOpen:true,
+let U={drawer:null,cfgOpen:true,rightOpen:true,qualOpen:true,coOpen:false,coLabels:false,pfOpen:false,pfRename:null,heardOpen:true,
  nav:{level:'pad',cat:null,id:null},q:'',editScript:false,editObj:false,editPiv:false,rawMode:'script',
  cbQ:'',cbFilter:'upcoming',cbSort:'soon',cbSel:new Set(),cbEdit:null,cbLead:null,cbCtx:null};
 let lastFire={},timerInt=null,undoCall=null,brainBusy=false,interimEl=null,hSeq=0,callStart=Date.now(),baseTitle=document.title;
@@ -4270,12 +4271,25 @@ function renderCo(){[['coName','name'],['coEmail','email'],['coPhone','phone']].
  $$('[data-region]').forEach(b=>b.classList.toggle('on',b.dataset.region===CO.region));
  renderCoSites();
  $('#coRead').innerHTML='<b>'+esc(CO.name)+'</b><br>'+esc(CO.phone)+'<br>'+esc(CO.email)+'<br><br><b>'+esc(siteLabel())+'</b><br>'+esc(siteAddr())}
+/* WO25: ✎ Rename per profile — inline input, Enter/blur saves, Esc cancels. */
 function renderProfiles(){$('#profPill').title='Switch script — active: '+P.name;
  $('#pfList').innerHTML=PROFILES.map(p=>'<div class="pf-item'+(p.id===activeId?' active':'')+'"><span class="em">'+(p.em||'📁')+'</span>'+
-  '<div class="tx"><b>'+esc(p.name)+'</b><small>'+p.script.length+' stages · '+p.obj.length+' replies'+(p.kind==='builtin'?' · built-in':p.kind==='agency'?' · agency default':'')+'</small></div>'+
-  (p.id===activeId?'<span class="badge leaf">ACTIVE</span>':'<button class="btn mini sun" data-pfactivate="'+p.id+'">Load</button>')+'</div>').join('');
+  '<div class="tx">'+(U.pfRename===p.id
+   ?'<input type="text" class="pf-rename" data-pfname="'+p.id+'" value="'+esc(p.name)+'" maxlength="48" title="Enter or click away saves · Esc cancels">'
+   :'<b>'+esc(p.name)+'</b>')+'<small>'+p.script.length+' stages · '+p.obj.length+' replies'+(p.kind==='builtin'?' · built-in':p.kind==='agency'?' · agency default':'')+'</small></div>'+
+  (U.pfRename===p.id?'':
+   '<button class="btn mini ghost" data-pfrename="'+p.id+'" title="Rename this profile">✎</button>'+
+   (p.id===activeId?'<span class="badge leaf">ACTIVE</span>':'<button class="btn mini sun" data-pfactivate="'+p.id+'">Load</button>'))+'</div>').join('');
  $('#pfRead').innerHTML='<b>'+esc(P.name)+'</b><br>'+P.script.length+' stages · '+P.obj.length+' replies · '+Object.keys(P.cats).length+' categories<br>'+
   FIELDS.length+' qualifier fields · '+GATES.length+' gates<br>Hard DQs: '+(Object.keys(RULES).filter(k=>RULES[k]).join(', ')||'none — advisory only')}
+/* WO25: rename commits the label only — script content, kind and ids are untouched.
+   A renamed built-in no longer exact-matches the migration baselines, so it is never
+   auto-refreshed (same rule as edited copies). Empty input keeps the old name. */
+function pfRenameCommit(id,val,noRender){const p=PROFILES.find(x=>x.id===id);U.pfRename=null;
+ const name=String(val==null?'':val).trim().slice(0,48);
+ if(p&&name&&name!==p.name){const old=p.name;p.name=name;saveProfiles();
+  toast('Renamed — '+name,'ok',{label:'Undo',fn:()=>{p.name=old;saveProfiles();renderProfiles();toast('Name restored — '+old,'warn')}})}
+ if(!noRender)renderProfiles()}
 function setCo(o){U.coOpen=o;document.body.classList.toggle('co-open',o);$('#btnCompany').classList.toggle('on',o);if(o){U.pfOpen=false;document.body.classList.remove('pf-open')}measure()}
 
 let DIRTY=false;
@@ -4565,7 +4579,9 @@ function sanitizeProfile(j,fallback){const warn=[],issues=[];
  const jcal=(j.calendar&&typeof j.calendar==='object'&&!Array.isArray(j.calendar))?j.calendar:null;
  if(j.calendar&&!jcal)issues.push({l:'w',t:'calendar in the file was not an object — ignored.'});
  if(!j.calendar)issues.push({l:'i',t:'This file has no calendar settings — older file, nothing to restore.'});
- return{p:{name:String(j.name||fallback||'Imported campaign').slice(0,48),em:String(j.em||'📁').slice(0,4),
+ /* WO25: the uploaded file's name (extension stripped by the callers) is the default
+    profile name; the file's internal `name` is only a fallback for nameless sources. */
+ return{p:{name:String(fallback||j.name||'Imported campaign').slice(0,48),em:String(j.em||'📁').slice(0,4),
   script:script,obj:obj,cats:cats,fields:fields,gates:gates,rules:rules,company:company,settings:st,cal:jcal,
    pivPins:idList(j.pivPins),pivHide:idList(j.pivHide),pivOrd:idList(j.pivOrd),pins:idList(j.pins),
   shift:(j.shift&&typeof j.shift==='object'&&!Array.isArray(j.shift))?j.shift:null,issues:issues},warn:warn}}
@@ -4632,11 +4648,11 @@ function readFile(file,cb){const r=new FileReader();r.onload=()=>cb(String(r.res
 function wireFile(zoneId,inputId,onText){const z=$(zoneId),inp=$(inputId);
  if(!z||!inp)return;
  z.onclick=()=>inp.click();
- inp.onchange=()=>{const f=inp.files&&inp.files[0];if(f)readFile(f,t=>onText(t,f.name));inp.value=''};
+ inp.onchange=()=>{const f=inp.files&&inp.files[0];if(f)readFile(f,t=>onText(t,f.name.replace(/\.json$/i,'')));inp.value=''};
  ['dragenter','dragover'].forEach(ev=>z.addEventListener(ev,e=>{e.preventDefault();z.classList.add('hot')}));
  ['dragleave','drop'].forEach(ev=>z.addEventListener(ev,e=>{e.preventDefault();z.classList.remove('hot')}));
  z.addEventListener('drop',e=>{const f=e.dataTransfer.files&&e.dataTransfer.files[0];
-  if(f)readFile(f,t=>onText(t,f.name))})}
+  if(f)readFile(f,t=>onText(t,f.name.replace(/\.json$/i,'')))})}
 
 function applySetUI(){const s=SET;
  $('#thSelect').value=String(s.threshold);$('#thLabel').textContent=s.threshold?'$'+s.threshold:'none';
@@ -5103,7 +5119,13 @@ function bind(){const s=SET;
  document.addEventListener('change',e=>{const f=e.target.closest&&e.target.closest('select[data-q]');if(!f)return;
   const k=f.dataset.q;S.lead[k]=f.value;delete S.autoFilled[k];if(f.value)S.checked[k]=true;else delete S.checked[k];
   saveLead();updateRow(k);debouncedTokens()});
-  document.addEventListener('focusout',e=>{const q=e.target;if(q&&q.dataset&&q.dataset.saddr!==undefined){CO.sites[+q.dataset.saddr].v=q.value;saveCo();debouncedTokens();return}
+  document.addEventListener('focusout',e=>{const q=e.target;
+  /* WO25: leaving the rename input commits it. If focus moved straight to another button
+     in the profile list (✎ / Load), skip the repaint so that click still lands on a live node. */
+  const pfi=q&&q.closest&&q.closest('[data-pfname]');
+  if(pfi){const inList=e.relatedTarget&&e.relatedTarget.closest&&e.relatedTarget.closest('#pfList');
+   pfRenameCommit(pfi.dataset.pfname,pfi.value,!!inList);return}
+  if(q&&q.dataset&&q.dataset.saddr!==undefined){CO.sites[+q.dataset.saddr].v=q.value;saveCo();debouncedTokens();return}
   if(q&&q.dataset&&q.dataset.slabel!==undefined){CO.sites[+q.dataset.slabel].l=q.value.trim()||('Site '+((+q.dataset.slabel)+1));saveCo();renderCoChips();return}
   /* WO21 item 1a: typing {{WORD}} at the end of a script line normalizes into the line's cue
      field on blur — the gold pill appears in place, same as the ＋ cue buttons produce. */
@@ -5120,6 +5142,8 @@ function bind(){const s=SET;
   const hc=T.closest('[data-hkcap]');if(hc){keyCapStart(hc.dataset.hkcap);return}
   const sf=T.closest('[data-sfx]');if(sf){SFX.play(sf.dataset.sfx);return}
   const pa=T.closest('[data-pfactivate]');if(pa){activate(pa.dataset.pfactivate);setPf(false);return}
+  const pr=T.closest('[data-pfrename]');if(pr){U.pfRename=pr.dataset.pfrename;renderProfiles();
+   const inp=$('#pfList [data-pfname]');if(inp){inp.focus();inp.select()}return}
   const fd=T.closest('[data-flddel]');if(fd){const i=+fd.dataset.flddel;const st=clone(FIELDS);
    const k=FIELDS[i].k;FIELDS.splice(i,1);delete S.lead[k];P.fields=FIELDS;persist();renderFields();renderQual();
    toast('Field removed','warn',{label:'Undo',fn:()=>{FIELDS=st;P.fields=FIELDS;persist();renderFields();renderQual()}});return}
@@ -5304,6 +5328,14 @@ function bind(){const s=SET;
  document.addEventListener('keydown',e=>{const tg=(e.target.tagName||'').toLowerCase();
   const typing=tg==='input'||tg==='textarea'||e.target.isContentEditable;
   if(typing&&e.key.length===1)SFX.play('type');
+  /* WO25: rename input — Enter saves, Esc cancels (before the panel-level Escape rules). */
+  const pfi=e.target.closest&&e.target.closest('[data-pfname]');
+  if(pfi&&(e.key==='Enter'||e.key==='Escape')){e.preventDefault();
+   if(e.key==='Enter')pfRenameCommit(pfi.dataset.pfname,pfi.value);
+   /* blank before repaint: real Chromium fires focusout when the focused input is
+      removed, and an empty value commits nothing — so Esc truly cancels. */
+   else{U.pfRename=null;pfi.value='';renderProfiles()}
+   return}
   if(!$('#liveGuide').hidden){if(e.key==='Escape'){e.preventDefault();SFX.play('cancel');liveGuideClose()}return}
   if(!$('#calPop').hidden){if(e.key==='Escape'){e.preventDefault();SFX.play('cancel');calPopClose()}return}
   if(!$('#featPop').hidden){if(e.key==='Escape'){e.preventDefault();SFX.play('cancel');hideFeatures(true)}return}

@@ -2,7 +2,7 @@
 
 Orientation for users and AI agents working on [Kelestios/CallAssist](https://github.com/Kelestios/CallAssist). **Read this file first; it is deliberately compact.** Full per-work-order history lives in [CHANGELOG.md](CHANGELOG.md) — open it only when your task touches a specific feature's history. The reusable task prompt is [NEXT_CHANGE_PROMPT.md](NEXT_CHANGE_PROMPT.md).
 
-**Updated:** 2026-12-01 (work order 24 — booking handoff + leaderboard + Pastebin, **implemented locally on branch `wo24`, NOT merged**; WO23 extension remains ON HOLD/unprocessed in a separate working tree). **Current `main` application blob:** `c17dcf894751a0aff24db00020c07ee79fb532c9` (work order 21 via `df8792f`; WO22 docs-only). WO24 modifies `index.html` and adds `api/`, `server/`, `migrations/`, `tests-wo24/`, `tests-live/` on its branch; see CHANGELOG.md + `docs/WO24_GUIDE.md` + `docs/BOOKING_MAP.md`. This is a snapshot: check the current branch and source before starting a work order.
+**Updated:** 2026-12-01 (work order 24 — booking handoff + leaderboard + Pastebin; **branch `wo24` pushed with approval, commit `4f308b5`, NOT merged to main**; WO23 extension remains ON HOLD/unprocessed in a separate working tree). **Current `main` application blob:** `c17dcf894751a0aff24db00020c07ee79fb532c9` (work order 21 via `df8792f`; WO22 docs-only). WO24 modifies `index.html` and adds `api/`, `server/`, `migrations/`, `tests-wo24/`, `tests-live/` on its branch; see CHANGELOG.md + `docs/WO24_GUIDE.md` + `docs/BOOKING_MAP.md`. This is a snapshot: check the current branch and source before starting a work order.
 
 ## 1. What this project is, and the rules of the tree
 
@@ -183,7 +183,7 @@ A separate Windows setup was previously tested: Whisper STT at `http://localhost
 
 | WO | Merged | Commit | One-line summary |
 | --- | --- | --- | --- |
-| 24 | **local only (branch `wo24`)** | (uncommitted) | Clean Copy all · 📅 Book Calendar with live-verified HighLevel prefill (14/14 fields) · Booking-handoffs metric + idempotent events · libSQL server API + Pastebin outbox · 🧭 Explore Scripts leaderboard; 23 unit/API + 13 real-browser checks pass |
+| 24 | **branch `wo24` pushed, NOT merged** | `4f308b5` | Clean Copy all · 📅 Book Calendar with live-verified HighLevel prefill (14/14 fields) · Booking-handoffs metric + idempotent events · libSQL server API + Pastebin outbox · 🧭 Explore Scripts leaderboard; 23 unit/API + 13 real-browser checks pass |
 | 22 | 2026-12-01 | `c48bbb1` | WO21 completion audit (62 jsdom + 25 real Chromium, all pass; Raw-editor round-trip gap closed) · docs restructured: compact manual + CHANGELOG.md + pitfalls/fast-start |
 | 21 | 2026-12-01 | `df8792f` | Authorable gold cue pills (＋ cue buttons + typable `{{WORD}}`, `plain()`-stripped copies) · Quick Pivots long-press drag, pinned-first segment lock, `pivOrd` persisted/exported · emoji on minimized pin bars |
 | 20 | 2026-12-01 | `304697f` | Shipped defaults carry no company details (blank `CO`) and no calendar details (`GHL_KNOWN` empty); saved local data untouched |

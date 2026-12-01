@@ -4,7 +4,7 @@ Detailed per-work-order records moved here from PROJECT_CONTEXT.md (work order 2
 
 ### Work order 24 — Qualifier booking handoff + script leaderboard + Pastebin publication — implemented locally 2026-12-01, NOT merged
 
-Status: **implemented locally on branch `wo24`**, baseline `6e24c6c` (remote main, WO22 docs). NOT pushed/merged/deployed; publishing awaits approval. WO23 (extension) is ON HOLD and unprocessed — this branch contains no WO23 code (isolated worktree; the WO23 working tree was preserved untouched). Frontend stays single-file `index.html`; small server-side API modules + migrations + tests added as permitted.
+Status: **branch `wo24` PUSHED to origin 2026-12-01 with the user's approval ("OK push to WO24") — commit `4f308b5`, verified on remote (`refs/heads/wo24` = `4f308b5d2617d1ecedab33755e1e54c432deef19`); a fast-forward descendant of `main` (`6e24c6c`). NOT merged to main, NOT deployed.** Baseline `6e24c6c` (remote main, WO22 docs). WO23 (extension) is ON HOLD and unprocessed — this branch contains no WO23 code (isolated worktree; the WO23 working tree was preserved untouched). Frontend stays single-file `index.html`; small server-side API modules + migrations + tests added as permitted.
 
 What changed (only WO24):
 

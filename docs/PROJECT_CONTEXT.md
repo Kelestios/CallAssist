@@ -2,7 +2,7 @@
 
 Orientation for users and AI agents working on [Kelestios/CallAssist](https://github.com/Kelestios/CallAssist). **Read this file first; it is deliberately compact.** Full per-work-order history lives in [CHANGELOG.md](CHANGELOG.md) — open it only when your task touches a specific feature's history. The reusable task prompt is [NEXT_CHANGE_PROMPT.md](NEXT_CHANGE_PROMPT.md).
 
-**Updated:** 2026-12-01 (work order 24 — booking handoff + leaderboard + Pastebin; **branch `wo24` pushed with approval, commit `4f308b5`, NOT merged to main**; WO23 extension remains ON HOLD/unprocessed in a separate working tree). **Current `main` application blob:** `c17dcf894751a0aff24db00020c07ee79fb532c9` (work order 21 via `df8792f`; WO22 docs-only). WO24 modifies `index.html` and adds `api/`, `server/`, `migrations/`, `tests-wo24/`, `tests-live/` on its branch; see CHANGELOG.md + `docs/WO24_GUIDE.md` + `docs/BOOKING_MAP.md`. This is a snapshot: check the current branch and source before starting a work order.
+**Updated:** 2026-12-01 (work order 24 — booking handoff + leaderboard + Pastebin, **merged to `main`** by fast-forward with approval; WO23 extension remains ON HOLD/unprocessed in a separate working tree). **Current `main` application blob:** `00be9d2cbb937ea75b18a23b0cc285ef34d68590` (work order 24, implementation `4f308b5`, main tip `3cea281`; previous blob `c17dcf894751a0aff24db00020c07ee79fb532c9` = WO21). WO24 modifies `index.html` and adds `api/`, `server/`, `migrations/`, `tests-wo24/`, `tests-live/`; see CHANGELOG.md + `docs/WO24_GUIDE.md` + `docs/BOOKING_MAP.md`. **Not deployed** — hosting/env setup awaits approval. This is a snapshot: check the current branch and source before starting a work order.
 
 ## 1. What this project is, and the rules of the tree
 
@@ -63,7 +63,7 @@ Data & persistence
 - Campaign work-file JSON export/import (Save Work / Load campaign / gate loader); browser-local autosave; per-profile script/objections/categories/fields/gates/rules/pivot curation; company/settings/calendar/shift are **browser-global**, applied from files only via import, never on profile switch.
 - Untouched saved Agent 1 copies matching R1–R4 exact-match baselines auto-refresh to revision 5; edited/renamed copies are never overwritten.
 
-Booking handoff & leaderboard (WO24, branch-local — not merged)
+Booking handoff & leaderboard (WO24, merged; server not yet deployed)
 - **📋 Copy all** is clean: populated fields once, `Label: Value`, campaign order, zero kept, no debug/internal data (`qualCopyText()`); the .txt call sheet keeps the rich format.
 - **📅 Book Calendar** (beside Copy all): preflight review → fixed HighLevel destination with live-verified query-key prefill (`docs/BOOKING_MAP.md`); user reviews/picks slot/submits there — never auto-submit; credit/notes excluded from URLs by default; blocked-popup fallback link; private local-copy fallback.
 - **Booking handoffs** metric: one server-accepted handoff-initiation credit per lead session per campaign, immutable version attribution, opaque IDs, idempotent bounded retries; NOT confirmed bookings; not fraud-proof.
@@ -162,7 +162,7 @@ HTML / localhost / Cloudflare: the core desk needs no server; a local HTTP origi
 
 ## 7. Pending work and known limits (NOT a backlog to implement unprompted)
 
-- **WO24 production prerequisites (branch-local, unmerged):** Turso/libSQL provisioning + Vercel env + real agent identity + Pastebin keys all await approval; real Pastebin publication and hosted DB are UNVERIFIED (mock/local-file tested); no retention/pruning policy yet; client-reported handoffs can be fabricated (not for payroll). See `docs/WO24_GUIDE.md`.
+- **WO24 production prerequisites (merged, not deployed):** Turso/libSQL provisioning + Vercel env + real agent identity + Pastebin keys all await approval; real Pastebin publication and hosted DB are UNVERIFIED (mock/local-file tested); no retention/pruning policy yet; client-reported handoffs can be fabricated (not for payroll). See `docs/WO24_GUIDE.md`.
 - **WO23 (extension) is ON HOLD / unprocessed** — do not implement, merge, deploy or depend on it without a new work order.
 
 - **Known-link coverage:** `GHL_KNOWN` ships empty (WO20) — every LeadConnector slug needs the resolver or a one-time ID paste until an entry is re-added after live verification. Existing browsers that saved the old company details or calendar ID keep them by design (no auto-wipe migration).
@@ -183,7 +183,7 @@ A separate Windows setup was previously tested: Whisper STT at `http://localhost
 
 | WO | Merged | Commit | One-line summary |
 | --- | --- | --- | --- |
-| 24 | **branch `wo24` pushed, NOT merged** | `4f308b5` | Clean Copy all · 📅 Book Calendar with live-verified HighLevel prefill (14/14 fields) · Booking-handoffs metric + idempotent events · libSQL server API + Pastebin outbox · 🧭 Explore Scripts leaderboard; 23 unit/API + 13 real-browser checks pass |
+| 24 | 2026-12-01 | `4f308b5` (main tip `3cea281`) | Clean Copy all · 📅 Book Calendar with live-verified HighLevel prefill (14/14 fields) · Booking-handoffs metric + idempotent events · libSQL server API + Pastebin outbox · 🧭 Explore Scripts leaderboard; 23 unit/API + 13 real-browser checks pass |
 | 22 | 2026-12-01 | `c48bbb1` | WO21 completion audit (62 jsdom + 25 real Chromium, all pass; Raw-editor round-trip gap closed) · docs restructured: compact manual + CHANGELOG.md + pitfalls/fast-start |
 | 21 | 2026-12-01 | `df8792f` | Authorable gold cue pills (＋ cue buttons + typable `{{WORD}}`, `plain()`-stripped copies) · Quick Pivots long-press drag, pinned-first segment lock, `pivOrd` persisted/exported · emoji on minimized pin bars |
 | 20 | 2026-12-01 | `304697f` | Shipped defaults carry no company details (blank `CO`) and no calendar details (`GHL_KNOWN` empty); saved local data untouched |

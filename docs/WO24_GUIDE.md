@@ -1,0 +1,116 @@
+# WO24 guide — booking handoff, leaderboard, Pastebin: behavior, privacy, setup, acceptance
+
+Status: **implemented locally on branch `wo24` (baseline `6e24c6c`), NOT merged/deployed.**
+WO23 (extension) remains ON HOLD and untouched; this branch contains no WO23 code.
+
+## What was built
+
+1. **Clean 📋 Copy all** (`qualCopyText()`): each populated qualifier once, `Label: Value`, in campaign field order; numeric zero kept; partial answers allowed; no headings/verdict/gates/context/company/agent/debug/export data; accurate clipboard success/failure with execCommand fallback. The rich `.txt` call-sheet export (`qualText()`/`callSheet()`) is unchanged. Campaign export/import shape unchanged.
+2. **📅 Book Calendar** beside Copy all: preflight review → opens the fixed HighLevel destination with verified query-key prefill (see BOOKING_MAP.md) → the user reviews, edits, picks a slot and personally submits there. Synchronous `window.open` then navigate; blocked popup → explicit fallback link; no duplicate windows; credit only after navigation actually initiates.
+3. **Booking handoffs metric**: one accepted handoff-initiation credit per lead session per campaign, attributed to the immutable script version active at the FIRST qualifying handoff. Opaque event/lead-session IDs (no customer data, no phone/email hashes). New session only via the intentional new-lead flow (F2/New Call; Undo restores the prior session). DB uniqueness + atomic batch writes; idempotent retries with the SAME event ID; statuses pending/recorded/duplicate/failed/unknown/offline shown honestly; bounded retries (3) never reopen the calendar.
+4. **Server** (`api/`, Vercel-style Node functions + `server/local.mjs`): libSQL adapter (local file for dev; Turso/libSQL hosted for production — never serverless local files), migrations, server-verifiable bearer agent tokens (`AGENT_TOKENS` env), fixed-window DB rate limits (30 handoffs/min, 10 publishes/min per agent), payload caps (220KB body / 200KB content), server-side allowlist extraction + canonical SHA-256 versioning, PII heuristic review flags.
+5. **Pastebin publication** (`api/_lib/pastebin.js` + `outbox.js`): official API only; PRIVATE by default (requires `api_user_key`), explicit `unlisted` opt-in, never public; one paste per immutable version; durable status + bounded retries (5); ambiguous timeouts reconciled via the official list API before any re-create; publication never touches credits and never blocks the booking handoff. Unconfigured → status `unconfigured`, publication disabled (no silent substitute service).
+6. **🧭 Explore Scripts** (bottom bar): campaign leaderboard by Booking handoffs with metric explanation, search, pagination, text-rendered previews, Load script with confirmation (qualifier answers preserved), attribution to the loaded immutable version, Publish button (token required), Open-original link, safe paste-TEXT import fallback (validated JSON, no arbitrary URL fetch), loading/empty/unavailable/unpublished/error states.
+
+## Before / after — Copy all (same synthetic lead)
+
+BEFORE (old `qualText()` — note the em-dash placeholders, debug blocks, and **zero shown as —**):
+```
+APPOINTMENT — QUALIFIERS
+Date Time: 2026-12-02 08:00
+Full Name: Jane Doe
+Phone: (555) 010-1234
+Address: —
+Email if any: —
+Credit Score: —
+Electricity provider: —
+Average monthly bill: —
+Home Type: —
+Roof Type: —
+Roof Shading (Yes/No): —
+Customer have solar already? (Yes/No): —
+Additional notes: Gate code 4411
+
+Verdict: IN PROGRESS
+Gates: ✗ Said solar out loud … | ✗ All decision-makers … | …
+Time confirmed: 0/3
+
+Context — Bill trend: — · Main pain point: — · …
+Custom tokens — —
+Concerns: —
+Company:  ·
+Agent: Joe · GCeleste Solar Assist
+```
+AFTER (new Copy all):
+```
+Date Time: 2026-12-02 08:00
+Full Name: Jane Doe
+Phone: (555) 010-1234
+Average monthly bill: 0
+Additional notes: Gate code 4411
+```
+
+## Privacy behavior
+
+- Three flows stay separate: (A) private qualifier answers → booking URL/local copy only; (B) reusable templates → versions/pastes; (C) opaque metadata → events/leaderboard. A is never serialized into B or C (server-side allowlist extraction; tested).
+- **URL encoding is not encryption.** Transferred values are visible to HighLevel and may appear in browser history, destination logs and analytics. Credit score and free-text notes are excluded by default (explicit opt-in checkboxes with warnings). The preflight lists exactly what transfers; "Copy private details" provides a local manual-entry path. `rel=noopener` is used for window safety; no claim is made that referrer settings hide URLs from the destination.
+- No customer values or populated booking URLs are logged (server logs status codes only), persisted in localStorage beyond the established qualifier persistence, exported in campaign JSON, or stored in leaderboard records. The pending handoff event stores only reusable template content + opaque IDs.
+- PII heuristics on shared content are a REVIEW FLAG, not a guarantee; flagged versions are blocked from publication pending human review while the booking handoff still works.
+
+## Metric limitations (state these wherever the number is shown)
+
+"Booking handoffs" = accepted browser handoff INITIATIONS. Not confirmed bookings, sales, conversions, or proof of effectiveness; no proof the external page loaded or the agent spoke every line. No conversion rates (no valid denominator/verified outcomes). Client-reported events can be fabricated by a token holder — **not fraud-proof, not for payroll**.
+
+## Storage, permissions, retention
+
+- Authoritative shared state: libSQL DB (campaigns, scripts, immutable script_versions, handoff_events, paste_publications, rate_limits). localStorage is only the desk's existing local persistence + the agent token + pending event queue. Pastebin holds projections (pastes), never counters.
+- Writes require server-issued bearer tokens; reads (leaderboard/script/paste-status) are open and contain no customer data. A typed Setter Name is not authentication.
+- Retention: versions/events persist until deliberately pruned (no auto-expiry implemented — document a pruning policy before production). Pastebin expiration is configurable (`PASTEBIN_EXPIRE`, default N=never); free accounts cap 25 unlisted / 10 private pastes; deletion via official API implemented in the adapter; missing/deleted pastes surface as retrieval errors and the DB reference remains (re-publish requires a new deliberate action).
+
+## Exact local launch
+
+```bash
+cd <repo root on branch wo24>
+npm install                      # @libsql/client + jsdom (dev)
+# optional env (see .env.example): AGENT_TOKENS, LIBSQL_URL, PASTEBIN_*
+AGENT_TOKENS="dev-agent:devtoken_0123456789abcdef" npm run local
+# → http://localhost:8000  (bound to 127.0.0.1 only; serves index.html AND /api/*)
+```
+Migrations run automatically on first API call (or `npm run migrate`). In the desk: 🧭 Explore Scripts → Advanced → paste the agent token to enable handoff credits. Without a token the booking handoff still works; the credit status honestly shows `offline`.
+
+Tests:
+```bash
+npm test                                   # 23 unit/API/jsdom checks (mocked fetch/DB-temp-file)
+node tests-live/wo24-e2e.mjs [chrome-path] # 13 REAL-browser checks (real server+DB; HL intercepted)
+```
+
+## Deployment prerequisites (each requires approval)
+
+1. Vercel: the `api/` functions deploy with the existing site; add a root `package.json` dependency install (already present). Set env: `LIBSQL_URL`/`LIBSQL_AUTH_TOKEN` (provision Turso — paid-service approval), `AGENT_TOKENS` (issue real per-agent secrets), optionally `PASTEBIN_*`.
+2. Production auth: the minimal shared-secret scheme gates writes but is not strong identity. Prerequisite for a trustworthy board: real server-verifiable agent accounts (e.g., SSO/session or an admin-issued credential flow). Until then, treat counts as indicative.
+3. Pastebin: member account + dev key; `api_user_key` via api_login.php for PRIVATE pastes; respect free-tier caps; exact request-rate limits are not published (unverified).
+4. HighLevel: no configuration change required for the implemented mapping. Adding dropdown options (Condo/Mobile home/Flat) would need form-builder access + approval.
+
+## Manual acceptance checklist
+
+- [ ] Copy all with partial answers: only populated fields, campaign order, `Label: Value`, zero kept; paste into a text editor to verify.
+- [ ] Copy all with nothing filled: honest "nothing to copy" feedback.
+- [ ] Book Calendar: preflight lists transfers; credit/notes excluded; opt-in works with warning; Cancel opens nothing.
+- [ ] Confirm: one new tab, prefilled details screen on HighLevel (verify a couple of fields visually); pick a slot yourself; DO NOT submit unless you intend a real booking.
+- [ ] Popup blocked (browser setting): fallback link appears; credit only after clicking it.
+- [ ] Reopen for the same lead: no second credit; F2 then handoff: new credit allowed.
+- [ ] Double-click Confirm rapidly: one tab, one event.
+- [ ] Refresh mid-pending: status honest; retry from Explore reuses the event; calendar not reopened.
+- [ ] Explore: leaderboard order, search, pagination, preview, Load with confirmation; qualifier answers survive; attribution shown.
+- [ ] Malicious paste-text import (e.g. `<script>` in a title): rejected or rendered as text, never executed.
+- [ ] No token: handoff opens, status `offline`; wrong token: `failed`, no credit.
+- [ ] Publish (with configured Pastebin): one paste per version; retry does not duplicate; failure leaves handoff credits intact.
+- [ ] Mobile width: bottom bar buttons reachable; preflight fits; drawer scrolls.
+- [ ] Regressions: Agency/Agent 1 decks, hotkeys, campaign export/import, read-only calendar unchanged.
+
+## Test results summary (this build)
+
+- **23/23 mocked/unit/API checks** (`npm test`): canonical allowlist/hash/PII (4), API auth/validation/idempotency/uniqueness/immutability/rate-limit/leaderboard/publication-lifecycle/mock-adapter (8), frontend Copy all/URL builder/preflight/credit rules/Explore/import/regressions (11).
+- **13/13 REAL-browser checks** (`tests-live/wo24-e2e.mjs`): real local server + libSQL DB; real clipboard; real new-tab handoff (HighLevel intercepted with a param-echo fixture in THIS test); DB-verified single credit on reopen; Explore/preview/load; F2 session rotation; mobile layout; zero console errors.
+- **LIVE HighLevel verification (separate, read-only, synthetic):** all 14 mappings verified through slot selection to the details screen incl. dropdowns, zero, empty optionals, Unicode/`'`/`&`, +country-code phones, back/forth navigation, fresh contexts — see BOOKING_MAP.md. No submission, no contact creation observed.
+- **NOT verified:** real Pastebin publication (no credentials — adapter is doc-verified, mock-tested, marked unconfigured); Turso hosted DB (local file adapter tested); deployed Vercel functions; production auth strength; exact Pastebin rate limits; touch-device drag/long-press interactions (mobile layout checked via viewport emulation, clicks dispatched programmatically).

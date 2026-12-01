@@ -1,0 +1,3 @@
+node_modules/
+wo24-local.db
+*.db-journal

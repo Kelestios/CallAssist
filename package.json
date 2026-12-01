@@ -1,0 +1,12 @@
+{
+  "name": "callassist-wo24-server",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "local": "node server/local.mjs",
+    "test": "node --test tests-wo24/canonical.test.mjs tests-wo24/api.test.mjs tests-wo24/frontend.test.mjs",
+    "migrate": "node server/migrate.mjs"
+  },
+  "dependencies": { "@libsql/client": "^0.15.0" },
+  "devDependencies": { "jsdom": "^27.0.0" }
+}

@@ -1219,6 +1219,42 @@ body.ai-live #timerMini,body.ai-live #verdictMini{display:inline-flex}
 .hotkeyPop{position:fixed;left:14px;bottom:42px;z-index:355;width:min(340px,92vw);
   background:var(--bg1);border:1px solid var(--line2);border-radius:14px;box-shadow:var(--shadow2);padding:12px 14px}
 .hotkeyPop[hidden]{display:none}
+/* ── WO24: booking handoff preflight + Explore Scripts leaderboard ── */
+#bookPop{position:fixed;inset:0;z-index:380;display:flex;align-items:center;justify-content:center;background:rgba(10,14,12,.45);padding:18px}
+#bookPop[hidden]{display:none}
+.bookCard{width:min(560px,94vw);max-height:88vh;overflow:auto;background:var(--bg1);border:1px solid var(--line2);border-radius:16px;box-shadow:var(--shadow2);padding:16px 18px}
+.bookCard h3{margin:0 0 4px;font-size:14px;color:var(--forest)}
+.bookCard .sub{font-size:10.5px;color:var(--mut);margin:0 0 10px;line-height:1.5}
+.bookList{display:flex;flex-direction:column;gap:3px;margin:8px 0;font-size:11px}
+.bookList .r{display:flex;gap:8px;padding:3px 6px;border-radius:6px;background:var(--surf)}
+.bookList .r b{flex:0 0 42%;color:var(--ink2);font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bookList .r span{flex:1;min-width:0;color:var(--ink);overflow-wrap:anywhere}
+.bookList .r.off{opacity:.62}
+.bookList .r.off span{color:var(--mut)}
+.bookOpt{display:flex;align-items:center;gap:7px;font-size:10.5px;color:var(--ink2);margin:5px 0}
+.bookWarn{font-size:10px;color:var(--brick);background:var(--badbg);border:1px solid var(--terra);border-radius:8px;padding:7px 9px;margin:8px 0;line-height:1.5}
+.bookRow{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.bookFallback{margin-top:10px;font-size:11px}
+.bookFallback a{color:var(--forest);font-weight:700;text-decoration:underline}
+.exRow{display:flex;flex-direction:column;gap:4px;padding:9px 10px;border:1px solid var(--line);border-radius:10px;background:var(--surf);margin-bottom:8px}
+.exRow .t{display:flex;align-items:center;gap:8px;font-size:11.5px;font-weight:700;color:var(--ink)}
+.exRow .t .cnt{margin-left:auto;font-size:10px;font-weight:800;color:var(--forest);background:var(--leafbg);border:1px solid var(--leaf);border-radius:999px;padding:2px 8px;white-space:nowrap}
+.exRow .pv{font-size:10.5px;color:var(--ink2);line-height:1.5;overflow-wrap:anywhere}
+.exRow .meta{display:flex;gap:8px;align-items:center;font-size:9.5px;color:var(--mut);flex-wrap:wrap}
+.exRow .acts{display:flex;gap:6px;margin-top:4px;flex-wrap:wrap}
+.exBadge{font-size:9px;font-weight:700;border-radius:999px;padding:1px 7px;border:1px solid var(--line2);color:var(--mut)}
+.exBadge.published{color:var(--forest);border-color:var(--leaf);background:var(--leafbg)}
+.exBadge.review-required,.exBadge.failed,.exBadge.ambiguous{color:var(--brick);border-color:var(--terra);background:var(--badbg)}
+.exSearch{display:flex;gap:6px;margin:8px 0}
+.exSearch input{flex:1;font-family:inherit;font-size:11px;padding:5px 8px;border:1px solid var(--line2);border-radius:8px;background:var(--surf);color:var(--ink)}
+.exPager{display:flex;gap:8px;align-items:center;justify-content:center;margin:10px 0;font-size:10.5px;color:var(--mut)}
+.exPreview{border:1px solid var(--line2);border-radius:10px;background:var(--bg1);padding:10px 12px;margin:8px 0;max-height:46vh;overflow:auto;font-size:10.5px;line-height:1.55;color:var(--ink2)}
+.exPreview h5{margin:8px 0 3px;font-size:10.5px;color:var(--forest);letter-spacing:.06em}
+.exPreview .ln{padding:1px 0;overflow-wrap:anywhere}
+.exPreview .cue{color:var(--honey);font-weight:700}
+.exNote{font-size:9.5px;color:var(--mut);line-height:1.5;margin:6px 0}
+.exAttrib{font-size:9.5px;color:var(--forest);margin-top:6px}
+#exploreDrawer .d-body{display:flex;flex-direction:column}
 .hkRow{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:3px 0;font-size:10.5px;color:var(--ink2)}
 .hkRow .btn{min-width:86px;justify-content:center;font-variant-numeric:tabular-nums}
 .spHead{display:flex;align-items:center;gap:8px;margin-bottom:9px}
@@ -1623,6 +1659,7 @@ body.editing #btnEdit,body.editing #edDone{animation:wob .4s ease-in-out infinit
       </div>
       <div class="q-foot">
         <button class="btn mini sun" id="btnCopyQual">📋 Copy all</button>
+        <button class="btn mini grid" id="btnBookCal" title="Open the HighLevel booking calendar with your answers prefilled — you review and submit there">📅 Book Calendar</button>
         <button class="btn mini" id="btnConfirmFilled">✓ Confirm filled</button>
         <button class="btn mini warn" id="btnQualCb">⏰ Callback</button>
         <button class="btn mini" id="btnExportQual">⬇ .txt</button>
@@ -1713,6 +1750,7 @@ body.editing #btnEdit,body.editing #edDone{animation:wob .4s ease-in-out infinit
 
 <footer id="keys">
   <button class="btn mini" id="btnHotkeys" aria-expanded="false" aria-controls="hotkeyPop" title="View and remap the desk hotkeys">⌨️ Hotkeys</button>
+  <button class="btn mini" id="btnExplore" aria-expanded="false" aria-controls="exploreDrawer" title="Explore shared scripts — campaign leaderboard by booking handoffs">🧭 Explore Scripts</button>
   <span id="shiftCluster">
     <button class="btn mini" id="btnBreak" aria-expanded="false" aria-controls="breakPop" title="Preset break alarm — 10 / 15 / 30 / 60 min or custom">⏲️ Break Timer</button>
     <button class="btn mini bad" id="btnShiftStop" title="Stop the shift for today" disabled>■</button>
@@ -1760,6 +1798,24 @@ body.editing #btnEdit,body.editing #edDone{animation:wob .4s ease-in-out infinit
   <div class="spHead"><b>⌨️ HOTKEYS — CLICK A KEY TO REMAP</b><button class="btn tiny ghost" id="hotkeyPopClose">✕</button></div>
   <div id="hkRows"></div>
   <div class="spTotal">drag ⇄ resizes panels · Esc closes menus<button class="btn tiny ghost" id="hkReset" style="margin-left:8px">↺ Defaults</button></div>
+</div>
+
+<div id="bookPop" hidden role="dialog" aria-modal="true" aria-labelledby="bookTitle">
+  <div class="bookCard">
+    <h3 id="bookTitle">📅 Book Calendar — review the handoff</h3>
+    <p class="sub">Opens the HighLevel booking page with the fields below prefilled. <b>You</b> review, edit, pick a slot and press its final “Schedule meeting” button there — Call Assist never submits. URL parameters are visible to the destination and may appear in browser history; they are not encrypted.</p>
+    <div class="bookList" id="bookList"></div>
+    <label class="bookOpt"><input type="checkbox" id="bookIncCredit"> Include credit score in the URL (not recommended — sensitive)</label>
+    <label class="bookOpt"><input type="checkbox" id="bookIncNotes"> Include free-text notes in the URL (not recommended — sensitive)</label>
+    <div class="bookWarn" id="bookManual" hidden></div>
+    <div class="bookRow">
+      <button class="btn mini sun" id="bookGo">✓ Open booking calendar</button>
+      <button class="btn mini" id="bookCopyPrivate">📋 Copy private details (manual entry)</button>
+      <button class="btn mini ghost" id="bookCancel">Cancel</button>
+    </div>
+    <div class="bookFallback" id="bookFallback" hidden>Popup blocked — <a id="bookFallbackLink" target="_blank" rel="noopener">open the booking calendar manually</a>. The handoff is counted only when this link is used.</div>
+    <p class="sub" id="bookCreditNote" style="margin-top:10px"></p>
+  </div>
 </div>
 
 <div id="intro" hidden>
@@ -1846,6 +1902,11 @@ body.editing #btnEdit,body.editing #edDone{animation:wob .4s ease-in-out infinit
         <li>Heard details can auto-fill the qualifiers. The 🧭 guide walks you through setup.</li>
         <li>The <b>Focus Pins</b> stack works with transcription on or off — and its whole purpose is repetition: pin the objections <b>you</b> fumble most, <b>▲ minimize</b> cards to emoji + headline bars, drag the hardest one to the top, and drill it until it's reflex.</li>
       </ul></div>
+      <div class="inCol"><h4>📅 Booking &amp; 🧭 Explore</h4><ul>
+        <li><b>📅 Book Calendar</b> (beside 📋 Copy all) opens the HighLevel booking page with your answers prefilled — <b>you</b> review, pick a slot and submit there. Call Assist never books.</li>
+        <li>Credit score and notes stay <b>out of the URL</b> by default; copy them privately for manual entry.</li>
+        <li><b>🧭 Explore Scripts</b> (bottom bar): shared reusable scripts ranked by <b>booking handoffs</b> — handoff initiations, not confirmed bookings. Load a version without losing your qualifier answers.</li>
+      </ul></div>
     </div>
     <div class="inFoot"><button class="btn sun" id="featDismiss">Got it</button>
       <span class="inHint">Press <kbd>Esc</kbd> to close. Reopen anytime from <b>✨ Features</b>, bottom right.</span></div>
@@ -1929,6 +1990,34 @@ body.editing #btnEdit,body.editing #edDone{animation:wob .4s ease-in-out infinit
     <button class="btn sun" id="btnFieldAdd">＋ Add field</button>
   </div>
   <div class="d-foot"><button class="btn" id="btnFieldsReset">↺ Restore solar defaults</button><span class="note">Changes apply immediately.</span></div>
+</aside>
+
+<aside class="drawer" id="exploreDrawer">
+  <div class="d-head"><h3>🧭 EXPLORE SCRIPTS</h3><span class="sub">Shared reusable scripts — ranked by booking handoffs</span><button class="btn mini x" data-close>✕</button></div>
+  <div class="d-body">
+    <p class="exNote"><b>Booking handoffs</b> counts accepted handoff initiations to the booking calendar for the script version active at that lead's handoff. It is <b>not</b> a confirmed booking, sale, conversion, or proof of effectiveness, and it does not prove the agent spoke every line. Client-reported events can be fabricated — this board is not fraud-proof and not for payroll.</p>
+    <div class="exSearch"><input type="text" id="exSearch" placeholder="Search titles or content…" aria-label="Search shared scripts"><button class="btn mini" id="exSearchBtn">Search</button></div>
+    <div id="exStatus" class="exNote" role="status"></div>
+    <div id="exList"></div>
+    <div class="exPager"><button class="btn tiny" id="exPrev">◀ Prev</button><span id="exPage">1</span><button class="btn tiny" id="exNext">Next ▶</button></div>
+    <div id="exPreviewWrap" hidden>
+      <div class="exPreview" id="exPreview" tabindex="0" aria-label="Script preview"></div>
+      <div class="bookRow"><button class="btn mini sun" id="exLoad">⬇ Load script</button><button class="btn mini ghost" id="exPreviewClose">✕ Close preview</button><a class="btn mini" id="exOriginal" target="_blank" rel="noopener" hidden>↗ Open original</a></div>
+      <p class="exNote">Loading replaces the current script/objections after confirmation. Your qualifier answers, company, settings and calendar are preserved. Attribution stays with the immutable version you loaded.</p>
+    </div>
+    <details style="margin-top:10px;font-size:10px;color:var(--mut)"><summary>Advanced — leaderboard access</summary>
+      <p class="exNote">Shared writes need a server-issued agent token (a typed Setter Name is not authentication). Paste the token your admin provides; it stays in this browser only.</p>
+      <input type="password" id="exToken" placeholder="Agent token (server-issued)" autocomplete="off" style="width:100%;font-family:inherit;font-size:10.5px;padding:4px 6px;border:1px solid var(--line2);border-radius:7px;background:var(--surf);color:var(--ink)">
+      <p class="exNote" id="exHandoffStatus"></p>
+      <button class="btn tiny" id="exRetryHandoff" title="Retry the pending handoff event with the same ID — never reopens the calendar">↺ Retry handoff event</button>
+      <details style="margin-top:6px"><summary>Import paste text (safe fallback)</summary>
+        <p class="exNote">Paste the raw JSON of a CallAssist reusable export (schema callassist-reusable-v1). Rendered as text/validated structure only — never executed. No arbitrary URLs are fetched.</p>
+        <textarea id="exImportTa" style="width:100%;min-height:90px;font-family:inherit;font-size:10px;border:1px solid var(--line2);border-radius:7px;background:var(--surf);color:var(--ink)" spellcheck="false"></textarea>
+        <button class="btn mini" id="exImportBtn">Validate &amp; preview import</button>
+      </details>
+    </details>
+    <p class="exAttrib" id="exAttrib"></p>
+  </div>
 </aside>
 
 <div id="alarmBar">
@@ -3853,7 +3942,8 @@ function download(n,c,t){const b=new Blob([c],{type:t||'text/plain;charset=utf-8
 function copyText(t){if(!t)return;const ok=()=>toast('Copied to clipboard','ok');
  if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(t).then(ok).catch(()=>fbCopy(t,ok));else fbCopy(t,ok)}
 function fbCopy(t,ok){const a=document.createElement('textarea');a.value=t;a.style.position='fixed';a.style.opacity='0';
- document.body.appendChild(a);a.select();try{document.execCommand('copy');ok()}catch(e){toast('Copy failed','bad')}a.remove()}
+ document.body.appendChild(a);a.select();let done=false;try{done=document.execCommand('copy')}catch(e){done=false}
+ if(done)ok();else toast('Copy failed — select the text manually','bad');a.remove()}
 
 const pending=()=>CBS.filter(c=>c.status==='pending');
 function cbBadge(){const p=pending(),b=$('#cbCount');b.textContent=p.length;
@@ -4362,9 +4452,13 @@ function resumeCall(){closeDrawer();$('#scriptScroll').scrollTo({top:0,behavior:
  const c=$('#stageCard');c.classList.remove('in');void c.offsetWidth;c.classList.add('in')}
 const leadHasData=()=>!!(S.lead.name||S.lead.phone||S.lead.address||S.lead.date||S.lead.bill);
 function newCall(){const had=leadHasData()||S.concerns.length,wantCb=S.outcome==='callback'&&leadHasData();
+ /* WO24: a new lead session starts ONLY here (the intentional new-lead flow). Opaque ID,
+    no customer data; persisted so refresh keeps the session (no extra credit). */
+ const prevLeadSession=S.leadSession;
+ S.leadSession=wo24Id();store.set('leadSession',S.leadSession);
  const snap=wantCb?{lead:clone(S.lead),ctx:clone(S.ctx),concerns:S.concerns.slice()}:null;
  undoCall={lead:clone(S.lead),ctx:clone(S.ctx),custom:clone(S.custom),gates:clone(S.gates),tc:S.tc,concerns:S.concerns.slice(),
-  transcript:S.transcript.slice(),outcome:S.outcome,seconds:S.seconds,stage:S.stage,branchLog:S.branchLog.slice(),checked:clone(S.checked),pins:S.pins.slice()};
+  transcript:S.transcript.slice(),outcome:S.outcome,seconds:S.seconds,stage:S.stage,branchLog:S.branchLog.slice(),checked:clone(S.checked),pins:S.pins.slice(),leadSession:prevLeadSession};
  S.lead=emptyLead();calNewCall();S.ctx={};S.custom={};S.gates={};S.tc=0;S.checked={};S.autoFilled={};S.heard={log:[],ask:null};
  S.concerns=[];S.branchLog=[];S.transcript=[];S.outcome='progress';S.seconds=0;S.stage=0;
  S.spiel=null;S.pinned=false;callStart=Date.now();pauseTimer();
@@ -4376,7 +4470,9 @@ function newCall(){const had=leadHasData()||S.concerns.length,wantCb=S.outcome==
  else toast(had?'New call ready':'Desk cleared','ok',{label:'Undo',fn:()=>{if(!undoCall)return;
    Object.assign(S,{lead:undoCall.lead,ctx:undoCall.ctx,custom:undoCall.custom,gates:undoCall.gates,tc:undoCall.tc,
     concerns:undoCall.concerns,transcript:undoCall.transcript,outcome:undoCall.outcome,seconds:undoCall.seconds,
-    stage:undoCall.stage,branchLog:undoCall.branchLog,checked:undoCall.checked,pins:undoCall.pins||[]});undoCall=null;
+    stage:undoCall.stage,branchLog:undoCall.branchLog,checked:undoCall.checked,pins:undoCall.pins||[]});
+   if(undoCall.leadSession){S.leadSession=undoCall.leadSession;store.set('leadSession',S.leadSession)}
+   undoCall=null;
    $('#outcomeSelect').value=S.outcome;$('#btnSetCb').hidden=S.outcome!=='callback';
    renderStage();renderTimer();renderQual();renderPins();rebuildTranscript();saveLead();saveCtx();saveGates();toast('Previous call restored','ok')}})}
 function renderAll(){renderCo();renderProfiles();renderStage();renderPivots();renderDeck();renderQual();renderCbs();
@@ -4821,7 +4917,9 @@ function bind(){const s=SET;
  $('#btnTimerReset').onclick=()=>{pauseTimer();S.seconds=0;renderTimer()};
  $('#btnExport').onclick=()=>download('gceleste-call-'+Date.now()+'.txt',callSheet());
  $('#btnExportQual').onclick=()=>download('gceleste-call-'+Date.now()+'.txt',callSheet());
- $('#btnCopyQual').onclick=()=>copyText(qualText());
+ $('#btnCopyQual').onclick=()=>{const t=qualCopyText();
+ if(!t){toast('Nothing to copy yet — fill a qualifier first','warn');return}
+ copyText(t)};
  $('#btnQualCb').onclick=()=>{openDrawer('cb');openComposer(true,null)};
  $('#btnRef').onclick=()=>download('gceleste-reference.md',scriptToMd(SCRIPT)+'\n\n'+objToMd(OBJ,CATS),'text/markdown');
  $('#btnResetLayout').onclick=()=>{U.cfgOpen=true;U.rightOpen=true;U.qualOpen=true;
@@ -5214,7 +5312,7 @@ function bind(){const s=SET;
   if(e.key==='Escape'){if(!$('#shiftPop').hidden){closeShiftPop();return}if(!$('#breakPop').hidden){$('#breakPop').hidden=true;$('#btnBreak').setAttribute('aria-expanded','false');return}
    if(!$('#hotkeyPop').hidden){$('#hotkeyPop').hidden=true;$('#btnHotkeys').setAttribute('aria-expanded','false');return}}
   if(keyMatch(e,SET.keys.newcall)){e.preventDefault();SFX.play('confirm');newCall();return}
-  if(e.key==='Escape'){if(U.drawer){closeDrawer();return}if(U.pfOpen){setPf(false);return}if(U.coOpen){setCo(false);return}}
+  if(e.key==='Escape'){if(!$('#bookPop').hidden){closeBookPop();return}if(U.drawer){closeDrawer();return}if(U.pfOpen){setPf(false);return}if(U.coOpen){setCo(false);return}}
   const g=e.target.closest&&e.target.closest('[data-gate]');
   if(g&&(e.key==='Enter'||e.key===' ')){e.preventDefault();const k=g.dataset.gate;S.gates[k]=!S.gates[k];
    saveGates();renderGates();renderVerdict();SFX.play(S.gates[k]?'on':'off');return}
@@ -5293,6 +5391,283 @@ function renderBreak(){const b=$('#btnBreak');if(!b)return;
   ?(BREAK.ringing?'<b>Ringing.</b> ':'Running: <b>'+mmss(Math.max(0,BREAK.until-Date.now()))+'</b> left. ')+'<button class="btn mini bad" id="breakStopBtn">'+(BREAK.ringing?'■ Stop alarm':'✕ Cancel')+'</button>'
   :'';
   const sb=$('#breakStopBtn');if(sb)sb.onclick=()=>{breakCancel();$('#breakPop').hidden=true;$('#btnBreak').setAttribute('aria-expanded','false')}}}
+/* ── WO24: Qualifier booking handoff + shared script leaderboard ────────────────
+   Three SEPARATE data flows: (A) private qualifier answers → booking prefill/local copy;
+   (B) reusable script/objection templates → server-indexed versions + Pastebin;
+   (C) opaque leaderboard metadata (event/lead-session IDs, counts). A is NEVER
+   serialized into B or C. The calendar stays read-only; the user personally submits
+   on HighLevel. Metric "Booking handoffs" = accepted handoff INITIATION only. */
+
+/* Clean Copy all: each populated field once, "Label: Value", in campaign field order.
+   Numeric zero preserved; no headings/verdict/gates/context/company/debug/export data. */
+function qualCopyText(){const L=S.lead,rows=[];
+ FIELDS.forEach(f=>{
+  if(f.k==='datetime'){const v=[L.date,L.time].filter(x=>x!==undefined&&x!==null&&String(x).trim()!=='').join(' ');if(v)rows.push(f.l+': '+v);return}
+  const v=L[f.k];
+  if(v===undefined||v===null||String(v).trim()==='')return;
+  rows.push(f.l+': '+String(v).trim())});
+ return rows.join('\n')}
+
+/* Verified HighLevel mapping (live-tested 2026-12-01 with synthetic data through slot
+   selection; see docs/BOOKING_MAP.md). Query Keys are the form's hiddenFieldQueryKey
+   values — NOT input ids or contact field keys. Fixed destination; no arbitrary URLs. */
+const BOOKING_DEST='https://api.leadconnectorhq.com/widget/bookings/northvelvetpath';
+const BOOKING_MAP=[
+ {k:'setter',q:'single_line_35lsp',label:'Setter Name',fromLead:['setter','setterName'],fallback:()=>SET.agent||''},
+ {k:'name',q:'full_name',label:'Full Name'},
+ {k:'phone',q:'phone',label:'Phone'},
+ {k:'address',q:'address',label:'Address'},
+ {k:'email',q:'email',label:'Email'},
+ {k:'company',q:'electricity_provider',label:'Electricity Provider'},
+ {k:'bill',q:'average_monthly_electric_bill_(number)',label:'Average Monthly Electric Bill',num:true},
+ {k:'homeType',q:'home_type',label:'Home Type',opts:['Single Family Home','Townhouse','Commercial'],alias:{'Single-family':'Single Family Home'}},
+ {k:'roofType',q:'roof_type',label:'Roof Type',opts:['Shingles','Metal','Tiles','Other'],alias:{'Shingle':'Shingles','Tile':'Tiles'}},
+ {k:'shading',q:'roof_shading_(yes/no)',label:'Roof Shading',yesno:true},
+ {k:'apptType',q:'type_of_appointment',label:'Type of Appointment',opts:['In Home','Virtual']},
+ {k:'hasSolar',q:'customer_have_solar_already?_(yes/no)',label:'Customer have solar already?',yesno:true}];
+const BOOKING_SENSITIVE=[
+ {k:'credit',q:'credit_score:',label:'Credit Score'},
+ {k:'notes',q:'extra_notes:',label:'Additional Notes'}];
+function bookingValue(m,v){
+ if(v===undefined||v===null||String(v).trim()==='')return null;
+ let s=String(v).trim();
+ if(m.num){const n=s.replace(/[$,\s]/g,'');if(!/^\d+(\.\d+)?$/.test(n))return null;return n}
+ if(m.yesno){const t=s.toLowerCase();if(t==='yes'||t==='y')return 'Yes';if(t==='no'||t==='n')return 'No';return null}
+ if(m.opts){if(m.alias&&m.alias[s])s=m.alias[s];return m.opts.includes(s)?s:null}
+ return s}
+function buildBookingPlan(opts){
+ const inc=opts||{},L=S.lead,transferred=[],omitted=[],manual=[];
+ const params=new URLSearchParams();
+ const fieldByKey=k=>FIELDS.find(f=>f.k===k)||FIELDS.find(f=>f.l.toLowerCase().replace(/[^a-z]/g,'').includes(k.toLowerCase().replace(/[^a-z]/g,'')));
+ BOOKING_MAP.forEach(m=>{
+  let v;
+  if(m.fromLead){for(const k of m.fromLead){if(L[k]!==undefined&&String(L[k]).trim()!==''){v=L[k];break}}
+   if(v===undefined&&m.fallback)v=m.fallback()}
+  else v=L[m.k];
+  const f=fieldByKey(m.k),label=f?f.l:m.label;
+  const out=bookingValue(m,v);
+  if(out===null){
+   if(v!==undefined&&v!==null&&String(v).trim()!==''){omitted.push({label,reason:m.opts?'value has no matching HighLevel option — enter it there':'unsupported format'});manual.push(label+': '+String(v).trim())}
+   return}
+  params.set(m.q,out);transferred.push({label,value:out})});
+ BOOKING_SENSITIVE.forEach(m=>{
+  const v=L[m.k];if(v===undefined||v===null||String(v).trim()==='')return;
+  const f=fieldByKey(m.k),label=f?f.l:m.label;
+  const include=m.k==='credit'?inc.includeCredit:inc.includeNotes;
+  if(include){params.set(m.q,String(v).trim());transferred.push({label,value:String(v).trim(),sensitive:true})}
+  else{omitted.push({label,reason:'sensitive — excluded from the URL by default'});manual.push(label+': '+String(v).trim())}});
+ const url=new URL(BOOKING_DEST);url.search=params.toString();
+ return{url:url.toString(),transferred,omitted,manual}}
+
+/* Lead session: opaque ID, new only via the intentional new-lead flow (newCall) or first
+   boot. Persisted so a refresh does not mint a new session (no extra credit). */
+const wo24Id=()=> 'w'+Date.now().toString(36)+Math.random().toString(36).slice(2,12);
+if(!S.leadSession||typeof S.leadSession!=='string'){S.leadSession=store.get('leadSession',null)||wo24Id();store.set('leadSession',S.leadSession)}
+const WO24={token:store.get('wo24Token',''),handoff:store.get('wo24Handoff',null),busy:false};
+function wo24CampaignKey(){return P.kind==='agency'?'agency':P.kind==='builtin'?'agent1':('custom-'+P.name.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'')).slice(0,70)}
+function wo24SaveHandoff(){store.set('wo24Handoff',WO24.handoff)}
+function wo24HandoffForSession(){return WO24.handoff&&WO24.handoff.leadSessionId===S.leadSession?WO24.handoff:null}
+
+/* Bounded, idempotent event sync. SAME eventId on every retry; never reopens the
+   calendar; never replays the booking action. Statuses: pending/recorded/duplicate/
+   failed/unknown/offline. No +1 is shown as final before server acceptance. */
+async function wo24SendHandoff(h,attempt){
+ attempt=attempt||1;
+ if(!WO24.token){h.status='offline';h.detail='No agent token — handoff opened, leaderboard credit not recorded.';wo24SaveHandoff();renderBookCreditNote();return}
+ h.status='pending';h.attempts=attempt;wo24SaveHandoff();renderBookCreditNote();
+ let r=null;
+ try{
+  const resp=await fetch('/api/handoff',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+WO24.token},
+   body:JSON.stringify({eventId:h.eventId,leadSessionId:h.leadSessionId,campaignKey:h.campaignKey,campaignName:P.name,title:P.name,script:h.payload})});
+  r=await resp.json().catch(()=>null);
+  if(resp.ok&&r){h.status=r.credited?'recorded':'duplicate';h.versionId=r.versionId;h.detail=r.credited?'+1 booking handoff recorded (initiation only).':'Already counted for this lead session — no extra credit.';wo24SaveHandoff();renderBookCreditNote();
+   toast(h.detail,h.credited===false?'warn':'ok');return}
+  if(resp.status===401||resp.status===503){h.status='failed';h.detail='Leaderboard auth '+(resp.status===503?'unconfigured on the server':'rejected')+' — handoff opened, no credit recorded.';wo24SaveHandoff();renderBookCreditNote();return}
+  if(resp.status===429){h.status='failed';h.detail='Rate limited — try again later from Explore Scripts.';wo24SaveHandoff();renderBookCreditNote();return}
+ }catch(e){r=null}
+ if(attempt<3){h.status='pending';wo24SaveHandoff();renderBookCreditNote();setTimeout(()=>wo24SendHandoff(h,attempt+1),attempt*4000);return}
+ h.status='unknown';h.detail='Server unreachable after 3 attempts — outcome unknown. Retry from Explore Scripts; the calendar is NOT reopened.';wo24SaveHandoff();renderBookCreditNote()}
+
+function renderBookCreditNote(){
+ const el=$('#bookCreditNote');if(!el)return;
+ const h=wo24HandoffForSession();
+ if(!h){el.textContent='One “Booking handoff” credit is recorded for this lead session when the calendar opens (server acceptance required; not a confirmed booking).';return}
+ el.textContent=({pending:'Handoff event pending server acceptance…',recorded:'+1 booking handoff recorded (initiation only — not a confirmed booking).',duplicate:'This lead session already has its credit — reopening adds nothing.',failed:h.detail,unknown:h.detail,offline:h.detail})[h.status]||h.status;
+ const ex=$('#exHandoffStatus');if(ex)ex.textContent=el.textContent}
+
+function renderBookPreflight(){
+ const plan=buildBookingPlan({includeCredit:$('#bookIncCredit').checked,includeNotes:$('#bookIncNotes').checked});
+ const box=$('#bookList');box.innerHTML='';
+ plan.transferred.forEach(t=>{const r=document.createElement('div');r.className='r';
+  r.innerHTML='<b>'+esc(t.label)+(t.sensitive?' ⚠':'')+'</b><span>'+esc(t.value)+'</span>';box.appendChild(r)});
+ plan.omitted.forEach(t=>{const r=document.createElement('div');r.className='r off';
+  r.innerHTML='<b>'+esc(t.label)+'</b><span>not transferred — '+esc(t.reason)+'</span>';box.appendChild(r)});
+ if(!plan.transferred.length&&!plan.omitted.length)box.innerHTML='<div class="r off"><span>No qualifier answers yet — the calendar opens blank; you can fill it there.</span></div>';
+ const mw=$('#bookManual');
+ if(plan.manual.length){mw.hidden=false;mw.textContent='Enter these on the HighLevel form yourself (or use Copy private details): '+plan.manual.join(' · ')}
+ else mw.hidden=true;
+ renderBookCreditNote();
+ return plan}
+
+function openBookPreflight(){
+ $('#bookIncCredit').checked=false;$('#bookIncNotes').checked=false;
+ $('#bookFallback').hidden=true;WO24.busy=false;
+ renderBookPreflight();
+ $('#bookPop').hidden=false;$('#bookGo').focus()}
+function closeBookPop(){$('#bookPop').hidden=true}
+
+/* The handoff event fires only after navigation is actually initiated. Reopening for
+   the same lead session never creates a second credit (client guard + DB uniqueness). */
+function bookNavigate(url){
+ let win=null;
+ try{win=window.open('about:blank','_blank')}catch(e){win=null}
+ if(win){try{win.location.href=url}catch(e){try{win.close()}catch(x){}win=null}}
+ if(!win){const a=$('#bookFallbackLink');a.href=url;$('#bookFallback').hidden=false;return false}
+ bookCreditInitiated();return true}
+function bookCreditInitiated(){
+ const existing=wo24HandoffForSession();
+ if(existing){toast('Reopened the calendar — no additional credit for this lead session','warn');closeBookPop();return}
+ const h={eventId:wo24Id(),leadSessionId:S.leadSession,campaignKey:wo24CampaignKey(),status:'pending',attempts:0,
+  payload:{script:clone(SCRIPT),obj:clone(OBJ),cats:clone(CATS)}};
+ WO24.handoff=h;wo24SaveHandoff();
+ closeBookPop();
+ wo24SendHandoff(h,1)}
+$('#btnBookCal').onclick=openBookPreflight;
+$('#bookCancel').onclick=closeBookPop;
+$('#bookPop').addEventListener('click',e=>{if(e.target.id==='bookPop')closeBookPop()});
+$('#bookIncCredit').addEventListener('change',renderBookPreflight);
+$('#bookIncNotes').addEventListener('change',renderBookPreflight);
+$('#bookGo').onclick=()=>{if(WO24.busy)return;WO24.busy=true;
+ const plan=renderBookPreflight();
+ if(!bookNavigate(plan.url))WO24.busy=false;};
+$('#bookFallbackLink').addEventListener('click',()=>{bookCreditInitiated()});
+$('#bookCopyPrivate').onclick=()=>{const t=qualCopyText();
+ if(!t){toast('No qualifier answers to copy yet','warn');return}
+ copyText(t)};
+
+/* ── Explore Scripts: campaign leaderboard of server-indexed immutable versions ── */
+const EX={page:1,q:'',total:0,items:[],loading:false,error:null,preview:null,imported:null};
+function exFetch(path){return fetch(path).then(async r=>{const j=await r.json().catch(()=>null);if(!r.ok||!j)throw new Error((j&&j.error)||('http-'+r.status));return j})}
+function exStatus(t){$('#exStatus').textContent=t}
+function exRender(){
+ const box=$('#exList');box.innerHTML='';
+ if(EX.loading){exStatus('Loading…');return}
+ if(EX.error){exStatus('Leaderboard unavailable — '+EX.error+'. The desk and booking handoff still work; the shared server may be unconfigured or unreachable.');return}
+ if(!EX.items.length){exStatus(EX.q?'No scripts match your search.':'No scripts indexed for this campaign yet — the first booking handoff indexes its script version.');return}
+ exStatus(EX.total+' version'+(EX.total>1?'s':'')+' · ranked by booking handoffs (initiation only)');
+ EX.items.forEach(it=>{
+  const row=document.createElement('div');row.className='exRow';
+  row.innerHTML='<div class="t"><span>'+esc(it.title)+'</span><span class="cnt">'+it.handoffs+' handoff'+(it.handoffs===1?'':'s')+'</span></div>'+
+   '<div class="pv">'+esc(it.preview||'')+'</div>'+
+   '<div class="meta"><span>'+it.stageCount+' stages · '+it.objCount+' replies</span><span class="exBadge '+esc(it.publication)+'">'+esc(it.publication)+'</span>'+(it.piiFlag?'<span class="exBadge review-required">needs review</span>':'')+'<span>'+esc(it.versionId.slice(0,10))+'…</span></div>'+
+   '<div class="acts"><button class="btn tiny" data-expreview="'+esc(it.versionId)+'">👁 Preview</button><button class="btn tiny sun" data-exload="'+esc(it.versionId)+'">⬇ Load script</button>'+(WO24.token?'<button class="btn tiny" data-expublish="'+esc(it.versionId)+'">📤 Publish</button>':'')+(it.pasteUrl?'<a class="btn tiny" href="'+esc(it.pasteUrl)+'" target="_blank" rel="noopener">↗ Original</a>':'')+'</div>';
+  box.appendChild(row)});
+ $('#exPage').textContent=EX.page+' / '+Math.max(1,Math.ceil(EX.total/10));
+ $('#exPrev').disabled=EX.page<=1;$('#exNext').disabled=EX.page*10>=EX.total}
+async function exLoadList(){
+ EX.loading=true;EX.error=null;exRender();
+ try{const j=await exFetch('/api/leaderboard?campaign='+encodeURIComponent(wo24CampaignKey())+'&q='+encodeURIComponent(EX.q)+'&page='+EX.page+'&pageSize=10');
+  EX.items=j.items;EX.total=j.total}
+ catch(e){EX.error=String(e.message||e);EX.items=[]}
+ EX.loading=false;exRender()}
+/* Strict client-side validation of imported/loaded content: structure + size caps.
+   Everything renders via esc() — imported HTML/JS is never executed. */
+function exValidateContent(c){
+ if(!c||typeof c!=='object'||c.schema!=='callassist-reusable-v1')return 'not a CallAssist reusable export (schema marker missing)';
+ if(!Array.isArray(c.script)||!c.script.length||c.script.length>30)return 'script stages missing or over limit';
+ if(!Array.isArray(c.obj)||c.obj.length>300)return 'objections missing or over limit';
+ if(JSON.stringify(c).length>200*1024)return 'content over size limit';
+ const badStr=v=>typeof v!=='string'&&v!==undefined;
+ for(const s of c.script){if(badStr(s.title)||!Array.isArray(s.blocks))return 'malformed stage';
+  for(const b of s.blocks){if(!Array.isArray(b.lines))return 'malformed block';
+   for(const l of b.lines){if(typeof l!=='object'||badStr(l.t))return 'malformed line'}}}
+ for(const o of c.obj){if(badStr(o.title)||!Array.isArray(o.say))return 'malformed objection'}
+ return null}
+function exRenderPreview(c,title,versionId){
+ const p=$('#exPreview');p.innerHTML='';
+ const add=(tag,cls,text)=>{const e=document.createElement(tag);if(cls)e.className=cls;e.textContent=text;p.appendChild(e);return e};
+ add('h5',null,title+' — '+(c.script||[]).length+' stages / '+(c.obj||[]).length+' replies');
+ (c.script||[]).slice(0,30).forEach((s,i)=>{
+  add('h5',null,(i+1)+'. '+(s.short||'')+' — '+(s.title||''));
+  (s.blocks||[]).forEach(b=>(b.lines||[]).forEach(l=>{
+   const d=document.createElement('div');d.className='ln';
+   d.textContent=l.t||'';
+   if(l.cue){const c2=document.createElement('span');c2.className='cue';c2.textContent='  ['+l.cue+']';d.appendChild(c2)}
+   p.appendChild(d)}))});
+ add('h5',null,'OBJECTIONS');
+ (c.obj||[]).slice(0,300).forEach(o=>{
+  add('h5',null,(o.em||'')+' '+(o.title||''));
+  (o.say||[]).forEach(s=>add('div','ln',s))});
+ $('#exPreviewWrap').hidden=false;
+ const orig=$('#exOriginal');
+ const it=EX.items.find(x=>x.versionId===versionId);
+ if(it&&it.pasteUrl){orig.hidden=false;orig.href=it.pasteUrl}else orig.hidden=true;
+ p.scrollTop=0;p.focus()}
+async function exPreview(versionId){
+ try{const j=await exFetch('/api/script?id='+encodeURIComponent(versionId));
+  const err=exValidateContent(j.content);if(err){toast('Preview rejected: '+err,'bad');return}
+  EX.preview={versionId,title:j.title,content:j.content};
+  exRenderPreview(j.content,j.title,versionId)}
+ catch(e){toast('Preview unavailable: '+String(e.message||e),'bad')}}
+function exApplyContent(c,attribution){
+ /* replaces script/objections ONLY; qualifier answers/company/settings/calendar untouched */
+ SCRIPT=c.script.map(s=>({tag:String(s.tag||''),short:String(s.short||''),title:String(s.title||''),next:String(s.next||''),coach:String(s.coach||''),
+  blocks:(s.blocks||[]).map(b=>({title:String(b.title||''),
+   lines:(b.lines||[]).map(l=>({t:String(l.t||''),cue:String(l.cue||'')})),
+   phrases:(b.phrases||[]).map(String),note:String(b.note||''),
+   branches:(b.branches||[]).map(br=>({k:String(br.k||'alt'),label:String(br.label||''),say:(br.say||[]).map(String)}))}))}));
+ OBJ=(c.obj||[]).map(o=>({id:uid('o'),cat:String(o.cat||'general'),em:String(o.em||'💬'),title:String(o.title||''),
+  cues:(o.cues||[]).map(String),kw:(o.kw||[]).map(String),say:(o.say||[]).map(String),next:String(o.next||''),
+  branches:(o.branches||[]).map(br=>({k:String(br.k||'alt'),label:String(br.label||''),say:(br.say||[]).map(String)}))}));
+ CATS=colorCats(c.cats||{});
+ OBJ.forEach(o=>{if(!CATS[o.cat])CATS[o.cat]={em:'📌',name:String(o.cat).toUpperCase(),sub:''}});
+ S.stage=0;S.loadedVersion=attribution||null;
+ persist();renderAll();
+ $('#exAttrib').textContent=attribution?('Loaded immutable version '+attribution+' — attribution stays with this version.'):''}
+function exConfirmLoad(versionId,content,title){
+ const warn=DIRTY?'You have unsaved edits in the current script. ':'';
+ if(!window.confirm(warn+'Load "'+title+'" ('+versionId.slice(0,10)+'…)? This replaces the current script and objections. Qualifier answers are preserved.'))return;
+ exApplyContent(content,versionId);
+ toast('Script loaded — qualifier answers preserved','ok')}
+async function exLoad(versionId){
+ try{const j=await exFetch('/api/script?id='+encodeURIComponent(versionId));
+  const err=exValidateContent(j.content);if(err){toast('Load rejected: '+err,'bad');return}
+  exConfirmLoad(versionId,j.content,j.title)}
+ catch(e){toast('Load unavailable: '+String(e.message||e),'bad')}}
+async function exPublish(versionId){
+ if(!WO24.token){toast('Agent token required (Advanced)','warn');return}
+ try{const r=await fetch('/api/publish',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+WO24.token},body:JSON.stringify({versionId})});
+  const j=await r.json().catch(()=>null);
+  toast('Publication: '+((j&&j.status)||('http-'+r.status))+(j&&j.detail?' — '+j.detail:''),j&&j.status==='published'?'ok':'warn')}
+ catch(e){toast('Publication request failed — the booking handoff is unaffected','warn')}
+ exLoadList()}
+$('#btnExplore').onclick=()=>{openDrawer('explore');$('#exToken').value=WO24.token;renderBookCreditNote();exLoadList()};
+$('#exSearchBtn').onclick=()=>{EX.q=$('#exSearch').value.trim().slice(0,80);EX.page=1;exLoadList()};
+$('#exSearch').addEventListener('keydown',e=>{if(e.key==='Enter'){EX.q=e.target.value.trim().slice(0,80);EX.page=1;exLoadList()}});
+$('#exPrev').onclick=()=>{if(EX.page>1){EX.page--;exLoadList()}};
+$('#exNext').onclick=()=>{if(EX.page*10<EX.total){EX.page++;exLoadList()}};
+$('#exPreviewClose').onclick=()=>{$('#exPreviewWrap').hidden=true;EX.preview=null};
+$('#exLoad').onclick=()=>{if(EX.preview)exConfirmLoad(EX.preview.versionId,EX.preview.content,EX.preview.title);
+ else if(EX.imported){exConfirmLoad('local-import',EX.imported.content,EX.imported.title)}};
+$('#exToken').addEventListener('change',e=>{const v=e.target.value.trim();
+ if(v&&!/^[A-Za-z0-9_-]{16,128}$/.test(v)){toast('Tokens are 16–128 chars [A-Za-z0-9_-]','bad');e.target.value=WO24.token;return}
+ WO24.token=v;store.set('wo24Token',v);
+ const h=wo24HandoffForSession();if(h&&(h.status==='offline'||h.status==='unknown'||h.status==='failed'))wo24SendHandoff(h,1);
+ exLoadList()});
+$('#exImportBtn').onclick=()=>{
+ let c=null;try{c=JSON.parse($('#exImportTa').value)}catch(e){toast('Import is not valid JSON','bad');return}
+ const err=exValidateContent(c);if(err){toast('Import rejected: '+err,'bad');return}
+ EX.imported={content:c,title:'Imported paste'};EX.preview=null;
+ exRenderPreview(c,'Imported paste (local, not indexed)',null);
+ toast('Import validated — preview only until you press Load','ok')};
+document.addEventListener('click',e=>{
+ const pv=e.target.closest&&e.target.closest('[data-expreview]');if(pv){exPreview(pv.dataset.expreview);return}
+ const ld=e.target.closest&&e.target.closest('[data-exload]');if(ld){exLoad(ld.dataset.exload);return}
+ const pb=e.target.closest&&e.target.closest('[data-expublish]');if(pb){exPublish(pb.dataset.expublish);return}});
+/* retry a stuck handoff event without reopening the calendar */
+function wo24RetryPending(){const h=wo24HandoffForSession();if(h&&(h.status==='unknown'||h.status==='failed'||h.status==='offline'))wo24SendHandoff(h,1);else toast('No retryable handoff event for this lead session','warn')}
+$('#exRetryHandoff').onclick=wo24RetryPending;
+
 /* Reconfigurable hotkeys (work order 14): ⌨️ Hotkeys popup + the settings capture.
    Shift keeps SET.shiftKey; the desk actions live in SET.keys. */
 const KEYACTS=[

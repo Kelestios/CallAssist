@@ -2,7 +2,7 @@
 
 Orientation for users and AI agents working on [Kelestios/CallAssist](https://github.com/Kelestios/CallAssist). **Read this file first; it is deliberately compact.** Full per-work-order history lives in [CHANGELOG.md](CHANGELOG.md) — open it only when your task touches a specific feature's history. The reusable task prompt is [NEXT_CHANGE_PROMPT.md](NEXT_CHANGE_PROMPT.md).
 
-**Updated:** 2026-12-01 (work order 22 — docs restructure + WO21 completion audit). **Current `main` application blob:** `c17dcf894751a0aff24db00020c07ee79fb532c9` (work order 21, merged via `df8792f`; work order 22 changed docs only — the app blob is unchanged). This is a snapshot: check the current branch and source before starting a work order.
+**Updated:** 2026-12-01 (work order 24 — booking handoff + leaderboard + Pastebin, **implemented locally on branch `wo24`, NOT merged**; WO23 extension remains ON HOLD/unprocessed in a separate working tree). **Current `main` application blob:** `c17dcf894751a0aff24db00020c07ee79fb532c9` (work order 21 via `df8792f`; WO22 docs-only). WO24 modifies `index.html` and adds `api/`, `server/`, `migrations/`, `tests-wo24/`, `tests-live/` on its branch; see CHANGELOG.md + `docs/WO24_GUIDE.md` + `docs/BOOKING_MAP.md`. This is a snapshot: check the current branch and source before starting a work order.
 
 ## 1. What this project is, and the rules of the tree
 
@@ -10,11 +10,19 @@ CallAssist is a desktop-oriented, **single-file HTML call-assistance console** (
 
 ```text
 CallAssist/
-├── index.html                 # The entire application
+├── index.html                 # The entire application (single-file frontend)
 ├── tools/cal-resolver.mjs     # Optional local LeadConnector slug→Calendar-ID resolver (read-only, Node 18+, no deps)
+├── api/                       # WO24 (branch wo24): Vercel-style Node functions + _lib (db/canonical/auth/pastebin/outbox/http)
+├── server/                    # WO24: local dev server (static + /api) and migrate script
+├── migrations/                # WO24: libSQL schema (001_init.sql)
+├── tests-wo24/                # WO24: unit/API/jsdom suites (npm test)
+├── tests-live/                # WO24: real-browser e2e (node tests-live/wo24-e2e.mjs)
+├── .env.example               # WO24: server env template (no secrets)
 └── docs/
     ├── PROJECT_CONTEXT.md     # This manual: implementation, fast-start, pitfalls, pending work
-    ├── CHANGELOG.md           # Full verified per-work-order history (WO4–22)
+    ├── CHANGELOG.md           # Full verified per-work-order history (WO4–24)
+    ├── BOOKING_MAP.md         # WO24: live-verified HighLevel field→query-key mapping + evidence
+    ├── WO24_GUIDE.md          # WO24: behavior, privacy, setup, acceptance checklist, test results
     └── NEXT_CHANGE_PROMPT.md  # Reusable prompt for future work
 ```
 
@@ -55,6 +63,12 @@ Data & persistence
 - Campaign work-file JSON export/import (Save Work / Load campaign / gate loader); browser-local autosave; per-profile script/objections/categories/fields/gates/rules/pivot curation; company/settings/calendar/shift are **browser-global**, applied from files only via import, never on profile switch.
 - Untouched saved Agent 1 copies matching R1–R4 exact-match baselines auto-refresh to revision 5; edited/renamed copies are never overwritten.
 
+Booking handoff & leaderboard (WO24, branch-local — not merged)
+- **📋 Copy all** is clean: populated fields once, `Label: Value`, campaign order, zero kept, no debug/internal data (`qualCopyText()`); the .txt call sheet keeps the rich format.
+- **📅 Book Calendar** (beside Copy all): preflight review → fixed HighLevel destination with live-verified query-key prefill (`docs/BOOKING_MAP.md`); user reviews/picks slot/submits there — never auto-submit; credit/notes excluded from URLs by default; blocked-popup fallback link; private local-copy fallback.
+- **Booking handoffs** metric: one server-accepted handoff-initiation credit per lead session per campaign, immutable version attribution, opaque IDs, idempotent bounded retries; NOT confirmed bookings; not fraud-proof.
+- **🧭 Explore Scripts** (bottom bar): campaign leaderboard, search/pagination, text-rendered previews, Load with confirmation (qualifiers preserved), paste-text import fallback; server `api/` + libSQL DB + Pastebin official-API outbox (private default, unconfigured until keys set). Setup/limits: `docs/WO24_GUIDE.md`.
+
 ## 3. Agent fast-start — code map (grep, don't read all 5,300 lines)
 
 `index.html` layout: CSS ≈ lines 1–1330, markup ≈ 1330–2070, one big classic `<script>` ≈ 2070–end. Top-level `function` declarations are on `window`; top-level `let/const` are reachable via `window.eval('NAME')` in harnesses. **Locate code by grepping these names, not by reading the whole file.**
@@ -77,6 +91,7 @@ Key functions (grep anchors):
 - Events: ONE delegated `document click` handler (search `document.addEventListener('click'`), plus `input`/`change`/`focusout` delegations. Sound/ripple selectors `HIT BADSEL CANCELSEL OKSEL NAVSEL TOGSEL` — **new interactive elements must be added to HIT** (and the right sound selector).
 - Call flow: `newCall` (F2; keeps pins/pivots), `match`/`fireSpiel` (routing), `AE` (audio engine: browser SR vs Whisper), `saveWork`/`download`, `enterDesk`, `maybeIntro`/`showIntro`.
 - Calendar: `calRefresh` (generation guard + AbortController), `ghlSlug ghlLooksId ghlResolve ghlKnown ghlAutoFill ghlDays ghlRefresh`, `GHL_KNOWN` (ships empty), `CALST` transient state.
+- WO24 (branch `wo24`): website `qualCopyText BOOKING_DEST BOOKING_MAP BOOKING_SENSITIVE bookingValue buildBookingPlan openBookPreflight bookNavigate bookCreditInitiated WO24 wo24SendHandoff wo24CampaignKey EX exLoadList exValidateContent exRenderPreview exApplyContent exConfirmLoad`; store keys `leadSession wo24Token wo24Handoff`. Server: `api/handoff.js api/leaderboard.js api/script.js api/publish.js api/paste-status.js`, `api/_lib/{db,canonical,auth,pastebin,outbox,http}.js`, `server/local.mjs`, `migrations/001_init.sql`.
 - Data constants: `AGENCY_SCRIPT/AGENCY_OBJ/AGENCY_CATS`, `AGENT1_SCRIPT/AGENT1_OBJ/AGENT1_CATS`, shared `SOLAR_FIELDS/SOLAR_CATS/SOLAR_GATES`, `SETDEF`.
 
 Campaign JSON export keys (keep stable): `type version exported name kind em script obj cats fields gates rules pivPins pivHide pivOrd pins company settings calendar views shift`.
@@ -101,6 +116,8 @@ App architecture traps:
 12. **Narrow-viewport caveats:** ripple/wobble rings can clip at scroll-container edges; the absolutely-centered footer cluster can overlap ⌨️ at very narrow widths; tiles ellipsize (full text in titles). Verified at 1366×768 and 1024×700 only.
 13. **Reduced motion:** a global rule disables animations; every new animation must respect it (and the drag wobble has an explicit override).
 14. **Timezone traps:** typed Today/Tomorrow uses browser-local assumptions; calendar labels must already be in the Appointment TZ (frontend never converts); `calTzIsDefault()` treats "zone equals campaign default" as not-explicitly-chosen for auto-follow.
+15. **HighLevel prefill keys (WO24, live-verified):** URL Query Keys are the form's `hiddenFieldQueryKey` values — NOT input ids (random field ids) and NOT `contact.*` field keys; some keys contain `:`/`(`/`)`/`?` literally. Dropdowns need EXACT option text. Slot click target is `li.widgets-time-slot` then the **Select** button; back affordance is `.appointment_widgets--revamp--back-button`. The widget fires its own analytics POSTs + an invisible Cloudflare Turnstile — do not touch either. Details: `docs/BOOKING_MAP.md`.
+16. **WO24 server traps:** version IDs must be campaign-scoped (identical content in two campaigns otherwise collides on the PK while `ON CONFLICT(campaign,content_hash)` doesn't cover it — found by tests); mock-adapter failure flags must live on the returned object, not closed-over opts; jsdom cross-realm arrays fail `assert.deepEqual` (compare JSON); test fixtures shared by reference get mutated by oversized-payload tests (deep-clone first).
 
 ## 5. Testing — recipes and harness pitfalls (saves the most credits)
 
@@ -145,6 +162,9 @@ HTML / localhost / Cloudflare: the core desk needs no server; a local HTTP origi
 
 ## 7. Pending work and known limits (NOT a backlog to implement unprompted)
 
+- **WO24 production prerequisites (branch-local, unmerged):** Turso/libSQL provisioning + Vercel env + real agent identity + Pastebin keys all await approval; real Pastebin publication and hosted DB are UNVERIFIED (mock/local-file tested); no retention/pruning policy yet; client-reported handoffs can be fabricated (not for payroll). See `docs/WO24_GUIDE.md`.
+- **WO23 (extension) is ON HOLD / unprocessed** — do not implement, merge, deploy or depend on it without a new work order.
+
 - **Known-link coverage:** `GHL_KNOWN` ships empty (WO20) — every LeadConnector slug needs the resolver or a one-time ID paste until an entry is re-added after live verification. Existing browsers that saved the old company details or calendar ID keep them by design (no auto-wipe migration).
 - **Per-profile calendars:** configuration is global per browser; switching profiles refreshes the same saved source.
 - **Freshness:** no TTL/background refresh/retry; 9s timeout covers response headers only (streamed-body timeout unhandled). Check refresh time during long calls.
@@ -163,6 +183,7 @@ A separate Windows setup was previously tested: Whisper STT at `http://localhost
 
 | WO | Merged | Commit | One-line summary |
 | --- | --- | --- | --- |
+| 24 | **local only (branch `wo24`)** | (uncommitted) | Clean Copy all · 📅 Book Calendar with live-verified HighLevel prefill (14/14 fields) · Booking-handoffs metric + idempotent events · libSQL server API + Pastebin outbox · 🧭 Explore Scripts leaderboard; 23 unit/API + 13 real-browser checks pass |
 | 22 | 2026-12-01 | `c48bbb1` | WO21 completion audit (62 jsdom + 25 real Chromium, all pass; Raw-editor round-trip gap closed) · docs restructured: compact manual + CHANGELOG.md + pitfalls/fast-start |
 | 21 | 2026-12-01 | `df8792f` | Authorable gold cue pills (＋ cue buttons + typable `{{WORD}}`, `plain()`-stripped copies) · Quick Pivots long-press drag, pinned-first segment lock, `pivOrd` persisted/exported · emoji on minimized pin bars |
 | 20 | 2026-12-01 | `304697f` | Shipped defaults carry no company details (blank `CO`) and no calendar details (`GHL_KNOWN` empty); saved local data untouched |

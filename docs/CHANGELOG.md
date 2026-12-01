@@ -2,6 +2,22 @@
 
 Detailed per-work-order records moved here from PROJECT_CONTEXT.md (work order 22) so agents can read a compact operating manual first and open this file only when a task touches a specific feature's history. PROJECT_CONTEXT.md keeps the summary table, current implementation, pitfalls and pending work. Newest first. Every entry states what was actually tested (mocked vs real) and its known limits.
 
+### Work order 26 — Scripts & Profiles pill moved next to ✎ Edit script — merged 2026-12-02
+
+Status: **merged to `main`** 2026-12-02 by fast-forward push under the work order's explicit authorization ("Push and merge") — commit `5ceffd3`, base `96f37b5` (WO25 docs record). Application blob `5f9d472086524c510383c0482eda6b569d8dbde3`, verified on remote via `git ls-tree origin/main index.html`. NOT deployed.
+
+What changed (only the requested item; `index.html`, 1 line moved):
+- The `#profPill` (📜 Scripts and Profiles + unsaved-work dot) moved from its loose slot between the clock and the timer/verdict pills into the `.tb-btns` group, **immediately before ✎ Edit script**. Id, handlers, panel, drop-down and all WO25 rename behavior are unchanged — pure markup relocation, no CSS/JS edits.
+- Deliberate consequence: the topbar ▶️/🫲 collapse hides `.btn` elements only, so the pill **stays visible when the button group is collapsed** (like the timer/verdict status pills), keeping Save Work reachable in the collapsed layout.
+
+Checks actually performed (distinguish real vs mocked):
+- **12/12 REAL Chromium checks** (ephemeral `/tmp/qwenwork/wo25/browser-test-wo26.mjs`, full Chromium 1209 over `http://127.0.0.1:8090`, no JS mocks), run at **1366×768 and 1024×700**: measured rects confirm the pill is Edit script's previous sibling in `.tb-btns` on the same row (6px gap); real mouse click at measured coordinates opens the panel; WO25 rename still works from the new position; collapse hides Edit script while the pill stays visible; expand restores adjacency; zero page/console errors. Screenshot at 1366×768.
+- **Re-run unchanged: 34/34 WO25 mocked jsdom checks** (rename semantics + full §3 standard regression: decks, export keys, sanitize, legacy import, F2 pin retention), **23/23 WO24 unit/API (`npm test`)** and **13/13 WO24 real-browser e2e**.
+- `vm.Script` syntax check; `git diff --check` clean.
+- **Not run / UNVERIFIED:** mic/STT/Brain, live calendar network, Cloudflare/hosted CORS, touch input, widths below 1024 (carried limits).
+
+Known limitations / follow-up: none new. At very narrow widths the group wraps (pre-existing `flex-wrap` behavior); the pill keeps its 250px ellipsis cap.
+
 ### Work order 25 — editable profile names + upload defaults to the file name — merged 2026-12-02
 
 Status: **merged to `main`** 2026-12-02 by fast-forward push with the user's explicit approval (asked per the PUBLISHING rule, answered "Approve — push to main") — `main` = `a0a8820` (implementation commit `d00f1a6` + this docs record), base `d4e1054` (WO24 docs follow-up). Application blob `be9c0ed9831f85e2d20551754f02746493316f67`, verified on remote via `git ls-tree origin/main index.html`. Previous main blob `00be9d2cbb937ea75b18a23b0cc285ef34d68590` (WO24). NOT deployed.

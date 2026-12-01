@@ -2,7 +2,7 @@
 
 Orientation for users and AI agents working on [Kelestios/CallAssist](https://github.com/Kelestios/CallAssist). **Read this file first; it is deliberately compact.** Full per-work-order history lives in [CHANGELOG.md](CHANGELOG.md) — open it only when your task touches a specific feature's history. The reusable task prompt is [NEXT_CHANGE_PROMPT.md](NEXT_CHANGE_PROMPT.md).
 
-**Updated:** 2026-12-02 (work order 25 — editable profile names + upload defaults to the file name, **merged to `main`** by fast-forward with approval). **Current `main` application blob:** `be9c0ed9831f85e2d20551754f02746493316f67` (work order 25, implementation `d00f1a6`, main tip `a0a8820`; previous blob `00be9d2cbb937ea75b18a23b0cc285ef34d68590` = WO24). WO24 added `api/`, `server/`, `migrations/`, `tests-wo24/`, `tests-live/`; see CHANGELOG.md + `docs/WO24_GUIDE.md` + `docs/BOOKING_MAP.md`. WO25 touches `index.html` only (rename UI + upload-name default). **Not deployed** — hosting/env setup awaits approval. WO23 extension remains ON HOLD/unprocessed in a separate working tree. This is a snapshot: check the current branch and source before starting a work order.
+**Updated:** 2026-12-02 (work order 26 — Scripts & Profiles pill moved next to ✎ Edit script, **merged to `main`** by fast-forward with authorization). **Current `main` application blob:** `5f9d472086524c510383c0482eda6b569d8dbde3` (work order 26, commit `5ceffd3`; previous blob `be9c0ed9831f85e2d20551754f02746493316f67` = WO25, `d00f1a6`). WO24 added `api/`, `server/`, `migrations/`, `tests-wo24/`, `tests-live/`; see CHANGELOG.md + `docs/WO24_GUIDE.md` + `docs/BOOKING_MAP.md`. WO25/WO26 touch `index.html` only. **Not deployed** — hosting/env setup awaits approval. WO23 extension remains ON HOLD/unprocessed in a separate working tree. This is a snapshot: check the current branch and source before starting a work order.
 
 ## 1. What this project is, and the rules of the tree
 
@@ -37,7 +37,7 @@ CallAssist/
 
 Desk & layout
 - Desktop call desk: stage rail + script card, objections desk, qualifiers panel, live panel, settings panel, callback log, onboarding gate, Quick intro / ✨ Features popups (shared premium rule set: 90vh card, centered bold titles, hover emboss, `popRip` water-ripple border).
-- Collapsible everything: objection-desk title/badge click collapses; live-panel title click collapses; topbar nine-button group collapses via ▶️/🫲 (expanded on every load, not persisted); Settings collapses to an amber vertical rail; Qualifiers width drag-resizable (`#qualDivider`, persisted).
+- Collapsible everything: objection-desk title/badge click collapses; live-panel title click collapses; topbar nine-button group collapses via ▶️/🫲 (expanded on every load, not persisted); Settings collapses to an amber vertical rail; Qualifiers width drag-resizable (`#qualDivider`, persisted). The 📜 Scripts & Profiles pill sits **first in the topbar button group, immediately before ✎ Edit script** (WO26) and stays visible when the group collapses (collapse hides `.btn` only).
 - 🧠 PROSPECT STAGE tiles under the stage rail: 8 prospect states, red→yellow→green hue ramp, self-contained contrast ≥4.5:1, hidden by default, icon-only button while expanded.
 - Shift timer (per-day unpaused hours, date-range log, Ctrl+` pause/play) + Break timer (presets/custom, alarm ring) in a centered footer cluster; ⌨️ Hotkeys popup with 9 click-to-remap mappings (only F2 / ←→ / Ctrl+` mapped by default). Shift data persists locally and exports with campaign JSON.
 - Embedded PNG data-URI favicon; Bodoni Moda wordmark with fallbacks; gold support button.
@@ -187,6 +187,7 @@ A separate Windows setup was previously tested: Whisper STT at `http://localhost
 
 | WO | Merged | Commit | One-line summary |
 | --- | --- | --- | --- |
+| 26 | 2026-12-02 | `5ceffd3` | 📜 Scripts & Profiles pill moved next to ✎ Edit script (first in the topbar button group; stays visible when the group collapses); 12 real-browser checks at two viewports, WO25/WO24 suites re-run 34+23+13 |
 | 25 | 2026-12-02 | `d00f1a6` (main tip `a0a8820`) | ✎ Rename any profile in Scripts & Profiles (Enter/blur saves, Esc cancels, Undo) · uploads default to the file name (`.json` stripped) instead of the internal name; 34 jsdom + 17 real-browser checks pass, WO24 suites re-run 23+13 |
 | 24 | 2026-12-01 | `4f308b5` (main tip `3cea281`) | Clean Copy all · 📅 Book Calendar with live-verified HighLevel prefill (14/14 fields) · Booking-handoffs metric + idempotent events · libSQL server API + Pastebin outbox · 🧭 Explore Scripts leaderboard; 23 unit/API + 13 real-browser checks pass |
 | 22 | 2026-12-01 | `c48bbb1` | WO21 completion audit (62 jsdom + 25 real Chromium, all pass; Raw-editor round-trip gap closed) · docs restructured: compact manual + CHANGELOG.md + pitfalls/fast-start |

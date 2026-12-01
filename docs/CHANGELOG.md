@@ -2,9 +2,9 @@
 
 Detailed per-work-order records moved here from PROJECT_CONTEXT.md (work order 22) so agents can read a compact operating manual first and open this file only when a task touches a specific feature's history. PROJECT_CONTEXT.md keeps the summary table, current implementation, pitfalls and pending work. Newest first. Every entry states what was actually tested (mocked vs real) and its known limits.
 
-### Work order 25 — editable profile names + upload defaults to the file name — implemented locally 2026-12-02, NOT merged
+### Work order 25 — editable profile names + upload defaults to the file name — merged 2026-12-02
 
-Status: **implemented locally** 2026-12-02 — commit `d00f1a6`, application blob `be9c0ed9831f85e2d20551754f02746493316f67`, base = remote `main` `d4e1054` (WO24 docs follow-up; main application blob `00be9d2cbb937ea75b18a23b0cc285ef34d68590`). Push/merge awaits the user's approval per the work order's PUBLISHING rule ("Prepare locally first. Ask for my approval before pushing, merging, or deploying."). NOT deployed.
+Status: **merged to `main`** 2026-12-02 by fast-forward push with the user's explicit approval (asked per the PUBLISHING rule, answered "Approve — push to main") — `main` = `a0a8820` (implementation commit `d00f1a6` + this docs record), base `d4e1054` (WO24 docs follow-up). Application blob `be9c0ed9831f85e2d20551754f02746493316f67`, verified on remote via `git ls-tree origin/main index.html`. Previous main blob `00be9d2cbb937ea75b18a23b0cc285ef34d68590` (WO24). NOT deployed.
 
 What changed (only the two requested items, `index.html` only):
 

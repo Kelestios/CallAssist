@@ -2782,7 +2782,7 @@ let SCRIPT=P.script,OBJ=P.obj,CATS=P.cats,FIELDS=P.fields,GATES=P.gates,RULES=P.
 const saveProfiles=()=>{store.set('profiles',PROFILES);store.set('active',activeId)};
 function activate(id){if(PROFILES.some(x=>x.id===id)&&id!==activeId)calAfterSwitch();const p=PROFILES.find(x=>x.id===id);if(!p)return;
  activeId=id;P=p;SCRIPT=p.script;OBJ=p.obj;CATS=p.cats;FIELDS=p.fields;GATES=p.gates;RULES=p.rules;
- S.stage=0;S.spiel=null;S.pinned=false;S.pins=[];lastFire={};U.nav={level:'pad',cat:null,id:null};U.q='';U.editPiv=false;U.msView=null;U.msCardEdit=false;
+ S.stage=0;S.spiel=null;S.pinned=false;S.pins=[];lastFire={};U.nav={level:'pad',cat:null,id:null};U.q='';U.editPiv=false;msReset();
  seedDefPins(p);
  recolorCats();saveProfiles();renderAll();toast('Profile loaded — '+p.name,'ok')}
 function persist(){P.script=SCRIPT;P.obj=OBJ;P.cats=CATS;P.fields=FIELDS;P.gates=GATES;P.rules=RULES;saveProfiles()}
@@ -3787,7 +3787,7 @@ function renderStage(){
   (U.editScript?'<span class="edtools"><button class="btn mini" data-addblock="1">＋ Block</button></span>':'')+
   '<div class="coach">🧭 <span'+edAttr('s.coach')+'>'+esc(s.coach||'')+'</span></div></div>'+foot;
  card.classList.remove('in');void card.offsetWidth;card.classList.add('in');renderRail()}
-function goStage(i){if(U.msView!=null){U.msView=null;U.msCardEdit=false}
+function goStage(i){msReset();
  i=Math.max(0,Math.min(SCRIPT.length-1,i));if(i===S.stage){renderStage();return}S.stage=i;renderStage();$('#scriptScroll').scrollTo({top:0,behavior:'smooth'})}
 /* WO16 item 5: the strip = pinned pivots (📌, from the desk's Pin to Pivot) + the quick-category
    replies, minus anything removed here with ✕. Pin/hide lists live on the profile (P.pivPins /
@@ -4395,15 +4395,18 @@ function renderMsCard(){
  card.classList.remove('in');void card.offsetWidth;card.classList.add('in');return true}
 function msOpenCard(i,edit){if(!MIND[i])return;U.msView=i;U.msCardEdit=!!edit;U.msOld=MIND[i].t;
  renderStage();$('#scriptScroll').scrollTo({top:0,behavior:'smooth'})}
-function msCloseCard(){const m=U.msView!=null?MIND[U.msView]:null;
+/* msReset: every exit path (Back, rail chip, F2, profile switch, drag drop) restores an
+   emptied label before clearing the view, so no nameless tile can escape the editor. */
+function msReset(){const m=U.msView!=null?MIND[U.msView]:null;
  if(m&&!m.t.trim()){m.t=(U.msOld||'STAGE').slice(0,24);saveMind();renderMind()}
- U.msView=null;U.msCardEdit=false;renderStage()}
+ U.msView=null;U.msCardEdit=false}
+function msCloseCard(){msReset();renderStage()}
 function commitMindOrder(list){
  const idxs=Array.from(list.children).filter(el=>el.matches('.ms[data-msedit]')).map(el=>+el.getAttribute('data-msedit'));
  const nu=idxs.map(i=>MIND[i]).filter(Boolean);
  MIND.forEach(m=>{if(!nu.includes(m))nu.push(m)});
  MIND.length=0;nu.forEach(m=>MIND.push(m));
- U.msView=null;U.msCardEdit=false;saveMind();renderMind();renderStage();toast('Prospect order saved','ok')}
+ msReset();saveMind();renderMind();renderStage();toast('Prospect order saved','ok')}
 function setCo(o){U.coOpen=o;document.body.classList.toggle('co-open',o);$('#btnCompany').classList.toggle('on',o);if(o){U.pfOpen=false;document.body.classList.remove('pf-open')}measure()}
 
 let DIRTY=false;
@@ -4607,7 +4610,7 @@ function newCall(){const had=leadHasData()||S.concerns.length,wantCb=S.outcome==
  undoCall={lead:clone(S.lead),ctx:clone(S.ctx),custom:clone(S.custom),gates:clone(S.gates),tc:S.tc,concerns:S.concerns.slice(),
   transcript:S.transcript.slice(),outcome:S.outcome,seconds:S.seconds,stage:S.stage,branchLog:S.branchLog.slice(),checked:clone(S.checked),pins:S.pins.slice(),leadSession:prevLeadSession};
  S.lead=emptyLead();calNewCall();S.ctx={};S.custom={};S.gates={};S.tc=0;S.checked={};S.autoFilled={};S.heard={log:[],ask:null};
- S.concerns=[];S.branchLog=[];S.transcript=[];S.outcome='progress';S.seconds=0;S.stage=0;U.msView=null;U.msCardEdit=false;
+ S.concerns=[];S.branchLog=[];S.transcript=[];S.outcome='progress';S.seconds=0;S.stage=0;msReset();
  S.spiel=null;S.pinned=false;callStart=Date.now();pauseTimer();
  $('#outcomeSelect').value='progress';$('#dncBanner').classList.remove('show');$('#btnSetCb').hidden=true;
  renderStage();renderQual();renderHeard();renderSpiel();renderPins();rebuildTranscript();saveLead();saveCtx();saveGates();
@@ -5278,12 +5281,18 @@ function bind(){const s=SET;
    pfRenameCommit(pfi.dataset.pfname,pfi.value,!!inList);return}
   if(q&&q.dataset&&q.dataset.saddr!==undefined){CO.sites[+q.dataset.saddr].v=q.value;saveCo();debouncedTokens();return}
   if(q&&q.dataset&&q.dataset.slabel!==undefined){CO.sites[+q.dataset.slabel].l=q.value.trim()||('Site '+((+q.dataset.slabel)+1));saveCo();renderCoChips();return}
-  /* WO28: prospect line blur — same trailing {{CUE}} normalization as script lines. */
+  /* WO28: prospect line blur — same trailing {{CUE}} normalization as script lines.
+     If focus moved to a card button (✓ Done / ✕ / ＋), skip the repaint so that click
+     still lands on a live node (same race as the WO25 profile rename). */
   const mfe=q&&q.closest&&q.closest('[data-msed]');
   if(mfe){if(U.msView!=null&&MIND[U.msView]){const l=MIND[U.msView].lines[+mfe.dataset.msed];
-   if(l){const c=splitCue(mfe.textContent);if(c.cue){l.t=c.t;l.cue=c.cue}saveMind();renderStage()}}return}
+   if(l){const c=splitCue(mfe.textContent);if(c.cue){l.t=c.t;l.cue=c.cue}saveMind();
+    const toBtn=e.relatedTarget&&e.relatedTarget.closest&&e.relatedTarget.closest('#stageCard button');
+    if(!toBtn)renderStage()}}return}
   const mfl=q&&q.closest&&q.closest('[data-mslabel]');
-  if(mfl){if(U.msView!=null&&MIND[U.msView]&&!MIND[U.msView].t.trim()){MIND[U.msView].t=(U.msOld||'STAGE').slice(0,24);saveMind();renderMind();renderStage()}return}
+  if(mfl){if(U.msView!=null&&MIND[U.msView]&&!MIND[U.msView].t.trim()){MIND[U.msView].t=(U.msOld||'STAGE').slice(0,24);saveMind();renderMind();
+   const toBtn=e.relatedTarget&&e.relatedTarget.closest&&e.relatedTarget.closest('#stageCard button');
+   if(!toBtn)renderStage()}return}
   /* WO21 item 1a: typing {{WORD}} at the end of a script line normalizes into the line's cue
      field on blur — the gold pill appears in place, same as the ＋ cue buttons produce. */
   const edEl=e.target.closest&&e.target.closest('[data-ed]');
@@ -5393,7 +5402,9 @@ function bind(){const s=SET;
    const st=MIND.splice(i,1)[0];
    if(U.msView===i){U.msView=null;U.msCardEdit=false}else if(U.msView!=null&&U.msView>i)U.msView--;
    saveMind();renderMind();renderStage();
-   toast('Stage removed — '+st.t,'warn',{label:'Undo',fn:()=>{MIND.splice(Math.min(i,MIND.length),0,st);saveMind();renderMind()}});return}
+   toast('Stage removed — '+st.t,'warn',{label:'Undo',fn:()=>{if(!st.t.trim())st.t='STAGE';
+    MIND.splice(Math.min(i,MIND.length),0,st);if(U.msView!=null&&i<=U.msView)U.msView++;
+    saveMind();renderMind();renderStage()}});return}
   if(T.closest('[data-msadd]')){if(MIND.length>=12){toast('Maximum 12 prospect stages','warn');return}
    MIND.push({t:'NEW STAGE',h:120,lines:[]});saveMind();renderMind();msOpenCard(MIND.length-1,true);return}
   const msh=T.closest('[data-mshue]');if(msh){if(U.msView!=null&&MIND[U.msView]){MIND[U.msView].h=+msh.dataset.mshue;saveMind();renderMind();renderStage()}return}
@@ -5527,7 +5538,9 @@ function bind(){const s=SET;
   const msK=e.target.closest&&e.target.closest('[data-msedit]');
   if(msK&&(e.key==='Enter'||e.key===' ')){e.preventDefault();msOpenCard(+msK.dataset.msedit,false);return}
   const msL=e.target.closest&&e.target.closest('[data-mslabel]');
-  if(msL&&e.key==='Enter'){e.preventDefault();U.msCardEdit=false;renderStage();return}
+  if(msL&&e.key==='Enter'){e.preventDefault();
+   if(U.msView!=null&&MIND[U.msView]&&!MIND[U.msView].t.trim()){MIND[U.msView].t=(U.msOld||'STAGE').slice(0,24);saveMind();renderMind()}
+   U.msCardEdit=false;renderStage();return}
   if(typing)return;
   if(keyMatch(e,SET.keys.edit)){SFX.play('cursor');setEdit(!U.editScript);return}
   if(keyMatch(e,SET.keys.obj)){if(S.active!=='obj'){U.nav={level:'pad',cat:null,id:null};U.q='';$('#objSearch').value='';setActive('obj')}else setActive(null);return}

@@ -2,7 +2,7 @@
 
 Orientation for users and AI agents working on [Kelestios/CallAssist](https://github.com/Kelestios/CallAssist). **Read this file first; it is deliberately compact.** Full per-work-order history lives in [CHANGELOG.md](CHANGELOG.md) — open it only when your task touches a specific feature's history. The reusable task prompt is [NEXT_CHANGE_PROMPT.md](NEXT_CHANGE_PROMPT.md).
 
-**Updated:** 2026-12-02 (work order 26 — Scripts & Profiles pill moved next to ✎ Edit script, **merged to `main`** by fast-forward with authorization). **Current `main` application blob:** `5f9d472086524c510383c0482eda6b569d8dbde3` (work order 26, commit `5ceffd3`; previous blob `be9c0ed9831f85e2d20551754f02746493316f67` = WO25, `d00f1a6`). WO24 added `api/`, `server/`, `migrations/`, `tests-wo24/`, `tests-live/`; see CHANGELOG.md + `docs/WO24_GUIDE.md` + `docs/BOOKING_MAP.md`. WO25/WO26 touch `index.html` only. **Not deployed** — hosting/env setup awaits approval. WO23 extension remains ON HOLD/unprocessed in a separate working tree. This is a snapshot: check the current branch and source before starting a work order.
+**Updated:** 2026-12-02 (work order 27 — user-authored Prospect Stage tiles, **merged to `main`** by fast-forward with authorization; user called it WO26 but that number was taken by the pill move). **Current `main` application blob:** `d2a90a3c8f7d67aea8596f42757c2df6223f81e4` (work order 27, commit `5cd498e`; previous blob `5f9d472086524c510383c0482eda6b569d8dbde3` = WO26). WO24 added `api/`, `server/`, `migrations/`, `tests-wo24/`, `tests-live/`; see CHANGELOG.md + `docs/WO24_GUIDE.md` + `docs/BOOKING_MAP.md`. **Not deployed** — hosting choice (Vercel/Render/Cloudflare/Supabase) is sidelined by the user; Turso DB is provisioned + live-verified (8/8 smoke, tables cleaned). WO23 extension remains ON HOLD/unprocessed. This is a snapshot: check the current branch and source before starting a work order.
 
 ## 1. What this project is, and the rules of the tree
 
@@ -38,7 +38,7 @@ CallAssist/
 Desk & layout
 - Desktop call desk: stage rail + script card, objections desk, qualifiers panel, live panel, settings panel, callback log, onboarding gate, Quick intro / ✨ Features popups (shared premium rule set: 90vh card, centered bold titles, hover emboss, `popRip` water-ripple border).
 - Collapsible everything: objection-desk title/badge click collapses; live-panel title click collapses; topbar nine-button group collapses via ▶️/🫲 (expanded on every load, not persisted); Settings collapses to an amber vertical rail; Qualifiers width drag-resizable (`#qualDivider`, persisted). The 📜 Scripts & Profiles pill sits **first in the topbar button group, immediately before ✎ Edit script** (WO26) and stays visible when the group collapses (collapse hides `.btn` only).
-- 🧠 PROSPECT STAGE tiles under the stage rail: 8 prospect states, red→yellow→green hue ramp, self-contained contrast ≥4.5:1, hidden by default, icon-only button while expanded.
+- 🧠 PROSPECT STAGE tiles under the stage rail: **user-authored since WO27** — defaults INTEREST · EMOTION · DESIRE · TRUST · URGENCY (red→green ramp); click a tile → label input + 7-swatch color picker (`#msPop`); ✕ removes (min 1, Undo), ＋ appends (max 12); contrast-safe ≥4.5:1 in every theme; hidden by default, icon-only button while expanded. Browser-global `store 'mind'`, **not exported** with campaign JSON.
 - Shift timer (per-day unpaused hours, date-range log, Ctrl+` pause/play) + Break timer (presets/custom, alarm ring) in a centered footer cluster; ⌨️ Hotkeys popup with 9 click-to-remap mappings (only F2 / ←→ / Ctrl+` mapped by default). Shift data persists locally and exports with campaign JSON.
 - Embedded PNG data-URI favicon; Bodoni Moda wordmark with fallbacks; gold support button.
 
@@ -81,11 +81,11 @@ State model (know which bucket you're editing):
 | `S` | session call state: `lead ctx gates checked stage pins spiel transcript concerns outcome` | lead/ctx/gates saved locally; **pins/spiel are session-only** (JSON `pins` key is their carrier) |
 | `SET CO CAL SHIFT BRAIN` | browser-global settings/company/calendar/shift/brain | own `store` keys; exported in every campaign file; applied from files **only on import** |
 | `U` | UI toggles: `editScript editObj editPiv nav q drawer rawMode` | not persisted |
-| `store` | `localStorage 'gceleste.v24.<key>'` JSON wrapper | keys: profiles, active, lead, ctx, custom, gates, tc, co, cal, set, brain, cbs, views, shift, deck, qualW, gateSeen, introSeen, shipGone |
+| `store` | `localStorage 'gceleste.v24.<key>'` JSON wrapper | keys: profiles, active, lead, ctx, custom, gates, tc, co, cal, set, brain, cbs, views, shift, deck, qualW, gateSeen, introSeen, shipGone, mind (WO27 prospect tiles — not exported) |
 
 Key functions (grep anchors):
 - Boot/profiles: `builtinProfile`, `activate`, `baseScript`, migration baselines `AGENT1_R1_*`…`AGENT1_R4_OBJ`, `colorCats`, `shipGone`.
-- Render: `renderAll`, `renderStage`/`lineHTML`/`branchHTML`, `renderRail`, `renderDeck`/`padHTML`/`catHTML`/`rowHTML`, `renderPivots`, `renderLive`, `renderPins`, `renderSpiel`, `renderQual`, `renderFields`, `renderProfiles`/`pfRenameCommit` (WO25 rename: `U.pfRename`, `data-pfrename`/`data-pfname`).
+- Render: `renderAll`, `renderStage`/`lineHTML`/`branchHTML`, `renderRail`, `renderDeck`/`padHTML`/`catHTML`/`rowHTML`, `renderPivots`, `renderLive`, `renderPins`, `renderSpiel`, `renderQual`, `renderFields`, `renderProfiles`/`pfRenameCommit` (WO25 rename: `U.pfRename`, `data-pfrename`/`data-pfname`), `renderMind`/`msOpen`/`msClose` (WO27 prospect tiles: `MIND MS_HUES MS_DEF`, `U.msEdit`, `data-msedit/msdel/msadd/mshue`).
 - Text pipeline: `rich` (HTML + gold `{{cue}}` pills + `[TOKEN]` chips), `plain` (copy strings, strips cues), `splitCue` (single trailing marker), `tok`/`KNOWN_TOKENS`, `esc`.
 - Export/import: `fullProfile`, `sanitizeProfile` (deck-scoped `idList` for `pivPins/pivHide/pivOrd/pins`; WO25: caller file name takes precedence over `j.name`), `importCampaign` (Load campaign), `profStage`/`profCommit` (gate loader), `wireFile` (strips `.json`), `PINS_FROM`, `CO_FROM`, `SET_FROM`, `calApplyJ`, `SHIFT_FROM`. **Any new id-list export key must be added to `fullProfile`, `sanitizeProfile` and BOTH import paths.**
 - Drag reorder: `dragArm(e,list,el,itemSel,commit,immediate,seg)` / `dragMove` / `dragEnd` / `dragCancel` + `commitPinOrder commitPivotOrder commitRowOrder commitTileOrder commitFieldOrder`; armed from one capture-phase `document pointerdown`.
@@ -176,6 +176,7 @@ HTML / localhost / Cloudflare: the core desk needs no server; a local HTTP origi
 - **UI/accessibility:** drag reorder is pointer-only (no keyboard alternative); no formal accessibility audit; keyboard grid navigation, focus management and refresh announcements need review; edits during async panel repaint unreviewed.
 - **Cue-marker conventions:** raw braces in CSV export, search matches inside markers, only single trailing markers normalize (§4.6). Touch-input dragging never exercised (mouse only; Pointer Events should cover it).
 - **Profile renames (WO25):** renaming a custom profile changes its `wo24CampaignKey()` (name-derived), so future handoff credits/leaderboard rows group under the new key; past events keep their attribution. Built-in/agency keys are kind-based and rename-proof. Renaming the built-in to a legacy shipped name ("Gio Script"/"Solar line") lets the boot migration demote it to a custom copy (§4.5 semantics).
+- **Prospect tiles (WO27):** browser-local only — tile labels/colors/order do NOT travel with Save Work / Load campaign (export key set deliberately unchanged). No drag reorder (add-order only). To export them later, follow the §3 id-list rule (`fullProfile` + `sanitizeProfile` + both import paths).
 - **Deployment:** Cloudflare settings, public docs exposure, hosted CORS and live service connectivity unaudited.
 - **Verification limits that recur every WO:** microphone/STT/Brain, live calendar-provider network and Cloudflare are untouched unless a work order says otherwise. Producer/supplied test counts are historical claims, never independent verification.
 
@@ -187,6 +188,7 @@ A separate Windows setup was previously tested: Whisper STT at `http://localhost
 
 | WO | Merged | Commit | One-line summary |
 | --- | --- | --- | --- |
+| 27 | 2026-12-02 | `5cd498e` | 🧠 Prospect Stage tiles user-authored: click-to-edit label + 7-color picker, ✕ remove (Undo) / ＋ add, defaults INTEREST·EMOTION·DESIRE·TRUST·URGENCY; browser-local, export unchanged; 27 jsdom + 16 real-browser checks, WO25/WO24 suites re-run 34+23+13 |
 | 26 | 2026-12-02 | `5ceffd3` | 📜 Scripts & Profiles pill moved next to ✎ Edit script (first in the topbar button group; stays visible when the group collapses); 12 real-browser checks at two viewports, WO25/WO24 suites re-run 34+23+13 |
 | 25 | 2026-12-02 | `d00f1a6` (main tip `a0a8820`) | ✎ Rename any profile in Scripts & Profiles (Enter/blur saves, Esc cancels, Undo) · uploads default to the file name (`.json` stripped) instead of the internal name; 34 jsdom + 17 real-browser checks pass, WO24 suites re-run 23+13 |
 | 24 | 2026-12-01 | `4f308b5` (main tip `3cea281`) | Clean Copy all · 📅 Book Calendar with live-verified HighLevel prefill (14/14 fields) · Booking-handoffs metric + idempotent events · libSQL server API + Pastebin outbox · 🧭 Explore Scripts leaderboard; 23 unit/API + 13 real-browser checks pass |

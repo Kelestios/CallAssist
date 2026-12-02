@@ -2,6 +2,28 @@
 
 Detailed per-work-order records moved here from PROJECT_CONTEXT.md (work order 22) so agents can read a compact operating manual first and open this file only when a task touches a specific feature's history. PROJECT_CONTEXT.md keeps the summary table, current implementation, pitfalls and pending work. Newest first. Every entry states what was actually tested (mocked vs real) and its known limits.
 
+### Work order 27 — user-authored Prospect Stage tiles (edit labels, 7-color picker, add/remove) — merged 2026-12-02
+
+Status: **merged to `main`** 2026-12-02 by fast-forward push under the work order's explicit authorization ("Push and merge … only" — the user labeled this WO26, but WO26 was already merged as the pill move, so it is recorded as WO27). Commit `5cd498e`, base `980f7f2` (WO26 docs record). Application blob `d2a90a3c8f7d67aea8596f42757c2df6223f81e4`, verified on remote via `git ls-tree origin/main index.html`. NOT deployed. Hosting/deployment discussion (Render/Cloudflare/Supabase alternatives) is sidelined per the user; nothing in this commit touches it. The earlier "WO27 design" sketch (leaderboard consent + 🏆 button) remains a PROPOSAL only — never implemented; this entry supersedes that informal number.
+
+What changed (only the requested items, `index.html` only):
+1. **New defaults**: the 🧠 PROSPECT STAGE strip now ships **INTEREST · EMOTION · DESIRE · TRUST · URGENCY** (5 tiles, red→green hue ramp 0/25/51/90/120), replacing the fixed 8 states (Guarded … RDY 4 Next Step). The old static markup + `nth-child` hue CSS are gone; tiles render from a model (`MIND`, `renderMind()`).
+2. **Click a tile → editor popup** (`#msPop` under the bar, clamped to the row): label input (24-char cap, commits live as you type, Enter/Esc/click-away closes; empty label restores the previous one) + **7 color swatches** (Red 0 · Orange 25 · Amber 51 · Lime 90 · Green 120 · Blue 215 · Violet 270). Picking a color recolors instantly, keeps the editor open and returns focus to the label input. Tiles keep the WO10 contrast-safe formula (light bg + dark text from the hue, verified ≥4.5:1) in every theme.
+3. **✕ on every pill removes it** (min 1 enforced, Undo toast restores at position); **＋ at the end of the line appends** a NEW STAGE tile (max 12) and opens its editor. Keyboard: tiles are focusable (role=button) and Enter/Space opens the editor.
+4. **Persistence**: browser-global `store 'mind'` — survives reloads, applies across profiles, **NOT exported** in campaign JSON (export key set unchanged; no import-path changes needed). Corrupt/empty saved values fall back to the new defaults. Existing browsers that never saved tiles get the new 5 defaults automatically.
+
+Checks actually performed (distinguish real vs mocked):
+- **27/27 mocked jsdom checks** (ephemeral `/tmp/qwenwork/wo25/jsdom-wo27.mjs`, fetch mocked, §5 recipe): defaults + render counts; editor open/focus/swatch-mark; live label edit into model/storage/tile; recolor persists; Enter/Esc/click-away close; empty-label restore; ✕ remove + Undo; ＋ add + auto-editor; min-1/max-12 guards; keyboard Enter opens; saved tiles load on a fresh boot; corrupt storage falls back; export has no `mind` key; quick standard regression (decks, F2 pins, export keys).
+- **16/16 REAL Chromium checks** (full Chromium 1209 over `http://127.0.0.1:8090`, no JS mocks, 1366×768 + 1024×700): real mouse click opens the editor (measured rect below the bar, inside viewport); real keyboard typing updates the tile live; real swatch click recolors (computed background matched against an hsl probe); measured text/background contrast ≥4.5:1; Enter closes; real ✕ + Undo; real ＋ + typed label; **all edits survive a real reload**; real F2 keeps 5 pins; export key set unchanged; editor clamped at 1024px; zero page/console errors. Screenshot with the editor open.
+- **Re-run unchanged: 34/34 WO25 jsdom regression** (rename + upload-name + full §3 suite), **23/23 WO24 unit/API (`npm test`)**, **13/13 WO24 real-browser e2e**.
+- `vm.Script` syntax check; `git diff --check` clean.
+- One real-browser-only UX bug found and fixed during testing: after a real swatch click, focus stayed on the swatch button so Enter re-fired the swatch instead of closing the editor — fixed by refocusing the label input after recolor. Harness notes: `enterDesk` renders after 820ms (wait before asserting), and the first-visit intro swallows document keydowns unless `introSeen` is set (§5).
+- **Not run / UNVERIFIED:** mic/STT/Brain, live calendar network, Cloudflare/hosted CORS, touch input, widths below 1024 (carried limits).
+
+Known limitations / follow-up:
+- Tile curation is browser-local only — it does not travel with Save Work / Load campaign (deliberate: keeps the export key set stable). Add it to the export later only via `fullProfile` + `sanitizeProfile` + BOTH import paths (§3 rule).
+- No drag reorder for tiles (not requested); order is add-order. Pointer-only ✕/＋ like the rest of the desk's small affordances; no formal accessibility audit (carried).
+
 ### Work order 26 — Scripts & Profiles pill moved next to ✎ Edit script — merged 2026-12-02
 
 Status: **merged to `main`** 2026-12-02 by fast-forward push under the work order's explicit authorization ("Push and merge") — commit `5ceffd3`, base `96f37b5` (WO25 docs record). Application blob `5f9d472086524c510383c0482eda6b569d8dbde3`, verified on remote via `git ls-tree origin/main index.html`. NOT deployed.

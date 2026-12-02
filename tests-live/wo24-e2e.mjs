@@ -36,7 +36,7 @@ try {
   page.on('dialog', d => d.accept());
   await page.goto('http://localhost:8000/', { waitUntil: 'load' });
   await wait(500);
-  await page.evaluate(() => { store.set('introSeen', true); document.getElementById('gSkip').click(); });
+  await page.evaluate(() => { store.set('introSeen', true); store.set('themePickDay', dayKey()); document.getElementById('gSkip').click(); });
   await wait(500);
   await page.evaluate(() => { const i = document.getElementById('intro'); if (i) i.hidden = true; activate('builtin'); });
 
@@ -111,7 +111,7 @@ try {
   await mob.setViewportSize({ width: 390, height: 844 });
   await mob.goto('http://localhost:8000/', { waitUntil: 'load' });
   await wait(500);
-  await mob.evaluate(() => { store.set('introSeen', true); const g = document.getElementById('gSkip'); if (g) g.click(); });
+  await mob.evaluate(() => { store.set('introSeen', true); store.set('themePickDay', dayKey()); const g = document.getElementById('gSkip'); if (g) g.click(); });
   await wait(400);
   await mob.evaluate(() => { const i = document.getElementById('intro'); if (i) i.hidden = true; });
   const mobChecks = await mob.evaluate(() => {

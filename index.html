@@ -553,14 +553,39 @@ body.editing #scriptScroll{background:linear-gradient(180deg,var(--tint-honey),t
 .ms-add{flex:0 0 auto;position:relative;z-index:1;border:1px dashed var(--line2);background:var(--surf);color:var(--mut);
   border-radius:8px;font-size:9px;font-weight:bold;padding:2px 7px;cursor:pointer;font-family:inherit}
 .ms-add:hover{border-color:var(--leaf);color:var(--forest)}
-#msPop{position:absolute;top:100%;left:0;z-index:40;width:220px;display:flex;flex-direction:column;gap:7px;
-  background:var(--surf);border:1px solid var(--line2);border-radius:10px;box-shadow:var(--shadow2);padding:9px}
-#msPop[hidden]{display:none}
-#msPop input{width:100%;font-size:11px;font-weight:bold}
+.ms.ms-cur{box-shadow:0 0 0 2px var(--tint-honey),0 0 0 3px hsl(var(--h),55%,52%)}
 .ms-sw{display:flex;gap:5px}
 .ms-sw button{width:20px;height:20px;border-radius:50%;border:2px solid transparent;cursor:pointer;padding:0;
   background:hsl(var(--h),75%,70%)}
 .ms-sw button.on{border-color:var(--ink);box-shadow:0 0 0 2px var(--surf),0 0 0 3px var(--line2)}
+/* WO28 item 5: daily theme picker — semi-transparent scrim keeps the live desk visible. */
+#themePick{position:fixed;inset:0;z-index:355;display:grid;place-items:center;padding:18px;background:rgba(8,10,9,.55)}
+#themePick[hidden]{display:none}
+.tp-card{width:min(560px,94vw);max-height:88vh;overflow:auto;background:var(--bg1);border:1px solid var(--line2);
+  border-radius:16px;box-shadow:var(--shadow2);padding:18px 20px;display:flex;flex-direction:column;gap:10px}
+.tp-card>b{font-size:16px;color:var(--forest)}
+.tp-card>small{font-size:10.5px;color:var(--mut);letter-spacing:.04em}
+#tpList{display:flex;flex-direction:column;gap:7px}
+.tp-opt{display:flex;align-items:center;gap:10px;text-align:left;border:1px solid var(--line);border-radius:11px;
+  background:var(--surf);padding:9px 12px;cursor:pointer;font-family:inherit;transition:.15s}
+.tp-opt:hover{border-color:var(--leaf);transform:translateY(-1px)}
+.tp-opt.on{border-color:var(--leaf);box-shadow:0 0 0 2px var(--tint-leaf-h)}
+.tp-opt .sw{display:flex;gap:3px;flex:none}
+.tp-opt .sw i{width:14px;height:14px;border-radius:4px;display:block}
+.tp-opt .tx{flex:1;min-width:0}
+.tp-opt .tx b{display:block;font-size:12px;color:var(--forest)}
+.tp-opt .tx small{font-size:9.5px;color:var(--faint)}
+.tp-foot{display:flex;gap:9px;flex-wrap:wrap;margin-top:4px}
+/* WO28 item 2: booking celebration — two alternating scenes over a pointer-transparent
+   layer, auto-removed. Reduced motion: JS skips the visuals entirely (music still plays). */
+#celLayer{position:fixed;inset:0;z-index:500;pointer-events:none;overflow:hidden}
+.cel-black{position:absolute;inset:0;background:#000;opacity:0;animation:celBlack 1.9s ease both}
+@keyframes celBlack{0%{opacity:0}22%{opacity:1}48%{opacity:1}100%{opacity:0}}
+.cel-p{position:absolute;font-size:22px;will-change:transform,opacity}
+.cel-burst{left:50%;top:38%;animation:celPop var(--dur,1.5s) cubic-bezier(.15,.6,.4,1) var(--del,.9s) both}
+@keyframes celPop{0%{transform:translate(0,0) scale(.4) rotate(0deg);opacity:0}12%{opacity:1}100%{transform:translate(var(--dx,0px),var(--dy,120px)) scale(1) rotate(var(--rot,180deg));opacity:0}}
+.cel-float{bottom:-12vh;animation:celFloat var(--dur,3.2s) linear var(--del,0s) both}
+@keyframes celFloat{0%{transform:translateY(0) translateX(0) rotate(0deg);opacity:0}8%{opacity:1}90%{opacity:1}100%{transform:translateY(-118vh) translateX(var(--sway,20px)) rotate(var(--rot,12deg));opacity:0}}
 .rchip{position:relative;z-index:1;flex:none;display:flex;flex-direction:column;align-items:center;gap:3px;cursor:pointer;
   background:transparent;border:none;font-family:inherit;color:var(--faint);padding:2px 4px;transition:.15s}
 .rchip .n{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font-size:10.5px;font-weight:bold;
@@ -1708,10 +1733,6 @@ body.editing #btnEdit,body.editing #edDone{animation:wob .4s ease-in-out infinit
         <div id="mindBar">
           <button class="btn tiny" id="btnMind" aria-expanded="false" aria-controls="mindStates" aria-label="Prospect Stage — expand or collapse the tiles" title="The prospect's stage — press to expand">🧠 <span class="ms-label">PROSPECT STAGE</span> <span class="car">▸</span></button>
           <div id="mindStates" aria-hidden="true"><div class="ms-track" id="msTrack"></div></div>
-          <div id="msPop" hidden>
-            <input type="text" id="msLabel" maxlength="24" placeholder="Stage label" aria-label="Prospect stage label">
-            <div class="ms-sw" id="msSw" role="group" aria-label="Tile color"></div>
-          </div>
         </div>
         <div id="stageCard"></div>
         <div id="dncBanner">🚫 <b>DNC selected.</b> Honor any clear no-contact request — mark Do Not Call in the dialer now (TCPA). Say: “No problem at all — I'll put you on the do-not-call list right now so we don't contact you again. Have a good day.”</div>
@@ -1830,6 +1851,19 @@ body.editing #btnEdit,body.editing #edDone{animation:wob .4s ease-in-out infinit
   </div>
 </div>
 
+<!-- WO28 item 5: once-per-day theme picker — desk already loaded behind the scrim so every
+     choice previews live. Sequenced BEFORE the quick intro (picker → dismiss → intro). -->
+<div id="themePick" hidden>
+  <div class="tp-card" role="dialog" aria-modal="true" aria-label="Pick your desk theme">
+    <b>🎨 Pick your desk theme</b>
+    <small>Once a day — the desk behind this card previews every choice live.</small>
+    <div id="tpList"></div>
+    <div class="tp-foot">
+      <button class="btn sun" id="tpGo">✓ Start the day</button>
+      <button class="btn ghost" id="tpSkip">Keep current theme</button>
+    </div>
+  </div>
+</div>
 <div id="intro" hidden>
   <div class="inCard" role="dialog" aria-modal="true" aria-labelledby="inTitle">
     <div class="inHead"><b id="inTitle">Quick intro — how to drive the desk</b>
@@ -2131,8 +2165,11 @@ const SFX={ctx:null,master:null,delay:null,noise:null,last:'',lastAt:0,hoverAt:0
    case'hover':this.tone(93,.02,'sawtooth',.012,0,false,87);break;
    case'open':[196,233,294,370].forEach((f,i)=>this.tone(f,.09,'sawtooth',.038,i*.05,true));this.hiss(.04,.15,500,.6);break;
    case'shut':this.tone(370,.1,'sawtooth',.04,0,true,185);this.tone(185,.12,'sawtooth',.03,.07,true,110);this.hiss(.045,.1,400,.6);break;
-   case'enter':this.tone(55,.42,'sawtooth',.035,0,false,41);this.tone(110,.4,'sawtooth',.028,.02,true,330);
-   [330,415,494,659].forEach((f,i)=>this.tone(f,.16,'square',.038,.06+i*.075,true));break;
+    case'enter':this.tone(55,.42,'sawtooth',.035,0,false,41);this.tone(110,.4,'sawtooth',.028,.02,true,330);
+    [330,415,494,659].forEach((f,i)=>this.tone(f,.16,'square',.038,.06+i*.075,true));break;
+    case'celebrate':[523,659,784,1046,784,1046,1319,1568].forEach((f,i)=>this.tone(f,.15,'sawtooth',.045,i*.16,true));
+    [1568,1760,2093,1760,2093,2637].forEach((f,i)=>this.tone(f,.16,'square',.04,1.45+i*.18,true));
+    [1046,1319,1568,2093].forEach(f=>this.tone(f,1.5,'sawtooth',.028,2.6,true));this.hiss(.04,.6,4600,1.1);break;
    default:this.tone(740,.05,'triangle',.04);}
   },
  play(name){if(!SET.sfx)return;const now=performance.now();
@@ -2156,7 +2193,10 @@ const SFX={ctx:null,master:null,delay:null,noise:null,last:'',lastAt:0,hoverAt:0
    case'hover':this.tone(2637,.011,'sine',.014);break;
    case'open':[392,523,659,880].forEach((f,i)=>this.tone(f,.07,'triangle',.045,i*.04,true));break;
    case'shut':[880,659,523,392].forEach((f,i)=>this.tone(f,.06,'triangle',.04,i*.035,true));break;
-   case'enter':[262,392,523,659,784,1046].forEach((f,i)=>this.tone(f,.22,'triangle',.05,i*.09,true));break;}
+    case'enter':[262,392,523,659,784,1046].forEach((f,i)=>this.tone(f,.22,'triangle',.05,i*.09,true));break;
+    case'celebrate':[523,659,784,1046,784,1046,1319,1568].forEach((f,i)=>this.tone(f,.15,'triangle',.055,i*.16,true));
+    [1568,1760,2093,1760,2093,2637].forEach((f,i)=>this.tone(f,.16,'triangle',.05,1.45+i*.18,true));
+    [1046,1319,1568,2093].forEach(f=>this.tone(f,1.5,'triangle',.035,2.6,true));this.hiss(.04,.6,4600,1.1);break;}
   flashSfx(name)}};
 const SFXLIST=[{k:'field',e:'🌾',n:'FIELD'},{k:'cursor',e:'▸',n:'CURSOR'},{k:'confirm',e:'✔',n:'CONFIRM'},
 {k:'cancel',e:'↩',n:'CANCEL'},{k:'buzz',e:'⛔',n:'BUZZER'},{k:'on',e:'◉',n:'TOGGLE'},
@@ -2742,7 +2782,7 @@ let SCRIPT=P.script,OBJ=P.obj,CATS=P.cats,FIELDS=P.fields,GATES=P.gates,RULES=P.
 const saveProfiles=()=>{store.set('profiles',PROFILES);store.set('active',activeId)};
 function activate(id){if(PROFILES.some(x=>x.id===id)&&id!==activeId)calAfterSwitch();const p=PROFILES.find(x=>x.id===id);if(!p)return;
  activeId=id;P=p;SCRIPT=p.script;OBJ=p.obj;CATS=p.cats;FIELDS=p.fields;GATES=p.gates;RULES=p.rules;
- S.stage=0;S.spiel=null;S.pinned=false;S.pins=[];lastFire={};U.nav={level:'pad',cat:null,id:null};U.q='';U.editPiv=false;
+ S.stage=0;S.spiel=null;S.pinned=false;S.pins=[];lastFire={};U.nav={level:'pad',cat:null,id:null};U.q='';U.editPiv=false;U.msView=null;U.msCardEdit=false;
  seedDefPins(p);
  recolorCats();saveProfiles();renderAll();toast('Profile loaded — '+p.name,'ok')}
 function persist(){P.script=SCRIPT;P.obj=OBJ;P.cats=CATS;P.fields=FIELDS;P.gates=GATES;P.rules=RULES;saveProfiles()}
@@ -2756,7 +2796,7 @@ let S={stage:0,lead:store.get('lead',null)||{},ctx:store.get('ctx',{}),custom:st
 FIELDS.forEach(f=>{if(f.k!=='datetime'&&S.lead[f.k]===undefined)S.lead[f.k]=''});
 if(!S.lead.date)S.lead.date='';if(!S.lead.time)S.lead.time='';
 seedDefPins(P); // WO18: the shipped Focus Pins load with the active profile on boot
-let U={drawer:null,cfgOpen:true,rightOpen:true,qualOpen:true,coOpen:false,coLabels:false,pfOpen:false,pfRename:null,msEdit:null,msOld:'',heardOpen:true,
+let U={drawer:null,cfgOpen:true,rightOpen:true,qualOpen:true,coOpen:false,coLabels:false,pfOpen:false,pfRename:null,msView:null,msCardEdit:false,msOld:'',heardOpen:true,
  nav:{level:'pad',cat:null,id:null},q:'',editScript:false,editObj:false,editPiv:false,rawMode:'script',
  cbQ:'',cbFilter:'upcoming',cbSort:'soon',cbSel:new Set(),cbEdit:null,cbLead:null,cbCtx:null};
 let lastFire={},timerInt=null,undoCall=null,brainBusy=false,interimEl=null,hSeq=0,callStart=Date.now(),baseTitle=document.title;
@@ -3714,6 +3754,9 @@ function branchHTML(b,path){const open=U.editScript?' open':'';
   (U.editScript?'<span class="edtools"><button class="btn tiny" data-addsay="'+path+'">＋ reply line</button><button class="btn tiny bad" data-delbranch="'+path+'">✕ branch</button></span>':'')+
   '</div></div>'}
 function renderStage(){
+ /* WO28: a prospect tile opens like a numbered stage — its card takes over #stageCard
+    until Back to script / a rail chip / F2 / theme change clears U.msView. */
+ if(U.msView!=null){if(renderMsCard()){renderRail();return}U.msCardEdit=false}
  if(!SCRIPT.length){$('#stageCard').innerHTML='<div class="empty">No stages loaded.<br>Press <b>＋ Stage</b> or load a script.</div>';renderRail();return}
  S.stage=Math.max(0,Math.min(S.stage,SCRIPT.length-1));
  const s=SCRIPT[S.stage],card=$('#stageCard');let i=0;
@@ -3744,7 +3787,8 @@ function renderStage(){
   (U.editScript?'<span class="edtools"><button class="btn mini" data-addblock="1">＋ Block</button></span>':'')+
   '<div class="coach">🧭 <span'+edAttr('s.coach')+'>'+esc(s.coach||'')+'</span></div></div>'+foot;
  card.classList.remove('in');void card.offsetWidth;card.classList.add('in');renderRail()}
-function goStage(i){i=Math.max(0,Math.min(SCRIPT.length-1,i));if(i===S.stage)return;S.stage=i;renderStage();$('#scriptScroll').scrollTo({top:0,behavior:'smooth'})}
+function goStage(i){if(U.msView!=null){U.msView=null;U.msCardEdit=false}
+ i=Math.max(0,Math.min(SCRIPT.length-1,i));if(i===S.stage){renderStage();return}S.stage=i;renderStage();$('#scriptScroll').scrollTo({top:0,behavior:'smooth'})}
 /* WO16 item 5: the strip = pinned pivots (📌, from the desk's Pin to Pivot) + the quick-category
    replies, minus anything removed here with ✕. Pin/hide lists live on the profile (P.pivPins /
    P.pivHide), persist with saveProfiles and export via fullProfile(). Removing a chip only hides
@@ -4301,35 +4345,65 @@ function pfRenameCommit(id,val,noRender){const p=PROFILES.find(x=>x.id===id);U.p
  if(p&&name&&name!==p.name){const old=p.name;p.name=name;saveProfiles();
   toast('Renamed — '+name,'ok',{label:'Undo',fn:()=>{p.name=old;saveProfiles();renderProfiles();toast('Name restored — '+old,'warn')}})}
  if(!noRender)renderProfiles()}
-/* WO27: Prospect Stage tiles are user-authored. Browser-global (store 'mind'), NOT part
+/* WO27/WO28: Prospect Stage tiles are user-authored. Browser-global (store 'mind'), NOT part
    of the campaign export — the export key set is unchanged. Defaults: INTEREST · EMOTION ·
-   DESIRE · TRUST · URGENCY on a red→green ramp; 7-swatch picker; ✕ removes (min 1, Undo);
-   ＋ appends (max 12). Click a tile → #msPop label input + swatches; Enter/Esc/click-away closes. */
+   DESIRE · TRUST · URGENCY on a red→green ramp, each prefilled with power phrases for agents
+   who work off-script. WO28: a tile opens like a numbered stage (card in #stageCard, ✎ live
+   edit for label/color/lines); tiles long-press drag to reorder; ✕ removes (min 1, Undo);
+   ＋ appends (max 12) and opens the new card in edit mode. */
 const MS_HUES=[0,25,51,90,120,215,270];
 const MS_HUE_NAMES=['Red','Orange','Amber','Lime','Green','Blue','Violet'];
-const MS_DEF=[{t:'INTEREST',h:0},{t:'EMOTION',h:25},{t:'DESIRE',h:51},{t:'TRUST',h:90},{t:'URGENCY',h:120}];
+const MS_DEF=[
+ {t:'INTEREST',h:0,lines:[{t:'Quick question — are you the homeowner at [ADDRESS]?',cue:''},{t:'Roughly what are you paying for electricity each month?',cue:''},{t:'If the numbers made sense, would you want to see them?',cue:'OPEN LOOP'}]},
+ {t:'EMOTION',h:25,lines:[{t:'That sounds frustrating — I would feel the same way.',cue:''},{t:'Tell me more about that — what happened?',cue:''},{t:'I hear you. What is the biggest headache with it right now?',cue:'LABEL IT'}]},
+ {t:'DESIRE',h:51,lines:[{t:'Imagine the bill dropping by a third — what would you do with that?',cue:''},{t:'What would you want fixed first if you could change one thing?',cue:''},{t:'So the goal is lower costs without risking the house — did I get that right?',cue:'MIRROR'}]},
+ {t:'TRUST',h:90,lines:[{t:'Totally fair — check us out before you decide anything.',cue:''},{t:'I am with [COMPANY] — here is exactly what we do, and what we do not.',cue:''},{t:'Nothing to sign today — just the numbers, yours to keep either way.',cue:'NO PRESSURE'}]},
+ {t:'URGENCY',h:120,lines:[{t:'The engineer is in your area this week — after that the next window is weeks out.',cue:''},{t:'Rates climb again soon — locking a lower number now beats waiting for it.',cue:''},{t:'Let us grab a slot before the calendar fills — morning or afternoon?',cue:'BOOK NOW'}]}];
 let MIND=(()=>{const v=store.get('mind',null);
+ const lines=x=>Array.isArray(x)?x.map(l=>typeof l==='string'?{t:l,cue:''}:(l&&typeof l==='object')?{t:String(l.t==null?'':l.t),cue:String(l.cue||'')}:{t:'',cue:''}).filter(l=>l.t.trim()).slice(0,30):[];
  if(Array.isArray(v)&&v.length){const ok=v.filter(x=>x&&typeof x.t==='string'&&x.t.trim()&&isFinite(+x.h))
-  .map(x=>({t:String(x.t).slice(0,24),h:Math.max(0,Math.min(360,Math.round(+x.h)))})).slice(0,12);
+  .map(x=>({t:String(x.t).slice(0,24),h:Math.max(0,Math.min(360,Math.round(+x.h))),lines:lines(x.lines)})).slice(0,12);
   if(ok.length)return ok}
  return clone(MS_DEF)})();
 const saveMind=()=>store.set('mind',MIND);
 function renderMind(){
- $('#msTrack').innerHTML=MIND.map((m,i)=>'<span class="ms" role="button" tabindex="0" data-msedit="'+i+'" style="--h:'+m.h+'" title="'+esc(m.t)+' — click to edit"><span class="ms-t">'+esc(m.t)+'</span><button class="ms-x" data-msdel="'+i+'" title="Remove this stage" aria-label="Remove '+esc(m.t)+'">✕</button></span>').join('')
-  +'<button class="ms-add" data-msadd="1" title="Add a prospect stage" aria-label="Add a prospect stage">＋</button>';
- if(U.msEdit!=null&&!$('#msPop').hidden&&MIND[U.msEdit])msPopMark()}
-function msPopMark(){$$('#msSw [data-mshue]').forEach(b=>b.classList.toggle('on',+b.dataset.mshue===MIND[U.msEdit].h))}
-function msOpen(i){if(!MIND[i])return;msClose();U.msEdit=i;U.msOld=MIND[i].t;
- const pop=$('#msPop');pop.hidden=false;
- $('#msLabel').value=MIND[i].t;msPopMark();
- const bar=$('#mindBar').getBoundingClientRect(),tile=$('#msTrack [data-msedit="'+i+'"]');
- if(tile){const r=tile.getBoundingClientRect();
-  pop.style.left=Math.max(0,Math.min(r.left-bar.left,bar.width-224))+'px'}
- $('#msLabel').focus();$('#msLabel').select()}
-function msClose(){if($('#msPop').hidden)return;
- const i=U.msEdit;
- if(i!=null&&MIND[i]&&!MIND[i].t.trim()){MIND[i].t=(U.msOld||'STAGE').slice(0,24);saveMind()}
- U.msEdit=null;$('#msPop').hidden=true;renderMind()}
+ $('#msTrack').innerHTML=MIND.map((m,i)=>'<span class="ms'+(U.msView===i?' ms-cur':'')+'" role="button" tabindex="0" data-msedit="'+i+'" style="--h:'+m.h+'" title="'+esc(m.t)+' — click to open · hold to drag"><span class="ms-t">'+esc(m.t)+'</span><button class="ms-x" data-msdel="'+i+'" title="Remove this stage" aria-label="Remove '+esc(m.t)+'">✕</button></span>').join('')
+  +'<button class="ms-add" data-msadd="1" title="Add a prospect stage" aria-label="Add a prospect stage">＋</button>'}
+/* WO28 item 3: the prospect card — opens in #stageCard like a numbered stage. View mode:
+   power phrases render rich() with gold cues and tap-to-copy. ✎ Edit: label input + 7
+   swatches + contenteditable lines (data-msed), ＋ line / ✕ per line. */
+function renderMsCard(){
+ const m=MIND[U.msView];if(!m){U.msView=null;return false}
+ const ed=U.msCardEdit,card=$('#stageCard');
+ const head='<div class="sc-head"><span class="idx">🧠</span><div style="flex:1;min-width:0">'+
+  '<div class="tag">PROSPECT STATE · '+esc(m.t)+'</div>'+
+  '<h2>'+(ed?'<input type="text" data-mslabel="1" maxlength="24" value="'+esc(m.t)+'" aria-label="Prospect stage label" style="width:100%;font-size:14px;font-weight:bold">':esc(m.t))+'</h2>'+
+  (ed?'<div class="ms-sw" style="margin-top:6px">'+MS_HUES.map((h,i)=>'<button type="button" data-mshue="'+h+'" class="'+(m.h===h?'on':'')+'" style="--h:'+h+'" title="'+MS_HUE_NAMES[i]+'" aria-label="'+MS_HUE_NAMES[i]+'"></button>').join('')+'</div>':'')+
+  '</div>'+
+  '<button class="btn mini '+(ed?'sun':'violet')+'" data-mscardedit="1">'+(ed?'✓ Done':'✎ Edit')+'</button>'+
+  '<button class="btn mini" data-msclose="1" title="Back to the script">✕</button></div>';
+ const body=(m.lines||[]).map((l,li)=>{
+  const inner=ed?'<span contenteditable="true" spellcheck="false" class="ed" data-msed="'+li+'">'+esc(l.t)+'</span>'+(l.cue?'<span class="cue">'+esc(l.cue)+'</span>':'')
+   :rich(l.t)+(l.cue?'<span class="cue">'+esc(l.cue)+'</span>':'');
+  return '<div class="sline" style="--i:'+li+'"'+(ed?'':' data-copy="'+esc(plain(l.t))+'" title="Tap to copy"')+'>'+inner+
+   (ed?'<span class="edtools"><button class="btn tiny bad" data-mslinedel="'+li+'">✕</button></span>':'')+'</div>'}).join('');
+ card.innerHTML=head+'<div class="sc-body"><div class="block">'+
+  (body||'<div class="empty">No power phrases yet — press ✎ Edit and add a line.</div>')+
+  (ed?'<span class="edtools"><button class="btn mini" data-mslineadd="1">＋ line</button></span>':'')+
+  '<div class="coach">🧭 Power phrases for working off-script — say them in your own words. Type {{WORD}} at the end of a line for a gold cue.</div></div>'+
+  '<div class="sc-foot"><button class="btn mini" data-msclose="1">← Back to script</button><span class="next">Prospect state · not a script stage</span></div>';
+ card.classList.remove('in');void card.offsetWidth;card.classList.add('in');return true}
+function msOpenCard(i,edit){if(!MIND[i])return;U.msView=i;U.msCardEdit=!!edit;U.msOld=MIND[i].t;
+ renderStage();$('#scriptScroll').scrollTo({top:0,behavior:'smooth'})}
+function msCloseCard(){const m=U.msView!=null?MIND[U.msView]:null;
+ if(m&&!m.t.trim()){m.t=(U.msOld||'STAGE').slice(0,24);saveMind();renderMind()}
+ U.msView=null;U.msCardEdit=false;renderStage()}
+function commitMindOrder(list){
+ const idxs=Array.from(list.children).filter(el=>el.matches('.ms[data-msedit]')).map(el=>+el.getAttribute('data-msedit'));
+ const nu=idxs.map(i=>MIND[i]).filter(Boolean);
+ MIND.forEach(m=>{if(!nu.includes(m))nu.push(m)});
+ MIND.length=0;nu.forEach(m=>MIND.push(m));
+ U.msView=null;U.msCardEdit=false;saveMind();renderMind();renderStage();toast('Prospect order saved','ok')}
 function setCo(o){U.coOpen=o;document.body.classList.toggle('co-open',o);$('#btnCompany').classList.toggle('on',o);if(o){U.pfOpen=false;document.body.classList.remove('pf-open')}measure()}
 
 let DIRTY=false;
@@ -4338,6 +4412,25 @@ function markDirty(k){if(DIRTY)return;if(['profiles','set','co','lead','ctx','ga
 function clearDirty(){DIRTY=false;workBadge()}
 function armWorkTracking(){BOOTED=true;clearDirty()}
 function maybeIntro(){if(!store.get('introSeen',false))showIntro()}
+/* WO28 item 5: once-per-day theme picker, sequenced BEFORE the intro. The desk is already
+   loaded behind the scrim; each choice applies live (pickTheme, no F2 during preview).
+   Dismissing marks the day done; if the theme actually changed, the day starts with a
+   fresh call (item 4's rule) and then the intro follows for first-time users. */
+let TP_START=null;
+function maybeThemePick(){if(store.get('themePickDay','')!==dayKey())showThemePick();else maybeIntro()}
+function showThemePick(){const o=$('#themePick');if(!o||!o.hidden)return;
+ TP_START=SET.theme;o.hidden=false;SFX.play('open');
+ $('#tpList').innerHTML=Object.keys(THEMES).map(k=>'<button type="button" class="tp-opt'+(k===SET.theme?' on':'')+'" data-tptheme="'+k+'">'+
+  '<span class="sw">'+THEMES[k].sw.map(c=>'<i style="background:'+c+'"></i>').join('')+'</span>'+
+  '<span class="tx"><b>'+esc(THEMES[k].label)+'</b><small>'+esc(THEMES[k].sub)+'</small></span>'+
+  (k===SET.theme?'<span class="badge leaf">CURRENT</span>':'')+'</button>').join('');
+ setTimeout(()=>{const b=$('#tpList .tp-opt.on')||$('#tpGo');if(b)b.focus()},80)}
+function themePickDone(){const o=$('#themePick');if(!o||o.hidden)return;
+ o.hidden=true;store.set('themePickDay',dayKey());
+ const changed=TP_START!=null&&SET.theme!==TP_START;TP_START=null;
+ if(changed)newCall();
+ maybeIntro()}
+function pickTheme(v){if(!THEMES[v])return;SET.theme=v;saveSet();applyTheme();renderDeck();renderPivots();renderSpiel();persist()}
 function showIntro(){const o=$('#intro');if(!o||!o.hidden)return;o.hidden=false;
  $('#btnIntro').setAttribute('aria-expanded','true');SFX.play('open');setTimeout(()=>$('#inDismiss').focus(),80)}
 function hideIntro(refocus){const o=$('#intro');if(!o||o.hidden)return;o.hidden=true;store.set('introSeen',true);
@@ -4514,7 +4607,7 @@ function newCall(){const had=leadHasData()||S.concerns.length,wantCb=S.outcome==
  undoCall={lead:clone(S.lead),ctx:clone(S.ctx),custom:clone(S.custom),gates:clone(S.gates),tc:S.tc,concerns:S.concerns.slice(),
   transcript:S.transcript.slice(),outcome:S.outcome,seconds:S.seconds,stage:S.stage,branchLog:S.branchLog.slice(),checked:clone(S.checked),pins:S.pins.slice(),leadSession:prevLeadSession};
  S.lead=emptyLead();calNewCall();S.ctx={};S.custom={};S.gates={};S.tc=0;S.checked={};S.autoFilled={};S.heard={log:[],ask:null};
- S.concerns=[];S.branchLog=[];S.transcript=[];S.outcome='progress';S.seconds=0;S.stage=0;
+ S.concerns=[];S.branchLog=[];S.transcript=[];S.outcome='progress';S.seconds=0;S.stage=0;U.msView=null;U.msCardEdit=false;
  S.spiel=null;S.pinned=false;callStart=Date.now();pauseTimer();
  $('#outcomeSelect').value='progress';$('#dncBanner').classList.remove('show');$('#btnSetCb').hidden=true;
  renderStage();renderQual();renderHeard();renderSpiel();renderPins();rebuildTranscript();saveLead();saveCtx();saveGates();
@@ -4564,7 +4657,7 @@ function enterDesk(){const g=$('#gate');g.classList.add('leaving');SFX.play('ent
  const f=document.createElement('div');f.id='cineflash';document.body.appendChild(f);
  setTimeout(()=>{g.hidden=true;const app=$('#app');app.classList.add('on','cine-in');
   renderAll();setActive(S.active||'obj',true);measure();armWorkTracking();
-  maybeIntro();calInit();toast('Desk ready \u2014 '+P.name,'ok');setTimeout(()=>app.classList.remove('cine-in'),1250);f.remove()},820)}
+   maybeThemePick();calInit();toast('Desk ready \u2014 '+P.name,'ok');setTimeout(()=>app.classList.remove('cine-in'),1250);f.remove()},820)}
 // One campaign file, shared by the gate and the desk. Never includes API keys.
 function fullProfile(altName){return{type:'gceleste-profile',version:1,exported:new Date().toISOString(),
  name:String(altName||P.name||'Campaign').slice(0,48),kind:P.kind||'custom',em:P.em||'📁',
@@ -4819,6 +4912,10 @@ document.addEventListener('pointerdown',e=>{
  if(card&&!e.target.closest('button,input,a')){dragArm(e,document.getElementById('pinWrap'),card,'.spiel',commitPinOrder,false);return}
  /* WO21 item 2: Quick Pivots chips long-press drag to reorder (like the Focus Pins stack).
     Segment-locked: 📌 pinned chips only reorder among the pinned, free chips among the free. */
+ /* WO28 item 1: prospect tiles long-press drag to reorder, same engine as Quick Pivots
+    (no segments). ✕ is excluded so remove-clicks never arm a drag. */
+ const mtile=e.target.closest&&e.target.closest('#msTrack .ms');
+ if(mtile&&!e.target.closest('.ms-x')){dragArm(e,document.getElementById('msTrack'),mtile,'.ms',commitMindOrder,false);return}
  const pchip=e.target.closest&&e.target.closest('#pivotChips .pivot');
  if(pchip&&!e.target.closest('.pivx')){dragArm(e,document.getElementById('pivotChips'),pchip,'.pivot',commitPivotOrder,false,
    el=>el.classList.contains('pinned')?'p':'f');return}
@@ -4857,9 +4954,6 @@ function setEdit(on){if(!on){clearTimeout(persistT);persist()}U.editScript=on;do
  renderStage();if(on)toast('Live edit on — every change saves as you type','ok')}
 function bind(){const s=SET;
  /* WO27: Prospect Stage editor — swatches built once; label commits live as you type. */
- $('#msSw').innerHTML=MS_HUES.map((h,i)=>'<button type="button" data-mshue="'+h+'" style="--h:'+h+'" title="'+MS_HUE_NAMES[i]+'" aria-label="'+MS_HUE_NAMES[i]+'"></button>').join('');
- $('#msLabel').addEventListener('input',e=>{if(U.msEdit!=null&&MIND[U.msEdit]){MIND[U.msEdit].t=e.target.value.slice(0,24);saveMind();renderMind()}});
- $('#msLabel').addEventListener('keydown',e=>{if(e.key==='Enter'||e.key==='Escape'){e.preventDefault();e.stopPropagation();msClose()}});
  const tgl=(id,k,after)=>$(id).addEventListener('change',e=>{s[k]=e.target.checked;saveSet();if(after)after()});
  tgl('#tSfx','sfx',()=>{applySetUI();if(s.sfx)SFX.play('confirm')});
  tgl('#tHover','hoverSfx');tgl('#tType','typeSfx');tgl('#tRipple','ripple');
@@ -4872,8 +4966,16 @@ function bind(){const s=SET;
  tgl('#tCoach','coach',()=>document.body.classList.toggle('no-coach',!s.coach));tgl('#tTapLog','tapLog');tgl('#tAutoLog','autoLog');
  ['single','flat','owner','credit','unit'].forEach(k=>{$('#r'+cap(k)).addEventListener('change',e=>{RULES[k]=e.target.checked;persist();renderVerdict()})});
  $('#clockZone').addEventListener('change',e=>{s.clockZone=e.target.value;saveSet();tickClock()});
- const setTheme=v=>{s.theme=v;saveSet();applyTheme();renderDeck();renderPivots();renderSpiel();persist()};
+ /* WO28 item 4: changing the theme counts as a new call (F2) — fresh lead session. */
+ const setTheme=v=>{const changed=v!==SET.theme;pickTheme(v);if(changed)newCall()};
  $('#themeSelect2').addEventListener('change',e=>setTheme(e.target.value));
+ /* WO28 item 5: daily theme picker — live preview behind the scrim, no F2 per click. */
+ $('#tpList').addEventListener('click',e=>{const b=e.target.closest('[data-tptheme]');if(!b)return;
+  pickTheme(b.dataset.tptheme);
+  $$('#tpList .tp-opt').forEach(x=>{const on=x.dataset.tptheme===SET.theme;x.classList.toggle('on',on);
+   const badge=x.querySelector('.badge');if(badge)badge.remove();
+   if(on)x.insertAdjacentHTML('beforeend','<span class="badge leaf">CURRENT</span>')})});
+ $('#tpGo').onclick=themePickDone;$('#tpSkip').onclick=themePickDone;
  $('#campZone').addEventListener('change',e=>{s.campZone=e.target.value;saveSet();tickClock();renderCbs()});
  $('#thSelect').addEventListener('change',e=>{s.threshold=+e.target.value;$('#thLabel').textContent=s.threshold?'$'+s.threshold:'none';
   saveSet();renderStage();renderQual();renderVerdict()});
@@ -5155,6 +5257,11 @@ function bind(){const s=SET;
  qv.addEventListener('dblclick',()=>{document.documentElement.style.removeProperty('--rightW');store.set('qualW',0)});
  const savedQW=store.get('qualW',0);if(savedQW)setQualW(savedQW,false);
  document.addEventListener('input',e=>{
+  /* WO28: prospect card — label + power-phrase lines commit live (browser-local). */
+  const ml=e.target.closest&&e.target.closest('[data-mslabel]');
+  if(ml){if(U.msView!=null&&MIND[U.msView]){MIND[U.msView].t=ml.value.slice(0,24);saveMind();renderMind()}return}
+  const me=e.target.closest&&e.target.closest('[data-msed]');
+  if(me){if(U.msView!=null&&MIND[U.msView]){const l=MIND[U.msView].lines[+me.dataset.msed];if(l){l.t=me.textContent;saveMind()}}return}
   const ed=e.target.closest('[data-ed]');if(ed){setPath(ed.dataset.ed,ed.textContent);return}
   const oe=e.target.closest('[data-oed]');if(oe){const p=oe.dataset.oed.split('.');setOPath(p[0],p.slice(1).join('.'),oe.textContent);return}
   const ce=e.target.closest('[data-cated]');if(ce){const p=ce.dataset.cated.split('.');if(CATS[p[0]]){CATS[p[0]][p[1]]=ce.textContent;persistSoon()}return}
@@ -5171,6 +5278,12 @@ function bind(){const s=SET;
    pfRenameCommit(pfi.dataset.pfname,pfi.value,!!inList);return}
   if(q&&q.dataset&&q.dataset.saddr!==undefined){CO.sites[+q.dataset.saddr].v=q.value;saveCo();debouncedTokens();return}
   if(q&&q.dataset&&q.dataset.slabel!==undefined){CO.sites[+q.dataset.slabel].l=q.value.trim()||('Site '+((+q.dataset.slabel)+1));saveCo();renderCoChips();return}
+  /* WO28: prospect line blur — same trailing {{CUE}} normalization as script lines. */
+  const mfe=q&&q.closest&&q.closest('[data-msed]');
+  if(mfe){if(U.msView!=null&&MIND[U.msView]){const l=MIND[U.msView].lines[+mfe.dataset.msed];
+   if(l){const c=splitCue(mfe.textContent);if(c.cue){l.t=c.t;l.cue=c.cue}saveMind();renderStage()}}return}
+  const mfl=q&&q.closest&&q.closest('[data-mslabel]');
+  if(mfl){if(U.msView!=null&&MIND[U.msView]&&!MIND[U.msView].t.trim()){MIND[U.msView].t=(U.msOld||'STAGE').slice(0,24);saveMind();renderMind();renderStage()}return}
   /* WO21 item 1a: typing {{WORD}} at the end of a script line normalizes into the line's cue
      field on blur — the gold pill appears in place, same as the ＋ cue buttons produce. */
   const edEl=e.target.closest&&e.target.closest('[data-ed]');
@@ -5183,7 +5296,6 @@ function bind(){const s=SET;
   if(!$('#shiftPop').hidden&&T.closest&&!T.closest('#shiftPop')&&!T.closest('#btnShift'))closeShiftPop();
   if(!$('#breakPop').hidden&&T.closest&&!T.closest('#breakPop')&&!T.closest('#btnBreak')){$('#breakPop').hidden=true;$('#btnBreak').setAttribute('aria-expanded','false')}
   if(!$('#hotkeyPop').hidden&&T.closest&&!T.closest('#hotkeyPop')&&!T.closest('#btnHotkeys')){$('#hotkeyPop').hidden=true;$('#btnHotkeys').setAttribute('aria-expanded','false')}
-  if(!$('#msPop').hidden&&T.closest&&!T.closest('#msPop')&&!T.closest('[data-msedit]')&&!T.closest('[data-msadd]'))msClose();
   const hc=T.closest('[data-hkcap]');if(hc){keyCapStart(hc.dataset.hkcap);return}
   const sf=T.closest('[data-sfx]');if(sf){SFX.play(sf.dataset.sfx);return}
   const pa=T.closest('[data-pfactivate]');if(pa){activate(pa.dataset.pfactivate);setPf(false);return}
@@ -5276,15 +5388,23 @@ function bind(){const s=SET;
   const obh=T.closest('.obr-h');if(obh){obh.parentElement.classList.toggle('open');return}
   /* WO27: Prospect Stage editor — ✕ remove / ＋ add / swatch recolor / tile opens the editor.
      Order matters: ✕ inside a tile must win over the tile's own edit click. */
-  const msx=T.closest('[data-msdel]');if(msx){const i=+msx.dataset.msdel;msClose();
+  const msx=T.closest('[data-msdel]');if(msx){const i=+msx.dataset.msdel;
    if(MIND.length<=1){toast('Keep at least one prospect stage','warn');return}
-   const st=MIND.splice(i,1)[0];saveMind();renderMind();
+   const st=MIND.splice(i,1)[0];
+   if(U.msView===i){U.msView=null;U.msCardEdit=false}else if(U.msView!=null&&U.msView>i)U.msView--;
+   saveMind();renderMind();renderStage();
    toast('Stage removed — '+st.t,'warn',{label:'Undo',fn:()=>{MIND.splice(Math.min(i,MIND.length),0,st);saveMind();renderMind()}});return}
   if(T.closest('[data-msadd]')){if(MIND.length>=12){toast('Maximum 12 prospect stages','warn');return}
-   MIND.push({t:'NEW STAGE',h:120});saveMind();renderMind();msOpen(MIND.length-1);return}
-  const msh=T.closest('[data-mshue]');if(msh){if(U.msEdit!=null&&MIND[U.msEdit]){MIND[U.msEdit].h=+msh.dataset.mshue;saveMind();renderMind();
-   $('#msLabel').focus()}return}
-  const mse=T.closest('[data-msedit]');if(mse){msOpen(+mse.dataset.msedit);return}
+   MIND.push({t:'NEW STAGE',h:120,lines:[]});saveMind();renderMind();msOpenCard(MIND.length-1,true);return}
+  const msh=T.closest('[data-mshue]');if(msh){if(U.msView!=null&&MIND[U.msView]){MIND[U.msView].h=+msh.dataset.mshue;saveMind();renderMind();renderStage()}return}
+  if(T.closest('[data-mscardedit]')){U.msCardEdit=!U.msCardEdit;renderStage();
+   if(U.msCardEdit){const li=$('#stageCard [data-mslabel]');if(li){li.focus();li.select()}}return}
+  if(T.closest('[data-msclose]')){msCloseCard();return}
+  if(T.closest('[data-mslineadd]')){if(U.msView!=null&&MIND[U.msView]){const ls=MIND[U.msView].lines;
+   if(ls.length>=30){toast('Maximum 30 lines per prospect state','warn');return}
+   ls.push({t:'New power phrase.',cue:''});saveMind();renderStage()}return}
+  const msld=T.closest('[data-mslinedel]');if(msld){if(U.msView!=null&&MIND[U.msView]){MIND[U.msView].lines.splice(+msld.dataset.mslinedel,1);saveMind();renderStage()}return}
+  const mse=T.closest('[data-msedit]');if(mse){msOpenCard(+mse.dataset.msedit,false);return}
   if(T.closest('#btnMind')){const open=$('#mindBar').classList.toggle('open');
    $('#btnMind').setAttribute('aria-expanded',String(open));$('#mindStates').setAttribute('aria-hidden',String(!open));return}
   const pn=T.closest('[data-pin]');if(pn){const o=OBJ.find(x=>x.id===pn.dataset.pin);
@@ -5397,15 +5517,17 @@ function bind(){const s=SET;
   if(!$('#featPop').hidden){if(e.key==='Escape'){e.preventDefault();SFX.play('cancel');hideFeatures(true)}return}
   if(!$('#intro').hidden){if(e.key==='Escape'){e.preventDefault();SFX.play('cancel');hideIntro(true)}return}
   if(comboMatch(e,SET.shiftKey)){e.preventDefault();SFX.play('confirm');shiftToggle();return}
-  if(e.key==='Escape'){if(!$('#msPop').hidden){msClose();return}if(!$('#shiftPop').hidden){closeShiftPop();return}if(!$('#breakPop').hidden){$('#breakPop').hidden=true;$('#btnBreak').setAttribute('aria-expanded','false');return}
+  if(e.key==='Escape'){if(!$('#shiftPop').hidden){closeShiftPop();return}if(!$('#breakPop').hidden){$('#breakPop').hidden=true;$('#btnBreak').setAttribute('aria-expanded','false');return}
    if(!$('#hotkeyPop').hidden){$('#hotkeyPop').hidden=true;$('#btnHotkeys').setAttribute('aria-expanded','false');return}}
   if(keyMatch(e,SET.keys.newcall)){e.preventDefault();SFX.play('confirm');newCall();return}
-  if(e.key==='Escape'){if(!$('#bookPop').hidden){closeBookPop();return}if(U.drawer){closeDrawer();return}if(U.pfOpen){setPf(false);return}if(U.coOpen){setCo(false);return}}
+  if(e.key==='Escape'){if(!$('#themePick').hidden){themePickDone();return}if(!$('#bookPop').hidden){closeBookPop();return}if(U.msView!=null){msCloseCard();return}if(U.drawer){closeDrawer();return}if(U.pfOpen){setPf(false);return}if(U.coOpen){setCo(false);return}}
   const g=e.target.closest&&e.target.closest('[data-gate]');
   if(g&&(e.key==='Enter'||e.key===' ')){e.preventDefault();const k=g.dataset.gate;S.gates[k]=!S.gates[k];
    saveGates();renderGates();renderVerdict();SFX.play(S.gates[k]?'on':'off');return}
   const msK=e.target.closest&&e.target.closest('[data-msedit]');
-  if(msK&&(e.key==='Enter'||e.key===' ')){e.preventDefault();msOpen(+msK.dataset.msedit);return}
+  if(msK&&(e.key==='Enter'||e.key===' ')){e.preventDefault();msOpenCard(+msK.dataset.msedit,false);return}
+  const msL=e.target.closest&&e.target.closest('[data-mslabel]');
+  if(msL&&e.key==='Enter'){e.preventDefault();U.msCardEdit=false;renderStage();return}
   if(typing)return;
   if(keyMatch(e,SET.keys.edit)){SFX.play('cursor');setEdit(!U.editScript);return}
   if(keyMatch(e,SET.keys.obj)){if(S.active!=='obj'){U.nav={level:'pad',cat:null,id:null};U.q='';$('#objSearch').value='';setActive('obj')}else setActive(null);return}
@@ -5608,6 +5730,39 @@ function closeBookPop(){$('#bookPop').hidden=true}
 
 /* The handoff event fires only after navigation is actually initiated. Reopening for
    the same lead session never creates a second credit (client guard + DB uniqueness). */
+/* WO28 item 2: celebration — fires only when the calendar actually opens (never on
+   cancel/reopen). Scenes alternate per browser: odd = fade to black → lights up +
+   confetti burst; even = confetti + balloons floating up from the bottom. ~4s happy
+   music via the synth (respects the mute setting). Never blocks the booking tab. */
+let CELN=store.get('celN',0);
+function celebrate(){
+ CELN++;store.set('celN',CELN);SFX.play('celebrate');
+ if(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+ const old=$('#celLayer');if(old)old.remove();
+ const layer=document.createElement('div');layer.id='celLayer';document.body.appendChild(layer);
+ const EM=['🎉','🎊','✨','🎈','🥳','⭐'];
+ if(CELN%2===1){
+  const b=document.createElement('div');b.className='cel-black';layer.appendChild(b);
+  for(let i=0;i<26;i++){const s=document.createElement('span');s.className='cel-p cel-burst';
+   s.textContent=EM[i%EM.length];
+   const a=Math.random()*Math.PI*2,r=90+Math.random()*240;
+   s.style.setProperty('--dx',Math.cos(a)*r+'px');
+   s.style.setProperty('--dy',(Math.sin(a)*r*.6+150)+'px');
+   s.style.setProperty('--rot',(Math.random()*360-180)+'deg');
+   s.style.setProperty('--dur',(1.2+Math.random()*.9)+'s');
+   s.style.setProperty('--del',(.85+Math.random()*.25)+'s');
+   s.style.fontSize=(14+Math.random()*16)+'px';layer.appendChild(s)}
+ }else{
+  for(let i=0;i<26;i++){const s=document.createElement('span');s.className='cel-p cel-float';
+   s.textContent=i%3===0?'🎈':EM[i%EM.length];
+   s.style.left=(2+Math.random()*94)+'%';
+   s.style.setProperty('--sway',(Math.random()*120-60)+'px');
+   s.style.setProperty('--rot',(Math.random()*40-20)+'deg');
+   s.style.setProperty('--dur',(2.6+Math.random()*1.6)+'s');
+   s.style.setProperty('--del',(Math.random()*.7)+'s');
+   s.style.fontSize=(16+Math.random()*20)+'px';layer.appendChild(s)}
+ }
+ setTimeout(()=>layer.remove(),4800)}
 function bookNavigate(url){
  let win=null;
  try{win=window.open('about:blank','_blank')}catch(e){win=null}
@@ -5621,7 +5776,7 @@ function bookCreditInitiated(){
   payload:{script:clone(SCRIPT),obj:clone(OBJ),cats:clone(CATS)}};
  WO24.handoff=h;wo24SaveHandoff();
  closeBookPop();
- wo24SendHandoff(h,1)}
+ wo24SendHandoff(h,1);celebrate()}
 $('#btnBookCal').onclick=openBookPreflight;
 $('#bookCancel').onclick=closeBookPop;
 $('#bookPop').addEventListener('click',e=>{if(e.target.id==='bookPop')closeBookPop()});
@@ -5809,7 +5964,7 @@ renderCbs();renderTimer();rebuildTranscript();renderLive();applyLayout();applyPa
 $('#rawTabScript').classList.add('on');
 setInterval(heartbeat,1000);
 if(store.get('gateSeen',false)){
- $('#gate').hidden=true;$('#app').classList.add('on');renderAll();setActive(S.active||'obj',true);measure();armWorkTracking();calInit();
+ $('#gate').hidden=true;$('#app').classList.add('on');renderAll();setActive(S.active||'obj',true);measure();armWorkTracking();calInit();maybeThemePick();
  if(leadHasData())toast('Draft checklist restored','ok');
  if(pending().length)toast(pending().length+' callbacks armed — alarm '+SET.alarmLead+' min before','ok');
 }else{gAct(1)}

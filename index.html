@@ -519,14 +519,15 @@ body.editing #scriptScroll{background:linear-gradient(180deg,var(--tint-honey),t
 #rail::before{content:"";position:absolute;left:14px;right:14px;top:21px;height:3px;border-radius:2px;
   background:repeating-linear-gradient(90deg,var(--line2) 0 10px,transparent 10px 18px);animation:conv 1.7s linear infinite;opacity:.85}
 @keyframes conv{to{background-position:18px 0}}
-/* Prospect Stage tiles (work order 10): sit UNDER the stage rail (01 HOOK … 09 BANK),
-   inside the script scroll. Hidden by default; the button expands them horizontally
-   over the same `conv` conveyor line as the rail. The field and each tile are color
-   coded red → yellow → green (hue 0→120 across the 8 tiles) to guide the agent.
-   Tiles carry their own light background + dark text so they stay readable in every
-   theme (including dark). 8px type + flexible tiles keep one row at most monitor
-   widths; long labels ellipsize with the full text in the title. */
-#mindBar{display:flex;align-items:center;gap:8px;padding:0 2px 10px}
+/* Prospect Stage tiles (work order 10; user-authored since WO27): sit UNDER the stage
+   rail (01 HOOK … 09 BANK), inside the script scroll. Hidden by default; the button
+   expands them horizontally over the same `conv` conveyor line as the rail. Defaults
+   run red → green (INTEREST · EMOTION · DESIRE · TRUST · URGENCY); each tile's hue is
+   inline (--h) and editable via a 7-swatch picker. Tiles carry their own light
+   background + dark text so they stay readable in every theme (including dark).
+   8px type + flexible tiles keep one row at most monitor widths; long labels ellipsize
+   with the full text in the title. */
+#mindBar{display:flex;align-items:center;gap:8px;padding:0 2px 10px;position:relative}
 #btnMind{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:8.5px;letter-spacing:.12em}
 #btnMind .car{display:inline-block;transition:transform .25s}
 #mindBar.open #btnMind .car{transform:rotate(90deg)}
@@ -540,11 +541,26 @@ body.editing #scriptScroll{background:linear-gradient(180deg,var(--tint-honey),t
   background:linear-gradient(90deg,hsla(0,80%,55%,.14),hsla(51,90%,50%,.14),hsla(120,70%,40%,.14))}
 .ms-track::before{content:"";position:absolute;left:8px;right:8px;top:50%;height:2px;margin-top:-1px;border-radius:2px;
   background:repeating-linear-gradient(90deg,var(--line2) 0 10px,transparent 10px 18px);animation:conv 1.7s linear infinite;opacity:.85}
-.ms{position:relative;z-index:1;flex:1 1 0;min-width:0;text-align:center;font-size:8px;font-weight:bold;letter-spacing:.03em;
-  background:hsl(var(--h),75%,88%);border:1px solid hsl(var(--h),55%,52%);color:hsl(var(--h),85%,20%);border-radius:8px;padding:2px 4px;
-  white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.ms:nth-child(1){--h:0}.ms:nth-child(2){--h:17}.ms:nth-child(3){--h:34}.ms:nth-child(4){--h:51}
-.ms:nth-child(5){--h:69}.ms:nth-child(6){--h:86}.ms:nth-child(7){--h:103}.ms:nth-child(8){--h:120}
+.ms{position:relative;z-index:1;flex:1 1 0;min-width:0;display:flex;align-items:center;justify-content:center;gap:3px;
+  font-size:8px;font-weight:bold;letter-spacing:.03em;cursor:pointer;
+  background:hsl(var(--h),75%,88%);border:1px solid hsl(var(--h),55%,52%);color:hsl(var(--h),85%,20%);border-radius:8px;padding:2px 4px}
+.ms .ms-t{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ms:focus-visible{outline:2px solid var(--honey);outline-offset:1px}
+/* WO27: tiles are user-authored — ✕ removes, ＋ appends, click opens the label + color editor.
+   Hue comes from an inline --h per tile (the old fixed 8-tile nth-child ramp is gone). */
+.ms .ms-x{flex:none;border:none;background:transparent;color:inherit;opacity:.5;font-size:7px;line-height:1;cursor:pointer;padding:0 1px;font-family:inherit}
+.ms .ms-x:hover{opacity:1}
+.ms-add{flex:0 0 auto;position:relative;z-index:1;border:1px dashed var(--line2);background:var(--surf);color:var(--mut);
+  border-radius:8px;font-size:9px;font-weight:bold;padding:2px 7px;cursor:pointer;font-family:inherit}
+.ms-add:hover{border-color:var(--leaf);color:var(--forest)}
+#msPop{position:absolute;top:100%;left:0;z-index:40;width:220px;display:flex;flex-direction:column;gap:7px;
+  background:var(--surf);border:1px solid var(--line2);border-radius:10px;box-shadow:var(--shadow2);padding:9px}
+#msPop[hidden]{display:none}
+#msPop input{width:100%;font-size:11px;font-weight:bold}
+.ms-sw{display:flex;gap:5px}
+.ms-sw button{width:20px;height:20px;border-radius:50%;border:2px solid transparent;cursor:pointer;padding:0;
+  background:hsl(var(--h),75%,70%)}
+.ms-sw button.on{border-color:var(--ink);box-shadow:0 0 0 2px var(--surf),0 0 0 3px var(--line2)}
 .rchip{position:relative;z-index:1;flex:none;display:flex;flex-direction:column;align-items:center;gap:3px;cursor:pointer;
   background:transparent;border:none;font-family:inherit;color:var(--faint);padding:2px 4px;transition:.15s}
 .rchip .n{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font-size:10.5px;font-weight:bold;
@@ -1691,16 +1707,11 @@ body.editing #btnEdit,body.editing #edDone{animation:wob .4s ease-in-out infinit
         <div id="rail"></div>
         <div id="mindBar">
           <button class="btn tiny" id="btnMind" aria-expanded="false" aria-controls="mindStates" aria-label="Prospect Stage — expand or collapse the tiles" title="The prospect's stage — press to expand">🧠 <span class="ms-label">PROSPECT STAGE</span> <span class="car">▸</span></button>
-          <div id="mindStates" aria-hidden="true"><div class="ms-track">
-            <span class="ms" title="Guarded">Guarded</span>
-            <span class="ms" title="Willing to Talk">Willing to Talk</span>
-            <span class="ms" title="Feeling Understood">Feeling Understood</span>
-            <span class="ms" title="Seeing the Problem Clearly">Seeing PRBLM Clearly</span>
-            <span class="ms" title="Wanting a Better Way">Wanting a Better Way</span>
-            <span class="ms" title="Seeing a Possible Fit">Seeing Possible Fit</span>
-            <span class="ms" title="Feeling Reassured">Feeling Reassured</span>
-            <span class="ms" title="Ready for the Next Step">RDY 4 Next Step</span>
-          </div></div>
+          <div id="mindStates" aria-hidden="true"><div class="ms-track" id="msTrack"></div></div>
+          <div id="msPop" hidden>
+            <input type="text" id="msLabel" maxlength="24" placeholder="Stage label" aria-label="Prospect stage label">
+            <div class="ms-sw" id="msSw" role="group" aria-label="Tile color"></div>
+          </div>
         </div>
         <div id="stageCard"></div>
         <div id="dncBanner">🚫 <b>DNC selected.</b> Honor any clear no-contact request — mark Do Not Call in the dialer now (TCPA). Say: “No problem at all — I'll put you on the do-not-call list right now so we don't contact you again. Have a good day.”</div>
@@ -2745,7 +2756,7 @@ let S={stage:0,lead:store.get('lead',null)||{},ctx:store.get('ctx',{}),custom:st
 FIELDS.forEach(f=>{if(f.k!=='datetime'&&S.lead[f.k]===undefined)S.lead[f.k]=''});
 if(!S.lead.date)S.lead.date='';if(!S.lead.time)S.lead.time='';
 seedDefPins(P); // WO18: the shipped Focus Pins load with the active profile on boot
-let U={drawer:null,cfgOpen:true,rightOpen:true,qualOpen:true,coOpen:false,coLabels:false,pfOpen:false,pfRename:null,heardOpen:true,
+let U={drawer:null,cfgOpen:true,rightOpen:true,qualOpen:true,coOpen:false,coLabels:false,pfOpen:false,pfRename:null,msEdit:null,msOld:'',heardOpen:true,
  nav:{level:'pad',cat:null,id:null},q:'',editScript:false,editObj:false,editPiv:false,rawMode:'script',
  cbQ:'',cbFilter:'upcoming',cbSort:'soon',cbSel:new Set(),cbEdit:null,cbLead:null,cbCtx:null};
 let lastFire={},timerInt=null,undoCall=null,brainBusy=false,interimEl=null,hSeq=0,callStart=Date.now(),baseTitle=document.title;
@@ -4290,6 +4301,35 @@ function pfRenameCommit(id,val,noRender){const p=PROFILES.find(x=>x.id===id);U.p
  if(p&&name&&name!==p.name){const old=p.name;p.name=name;saveProfiles();
   toast('Renamed — '+name,'ok',{label:'Undo',fn:()=>{p.name=old;saveProfiles();renderProfiles();toast('Name restored — '+old,'warn')}})}
  if(!noRender)renderProfiles()}
+/* WO27: Prospect Stage tiles are user-authored. Browser-global (store 'mind'), NOT part
+   of the campaign export — the export key set is unchanged. Defaults: INTEREST · EMOTION ·
+   DESIRE · TRUST · URGENCY on a red→green ramp; 7-swatch picker; ✕ removes (min 1, Undo);
+   ＋ appends (max 12). Click a tile → #msPop label input + swatches; Enter/Esc/click-away closes. */
+const MS_HUES=[0,25,51,90,120,215,270];
+const MS_HUE_NAMES=['Red','Orange','Amber','Lime','Green','Blue','Violet'];
+const MS_DEF=[{t:'INTEREST',h:0},{t:'EMOTION',h:25},{t:'DESIRE',h:51},{t:'TRUST',h:90},{t:'URGENCY',h:120}];
+let MIND=(()=>{const v=store.get('mind',null);
+ if(Array.isArray(v)&&v.length){const ok=v.filter(x=>x&&typeof x.t==='string'&&x.t.trim()&&isFinite(+x.h))
+  .map(x=>({t:String(x.t).slice(0,24),h:Math.max(0,Math.min(360,Math.round(+x.h)))})).slice(0,12);
+  if(ok.length)return ok}
+ return clone(MS_DEF)})();
+const saveMind=()=>store.set('mind',MIND);
+function renderMind(){
+ $('#msTrack').innerHTML=MIND.map((m,i)=>'<span class="ms" role="button" tabindex="0" data-msedit="'+i+'" style="--h:'+m.h+'" title="'+esc(m.t)+' — click to edit"><span class="ms-t">'+esc(m.t)+'</span><button class="ms-x" data-msdel="'+i+'" title="Remove this stage" aria-label="Remove '+esc(m.t)+'">✕</button></span>').join('')
+  +'<button class="ms-add" data-msadd="1" title="Add a prospect stage" aria-label="Add a prospect stage">＋</button>';
+ if(U.msEdit!=null&&!$('#msPop').hidden&&MIND[U.msEdit])msPopMark()}
+function msPopMark(){$$('#msSw [data-mshue]').forEach(b=>b.classList.toggle('on',+b.dataset.mshue===MIND[U.msEdit].h))}
+function msOpen(i){if(!MIND[i])return;msClose();U.msEdit=i;U.msOld=MIND[i].t;
+ const pop=$('#msPop');pop.hidden=false;
+ $('#msLabel').value=MIND[i].t;msPopMark();
+ const bar=$('#mindBar').getBoundingClientRect(),tile=$('#msTrack [data-msedit="'+i+'"]');
+ if(tile){const r=tile.getBoundingClientRect();
+  pop.style.left=Math.max(0,Math.min(r.left-bar.left,bar.width-224))+'px'}
+ $('#msLabel').focus();$('#msLabel').select()}
+function msClose(){if($('#msPop').hidden)return;
+ const i=U.msEdit;
+ if(i!=null&&MIND[i]&&!MIND[i].t.trim()){MIND[i].t=(U.msOld||'STAGE').slice(0,24);saveMind()}
+ U.msEdit=null;$('#msPop').hidden=true;renderMind()}
 function setCo(o){U.coOpen=o;document.body.classList.toggle('co-open',o);$('#btnCompany').classList.toggle('on',o);if(o){U.pfOpen=false;document.body.classList.remove('pf-open')}measure()}
 
 let DIRTY=false;
@@ -4489,7 +4529,7 @@ function newCall(){const had=leadHasData()||S.concerns.length,wantCb=S.outcome==
    undoCall=null;
    $('#outcomeSelect').value=S.outcome;$('#btnSetCb').hidden=S.outcome!=='callback';
    renderStage();renderTimer();renderQual();renderPins();rebuildTranscript();saveLead();saveCtx();saveGates();toast('Previous call restored','ok')}})}
-function renderAll(){renderCo();renderProfiles();renderStage();renderPivots();renderDeck();renderQual();renderCbs();
+function renderAll(){renderCo();renderProfiles();renderMind();renderStage();renderPivots();renderDeck();renderQual();renderCbs();
  renderTimer();rebuildTranscript();renderLive();applyLayout();applyPanels();objCount()}
 
 function renderFields(){$('#fieldList').innerHTML=FIELDS.map((f,i)=>
@@ -4788,8 +4828,8 @@ document.addEventListener('pointerdown',e=>{
  const row=e.target.closest('#deckScroll .orow');
  if(row){dragArm(e,document.getElementById('deckScroll'),row,'.orow',commitRowOrder,false)}
 },true);
-const HIT='button,a,input,select,textarea,summary,[role="button"],[role="checkbox"],[data-copy],[data-openobj],[data-nav-cat],[data-nav-home],[data-nav-back],[data-stage],[data-nav],[data-gate],[data-yn],[data-check-q],[data-focus],[data-focus-q],[data-region],[data-cocopy],[data-sfx],[data-spiel],[data-pin],[data-unpin],[data-clearpins],[data-pindone],[data-concern],[data-cbq],[data-cbsel],[data-cbdone],[data-cbreopen],[data-cbload],[data-cbedit],[data-cbrearm],[data-cbdel],[data-view],[data-delview],[data-delconcern],[data-tc],[data-close],[data-qual-jump],[data-hfield],[data-hrevert],[data-pfactivate],[data-flddel],[data-addline],[data-delline],[data-addcue],[data-addcueblk],[data-oaddcue],[data-addbranch],[data-delbranch],[data-addsay],[data-delsay],[data-addblock],[data-delblock],[data-addstage],[data-delstage],[data-addphrase],[data-objdone],[data-addobj],[data-oaddsay],[data-odelsay],[data-odelobj],.sline,.osay,.branch-head,.obr-h,.padtile,.orow,.rchip,.pivot,.bankchip,.qcheck,.grow,.deck-rail,.viewchip,.ctxchip,.conchip,.sfxc,.cbq,.tgl,.gpath,.gdrop,.glink,.gbtn,#divider,#qualDivider,#qualHead,#profPill,#themeSelect2,#objHeadHit,#objTotal3,#liveHeadHit,[data-expandpin],.fld-grip';
-const BADSEL='.btn.bad,[data-cbdel],[data-delconcern],[data-delview],[data-hrevert],[data-delline],[data-delbranch],[data-delsay],[data-delblock],[data-delstage],[data-odelsay],[data-odelobj],[data-flddel],#btnClearQual,#btnCbDelSel,#btnCbClearDone,#btnCbClearSamples,#btnStopAlarm,#abStop,#btnPfDel,#edRevert';
+const HIT='button,a,input,select,textarea,summary,[role="button"],[role="checkbox"],[data-copy],[data-openobj],[data-nav-cat],[data-nav-home],[data-nav-back],[data-stage],[data-nav],[data-gate],[data-yn],[data-check-q],[data-focus],[data-focus-q],[data-region],[data-cocopy],[data-sfx],[data-spiel],[data-pin],[data-unpin],[data-clearpins],[data-pindone],[data-concern],[data-cbq],[data-cbsel],[data-cbdone],[data-cbreopen],[data-cbload],[data-cbedit],[data-cbrearm],[data-cbdel],[data-view],[data-delview],[data-delconcern],[data-tc],[data-close],[data-qual-jump],[data-hfield],[data-hrevert],[data-pfactivate],[data-msedit],[data-flddel],[data-addline],[data-delline],[data-addcue],[data-addcueblk],[data-oaddcue],[data-addbranch],[data-delbranch],[data-addsay],[data-delsay],[data-addblock],[data-delblock],[data-addstage],[data-delstage],[data-addphrase],[data-objdone],[data-addobj],[data-oaddsay],[data-odelsay],[data-odelobj],.sline,.osay,.branch-head,.obr-h,.padtile,.orow,.rchip,.pivot,.bankchip,.qcheck,.grow,.deck-rail,.viewchip,.ctxchip,.conchip,.sfxc,.cbq,.tgl,.gpath,.gdrop,.glink,.gbtn,#divider,#qualDivider,#qualHead,#profPill,#themeSelect2,#objHeadHit,#objTotal3,#liveHeadHit,[data-expandpin],.fld-grip';
+const BADSEL='.btn.bad,[data-cbdel],[data-msdel],[data-delconcern],[data-delview],[data-hrevert],[data-delline],[data-delbranch],[data-delsay],[data-delblock],[data-delstage],[data-odelsay],[data-odelobj],[data-flddel],#btnClearQual,#btnCbDelSel,#btnCbClearDone,#btnCbClearSamples,#btnStopAlarm,#abStop,#btnPfDel,#edRevert';
 const CANCELSEL='[data-close],#btnDeckClose,#btnDeckCollapse,#btnLiveClose,#btnLiveCollapse,#btnCoClose,#btnPfClose,#btnCbCancel,#btnQualClose,[data-spiel="dismiss"],#btnCfgHide,#back1,#back2,#gSkip,#objHeadHit,#objTotal3,#liveHeadHit';
 const OKSEL='.btn.sun,.btn.grid,.btn.honey,.gbig,#btnCbSave,#btnViewOk,[data-cbdone],[data-spiel="done"],#abDone,#btnConfirmFilled,#btnTestAlarm,#rawApply,#edDone,#btnFieldsReset,#btnSystemAudio,#btnGateSystem';
 const NAVSEL='[data-stage],[data-nav],[data-nav-cat],[data-openobj],.padtile,.orow,.pivot,.rchip,[data-nav-home],[data-nav-back],#toStep2';
@@ -4816,6 +4856,10 @@ function setEdit(on){if(!on){clearTimeout(persistT);persist()}U.editScript=on;do
  $('#btnEdit').innerHTML=on?'<span class="edit-icon" aria-hidden="true">✓</span> <span class="lbl">Done editing</span>':'<span class="edit-icon" aria-hidden="true">✎</span> <span class="lbl">Edit script</span>';
  renderStage();if(on)toast('Live edit on — every change saves as you type','ok')}
 function bind(){const s=SET;
+ /* WO27: Prospect Stage editor — swatches built once; label commits live as you type. */
+ $('#msSw').innerHTML=MS_HUES.map((h,i)=>'<button type="button" data-mshue="'+h+'" style="--h:'+h+'" title="'+MS_HUE_NAMES[i]+'" aria-label="'+MS_HUE_NAMES[i]+'"></button>').join('');
+ $('#msLabel').addEventListener('input',e=>{if(U.msEdit!=null&&MIND[U.msEdit]){MIND[U.msEdit].t=e.target.value.slice(0,24);saveMind();renderMind()}});
+ $('#msLabel').addEventListener('keydown',e=>{if(e.key==='Enter'||e.key==='Escape'){e.preventDefault();e.stopPropagation();msClose()}});
  const tgl=(id,k,after)=>$(id).addEventListener('change',e=>{s[k]=e.target.checked;saveSet();if(after)after()});
  tgl('#tSfx','sfx',()=>{applySetUI();if(s.sfx)SFX.play('confirm')});
  tgl('#tHover','hoverSfx');tgl('#tType','typeSfx');tgl('#tRipple','ripple');
@@ -5139,6 +5183,7 @@ function bind(){const s=SET;
   if(!$('#shiftPop').hidden&&T.closest&&!T.closest('#shiftPop')&&!T.closest('#btnShift'))closeShiftPop();
   if(!$('#breakPop').hidden&&T.closest&&!T.closest('#breakPop')&&!T.closest('#btnBreak')){$('#breakPop').hidden=true;$('#btnBreak').setAttribute('aria-expanded','false')}
   if(!$('#hotkeyPop').hidden&&T.closest&&!T.closest('#hotkeyPop')&&!T.closest('#btnHotkeys')){$('#hotkeyPop').hidden=true;$('#btnHotkeys').setAttribute('aria-expanded','false')}
+  if(!$('#msPop').hidden&&T.closest&&!T.closest('#msPop')&&!T.closest('[data-msedit]')&&!T.closest('[data-msadd]'))msClose();
   const hc=T.closest('[data-hkcap]');if(hc){keyCapStart(hc.dataset.hkcap);return}
   const sf=T.closest('[data-sfx]');if(sf){SFX.play(sf.dataset.sfx);return}
   const pa=T.closest('[data-pfactivate]');if(pa){activate(pa.dataset.pfactivate);setPf(false);return}
@@ -5229,6 +5274,17 @@ function bind(){const s=SET;
    saveProfiles();renderPivots();if(U.nav.level==='one')renderDeck();return}
   const oo=T.closest('[data-openobj]');if(oo){openObj(oo.dataset.openobj);return}
   const obh=T.closest('.obr-h');if(obh){obh.parentElement.classList.toggle('open');return}
+  /* WO27: Prospect Stage editor — ✕ remove / ＋ add / swatch recolor / tile opens the editor.
+     Order matters: ✕ inside a tile must win over the tile's own edit click. */
+  const msx=T.closest('[data-msdel]');if(msx){const i=+msx.dataset.msdel;msClose();
+   if(MIND.length<=1){toast('Keep at least one prospect stage','warn');return}
+   const st=MIND.splice(i,1)[0];saveMind();renderMind();
+   toast('Stage removed — '+st.t,'warn',{label:'Undo',fn:()=>{MIND.splice(Math.min(i,MIND.length),0,st);saveMind();renderMind()}});return}
+  if(T.closest('[data-msadd]')){if(MIND.length>=12){toast('Maximum 12 prospect stages','warn');return}
+   MIND.push({t:'NEW STAGE',h:120});saveMind();renderMind();msOpen(MIND.length-1);return}
+  const msh=T.closest('[data-mshue]');if(msh){if(U.msEdit!=null&&MIND[U.msEdit]){MIND[U.msEdit].h=+msh.dataset.mshue;saveMind();renderMind();
+   $('#msLabel').focus()}return}
+  const mse=T.closest('[data-msedit]');if(mse){msOpen(+mse.dataset.msedit);return}
   if(T.closest('#btnMind')){const open=$('#mindBar').classList.toggle('open');
    $('#btnMind').setAttribute('aria-expanded',String(open));$('#mindStates').setAttribute('aria-hidden',String(!open));return}
   const pn=T.closest('[data-pin]');if(pn){const o=OBJ.find(x=>x.id===pn.dataset.pin);
@@ -5341,13 +5397,15 @@ function bind(){const s=SET;
   if(!$('#featPop').hidden){if(e.key==='Escape'){e.preventDefault();SFX.play('cancel');hideFeatures(true)}return}
   if(!$('#intro').hidden){if(e.key==='Escape'){e.preventDefault();SFX.play('cancel');hideIntro(true)}return}
   if(comboMatch(e,SET.shiftKey)){e.preventDefault();SFX.play('confirm');shiftToggle();return}
-  if(e.key==='Escape'){if(!$('#shiftPop').hidden){closeShiftPop();return}if(!$('#breakPop').hidden){$('#breakPop').hidden=true;$('#btnBreak').setAttribute('aria-expanded','false');return}
+  if(e.key==='Escape'){if(!$('#msPop').hidden){msClose();return}if(!$('#shiftPop').hidden){closeShiftPop();return}if(!$('#breakPop').hidden){$('#breakPop').hidden=true;$('#btnBreak').setAttribute('aria-expanded','false');return}
    if(!$('#hotkeyPop').hidden){$('#hotkeyPop').hidden=true;$('#btnHotkeys').setAttribute('aria-expanded','false');return}}
   if(keyMatch(e,SET.keys.newcall)){e.preventDefault();SFX.play('confirm');newCall();return}
   if(e.key==='Escape'){if(!$('#bookPop').hidden){closeBookPop();return}if(U.drawer){closeDrawer();return}if(U.pfOpen){setPf(false);return}if(U.coOpen){setCo(false);return}}
   const g=e.target.closest&&e.target.closest('[data-gate]');
   if(g&&(e.key==='Enter'||e.key===' ')){e.preventDefault();const k=g.dataset.gate;S.gates[k]=!S.gates[k];
    saveGates();renderGates();renderVerdict();SFX.play(S.gates[k]?'on':'off');return}
+  const msK=e.target.closest&&e.target.closest('[data-msedit]');
+  if(msK&&(e.key==='Enter'||e.key===' ')){e.preventDefault();msOpen(+msK.dataset.msedit);return}
   if(typing)return;
   if(keyMatch(e,SET.keys.edit)){SFX.play('cursor');setEdit(!U.editScript);return}
   if(keyMatch(e,SET.keys.obj)){if(S.active!=='obj'){U.nav={level:'pad',cat:null,id:null};U.q='';$('#objSearch').value='';setActive('obj')}else setActive(null);return}

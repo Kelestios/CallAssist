@@ -2,6 +2,25 @@
 
 Detailed per-work-order records moved here from PROJECT_CONTEXT.md (work order 22) so agents can read a compact operating manual first and open this file only when a task touches a specific feature's history. PROJECT_CONTEXT.md keeps the summary table, current implementation, pitfalls and pending work. Newest first. Every entry states what was actually tested (mocked vs real) and its known limits.
 
+### Work order 29 — booking gated on a saved calendar link + celebration moved to 📅 press — merged 2026-12-02
+
+Status: **merged to `main`** 2026-12-02 by fast-forward push under the work order's explicit authorization ("PUBLISHING: Push and merge") — commit `d969bce`, base `e090d6b` (WO28 merged record). Application blob `0faab8b318c95ba39f726fb2cc464b13a027f364`, verified on remote via `git ls-tree origin/main index.html`. NOT deployed.
+
+What changed (only the two requested items; `index.html` + harness setup seeds):
+1. **No saved calendar link → nothing opens.** Fresh/incognito browsers and the shipped defaults (Agency Script / Agent 1) carry an empty `CAL.url`; previously ✓ Open booking calendar still routed to the fixed HighLevel destination. Now `calBookLinked()` gates the ✓ button: unlinked → no navigation, no fallback link, no handoff event; a warn toast prompts **"Link Campaign Calendar to Route — save your booking link in Qualifiers ▸ Calendar"**, and the preflight shows the same prompt as its first row. Whitespace-only links count as unlinked. The preflight stays open for review. When a link IS saved, behavior is unchanged (fixed verified destination + query-key prefill; the saved link is the gate, not the destination — the verified keys belong to the mapped form).
+2. **Celebration moved to the 📅 Book Calendar press** (`openBookPreflight`), removed from `bookCreditInitiated` (✓ open). Scenes still alternate per press; the layer is pointer-transparent so the preflight stays usable through the fade. It fires on every 📅 press, including when unlinked (the press is the trigger the user asked for); ✓ open and reopen never celebrate. Handoff-credit semantics are untouched (still one per lead session, only on actual open).
+
+Checks actually performed (distinguish real vs mocked):
+- **22/22 mocked jsdom checks** (ephemeral `/tmp/qwenwork/wo25/jsdom-wo29.mjs`, fetch + window.open mocked, §5 recipe): full standard regression (Agency 8/24 pin-free; Agent 1 9/50/GIO/focus/5 pins; export keys; sanitize bogus ids; legacy import; F2 curation), fresh-browser gate (prompt row, ✓ opens nothing, toast, no handoff, no fallback, preflight stays open, Agency default also gated, whitespace link gated), celebration counts on 📅 presses only, linked ✓ opens prefilled URL without celebrating, reopen keeps single credit, layer auto-cleanup.
+- **11/11 REAL Chromium checks** (full Chromium 1209 over `http://127.0.0.1:8090`, fresh context = incognito-equivalent storage, HighLevel route-intercepted fixture): real 📅 click → preflight + prompt + celebration (screenshot); real ✓ click → **no new tab**, toast visible, no fallback; after saving a link, real ✓ opens the prefilled fixture tab and CELN does not change; F2 pins; export keys; zero page/console errors.
+- **WO24 suites re-run: 23/23 unit/API + 13/13 real-browser e2e.** Both harness setups now seed a saved `CAL.url` (the new intended precondition for booking flows — same pattern as the `introSeen`/`themePickDay` seeds); no test assertions changed.
+- `vm.Script` syntax check; `git diff --check` clean.
+- **Not run / UNVERIFIED:** mic/STT/Brain, live HighLevel/calendar network (fixture only), hosted deployment, touch input, audio by ear.
+
+Known limitations / follow-up:
+- The gate checks only that a booking link is saved (`CAL.url`) — a link-only calendar (no Calendar ID yet) passes the gate; slot scanning still needs the ID/resolver as before (§6). The destination stays the WO24 verified fixed form; routing to arbitrary saved slugs is NOT implemented (their query keys are unverified).
+- Celebrating on 📅 press means a celebration can play for a booking that is then cancelled or blocked by the gate — deliberate per the request.
+
 ### Work order 28 — prospect cards + drag reorder, booking celebration, theme=F2, daily theme picker — merged 2026-12-02
 
 Status: **merged to `main`** 2026-12-02 by fast-forward push with the user's approval ("Test for bugs, the push and merge") after a local preview + a dedicated bug-hunt pass — `main` = `1d5cb63` (implementation `e921b0e` + local docs record `c4c590c` + hardening `1d5cb63` + this merged record), base `869983a` (WO27 docs). Application blob `db45c9eda7a4cf0662e8ea6f202c41d2e25bfe73`, verified on remote via `git ls-tree origin/main index.html`. NOT deployed.

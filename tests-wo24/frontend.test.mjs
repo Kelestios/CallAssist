@@ -249,7 +249,7 @@ test('regressions: decks, export shape, F2 pins, hotkeys, read-only calendar unt
   assert.equal(w.eval("OBJ.filter(o=>o.cat==='catmx16zjsqovyq').length"), 2);
   assert.equal(w.eval('S.pins.length'), 5);
   const keys = Object.keys(JSON.parse(w.eval('JSON.stringify(fullProfile())'))).sort();
-  assert.deepEqual(keys, ['type', 'version', 'exported', 'name', 'kind', 'em', 'script', 'obj', 'cats', 'fields', 'gates', 'rules', 'pivPins', 'pivHide', 'pivOrd', 'pins', 'company', 'settings', 'calendar', 'views', 'shift'].sort());
+  assert.deepEqual(keys, ['type', 'version', 'exported', 'name', 'kind', 'em', 'script', 'obj', 'cats', 'fields', 'gates', 'rules', 'pivPins', 'pivHide', 'pivOrd', 'pins', 'company', 'settings', 'calendar', 'views', 'shift', 'mind'].sort());
   const pins = w.eval('S.pins.length');
   w.document.dispatchEvent(new w.KeyboardEvent('keydown', { key: 'F2', bubbles: true }));
   assert.equal(w.eval('S.pins.length'), pins);

@@ -1874,7 +1874,7 @@ body.editing #btnEdit,body.editing #edDone{animation:wob .4s ease-in-out infinit
         <li>A desk you close turns into a <b>vertical rail</b> on the right edge. Click the rail to bring it back — or map a key in <kbd>⌨️ Hotkeys</kbd>.</li>
         <li>🎙 <b>Live Transcription &amp; Focus Pins</b>: each pinned card has a <b>▲</b> that minimizes it to an <b>emoji + headline bar</b> (press the bar to expand), and a <b>long-press + drag</b> that reorders the stack — hardest objection on top.</li>
         <li>Drag the <b>⇄ divider</b> to trade script room for deck room. <kbd>⚙ SETTINGS</kbd> and <kbd>🗂 QUALIFICATIONS</kbd> slide the side panels open and shut.</li>
-        <li>Keys: <kbd>F2</kbd> new call · <kbd>← →</kbd> stages · <kbd>Ctrl+`</kbd> shift ⏯. Map edit / objections / qualifiers / callbacks yourself in <kbd>⌨️ Hotkeys</kbd> (Ctrl / Alt / Shift combos allowed).</li>
+        <li>Keys: <kbd>F2</kbd> new call · <kbd>← →</kbd> stages · <kbd>Ctrl+`</kbd> shift ⏯. Map edit / objections / qualifiers / callbacks / Live panel / Scripts &amp; Profiles / mute yourself in <kbd>⌨️ Hotkeys</kbd> (Ctrl / Alt / Shift combos allowed).</li>
       </ul></div>
       <div class="inCol"><h4>✎ Edit anything</h4><ul>
         <li>Press <kbd>✎ Edit script</kbd> (or your mapped key from <kbd>⌨️ Hotkeys</kbd>). Every line, coach note, stage title and branch turns clickable.</li>
@@ -2214,7 +2214,7 @@ const SETDEF={theme:'solar',threshold:150,campZone:'PT',clockZone:'PT',agent:'Jo
  sfx:true,sfxVol:65,sfxPack:'default',hoverSfx:false,typeSfx:true,ripple:true,ai:false,source:'browser',channel:'customer',lang:'en-US',
  sens:.45,cooldown:2.5,autoSpiel:true,autoFill:true,sticky:true,brainOn:false,readSize:17,spacing:'comfortable',
  deck:50,coach:true,tapLog:true,autoLog:true,shiftKey:'Ctrl+`',
- keys:{edit:'',obj:'',newcall:'F2',cb:'',qual:'',resume:'',next:'ArrowRight',prev:'ArrowLeft'}};
+ keys:{edit:'',obj:'',newcall:'F2',cb:'',qual:'',resume:'',next:'ArrowRight',prev:'ArrowLeft',live:'',pf:'',mute:''}};
 let BOOTED=false;
 const store={get(k,f){try{const v=localStorage.getItem('gceleste.v24.'+k);return v?JSON.parse(v):f}catch(e){return f}},
  set(k,v){try{localStorage.setItem('gceleste.v24.'+k,JSON.stringify(v));if(BOOTED)markDirty(k)}catch(e){}}};
@@ -4345,12 +4345,14 @@ function pfRenameCommit(id,val,noRender){const p=PROFILES.find(x=>x.id===id);U.p
  if(p&&name&&name!==p.name){const old=p.name;p.name=name;saveProfiles();
   toast('Renamed — '+name,'ok',{label:'Undo',fn:()=>{p.name=old;saveProfiles();renderProfiles();toast('Name restored — '+old,'warn')}})}
  if(!noRender)renderProfiles()}
-/* WO27/WO28: Prospect Stage tiles are user-authored. Browser-global (store 'mind'), NOT part
-   of the campaign export — the export key set is unchanged. Defaults: INTEREST · EMOTION ·
-   DESIRE · TRUST · URGENCY on a red→green ramp, each prefilled with power phrases for agents
-   who work off-script. WO28: a tile opens like a numbered stage (card in #stageCard, ✎ live
-   edit for label/color/lines); tiles long-press drag to reorder; ✕ removes (min 1, Undo);
-   ＋ appends (max 12) and opens the new card in edit mode. */
+/* WO27/WO28: Prospect Stage tiles are user-authored. Browser-global (store 'mind').
+   Defaults: INTEREST · EMOTION · DESIRE · TRUST · URGENCY on a red→green ramp, each
+   prefilled with power phrases for agents who work off-script. WO28: a tile opens like a
+   numbered stage (card in #stageCard, ✎ live edit for label/color/lines); tiles long-press
+   drag to reorder; ✕ removes (min 1, Undo); ＋ appends (max 12) and opens the new card in
+   edit mode. WO30: tiles + lines export with Save Work (`mind` key) and apply from files
+   ONLY on import (Load campaign / gate loader) — never on profile switch, same model as
+   company/settings/calendar. Legacy files without `mind` leave local tiles untouched. */
 const MS_HUES=[0,25,51,90,120,215,270];
 const MS_HUE_NAMES=['Red','Orange','Amber','Lime','Green','Blue','Violet'];
 const MS_DEF=[
@@ -4359,12 +4361,14 @@ const MS_DEF=[
  {t:'DESIRE',h:51,lines:[{t:'Imagine the bill dropping by a third — what would you do with that?',cue:''},{t:'What would you want fixed first if you could change one thing?',cue:''},{t:'So the goal is lower costs without risking the house — did I get that right?',cue:'MIRROR'}]},
  {t:'TRUST',h:90,lines:[{t:'Totally fair — check us out before you decide anything.',cue:''},{t:'I am with [COMPANY] — here is exactly what we do, and what we do not.',cue:''},{t:'Nothing to sign today — just the numbers, yours to keep either way.',cue:'NO PRESSURE'}]},
  {t:'URGENCY',h:120,lines:[{t:'The engineer is in your area this week — after that the next window is weeks out.',cue:''},{t:'Rates climb again soon — locking a lower number now beats waiting for it.',cue:''},{t:'Let us grab a slot before the calendar fills — morning or afternoon?',cue:'BOOK NOW'}]}];
-let MIND=(()=>{const v=store.get('mind',null);
+/* One validator for saved tiles AND imported `mind` (WO30): same shape rules everywhere. */
+function mindSan(v){
  const lines=x=>Array.isArray(x)?x.map(l=>typeof l==='string'?{t:l,cue:''}:(l&&typeof l==='object')?{t:String(l.t==null?'':l.t),cue:String(l.cue||'')}:{t:'',cue:''}).filter(l=>l.t.trim()).slice(0,30):[];
- if(Array.isArray(v)&&v.length){const ok=v.filter(x=>x&&typeof x.t==='string'&&x.t.trim()&&isFinite(+x.h))
+ if(!Array.isArray(v)||!v.length)return null;
+ const ok=v.filter(x=>x&&typeof x.t==='string'&&x.t.trim()&&isFinite(+x.h))
   .map(x=>({t:String(x.t).slice(0,24),h:Math.max(0,Math.min(360,Math.round(+x.h))),lines:lines(x.lines)})).slice(0,12);
-  if(ok.length)return ok}
- return clone(MS_DEF)})();
+ return ok.length?ok:null}
+let MIND=mindSan(store.get('mind',null))||clone(MS_DEF);
 const saveMind=()=>store.set('mind',MIND);
 function renderMind(){
  $('#msTrack').innerHTML=MIND.map((m,i)=>'<span class="ms'+(U.msView===i?' ms-cur':'')+'" role="button" tabindex="0" data-msedit="'+i+'" style="--h:'+m.h+'" title="'+esc(m.t)+' — click to open · hold to drag"><span class="ms-t">'+esc(m.t)+'</span><button class="ms-x" data-msdel="'+i+'" title="Remove this stage" aria-label="Remove '+esc(m.t)+'">✕</button></span>').join('')
@@ -4410,7 +4414,7 @@ function commitMindOrder(list){
 function setCo(o){U.coOpen=o;document.body.classList.toggle('co-open',o);$('#btnCompany').classList.toggle('on',o);if(o){U.pfOpen=false;document.body.classList.remove('pf-open')}measure()}
 
 let DIRTY=false;
-function markDirty(k){if(DIRTY)return;if(['profiles','set','co','lead','ctx','gates','deck','views','cal'].indexOf(String(k))<0)return;
+function markDirty(k){if(DIRTY)return;if(['profiles','set','co','lead','ctx','gates','deck','views','cal','mind'].indexOf(String(k))<0)return;
  DIRTY=true;workBadge()}
 function clearDirty(){DIRTY=false;workBadge()}
 function armWorkTracking(){BOOTED=true;clearDirty()}
@@ -4541,20 +4545,21 @@ function saveWork(){persist();saveLead();saveCtx();saveGates();saveSet();saveCo(
  const nm=(P.name||'campaign').replace(/\W+/g,'-').slice(0,40);
  download('callassist-'+nm+'-'+new Date().toISOString().slice(0,10)+'.json',JSON.stringify(fullProfile(),null,2),'application/json');
  clearDirty();SFX.play('save');
- toast('Saved — '+nm+'.json holds script, objections, qualifiers, addresses and sound','ok')}
+ toast('Saved — '+nm+'.json holds script, objections, qualifiers, prospect stages, addresses and sound','ok')}
 function importCampaign(text,fname){let j=null;try{j=JSON.parse(text)}catch(e){toast('That file is not valid JSON','bad');return}
  const s=sanitizeProfile(j,fname);
  if(s.err){toast(s.err,'bad');return}
- const p=s.p,prevId=activeId,stashP=clone(P),stashCO=clone(CO),stashSET=clone(SET),stashCAL=clone(CAL);
+ const p=s.p,prevId=activeId,stashP=clone(P),stashCO=clone(CO),stashSET=clone(SET),stashCAL=clone(CAL),stashMind=clone(MIND);
  const prof={id:uid('p'),name:p.name,kind:'custom',em:p.em,script:p.script,obj:p.obj,cats:colorCats(p.cats),
   fields:p.fields,gates:p.gates,rules:p.rules,pivPins:p.pivPins||[],pivHide:p.pivHide||[],pivOrd:p.pivOrd||[]};
  PROFILES.push(prof);saveProfiles();CO_FROM(p.company);if(p.settings)SET_FROM(p.settings);calApplyJ(p.cal);SHIFT_FROM(p.shift);
- activate(prof.id);PINS_FROM(p.pins);renderAll();clearDirty();
+ activate(prof.id);PINS_FROM(p.pins);MIND_FROM(p.mind);renderAll();clearDirty();
  toast('Loaded '+p.name+(s.warn.length?' · '+s.warn.join(', '):''),'ok',
   {label:'Undo',fn:()=>{const i=PROFILES.findIndex(x=>x.id===prof.id);if(i>=0)PROFILES.splice(i,1);
    Object.keys(CO).forEach(k=>delete CO[k]);Object.assign(CO,stashCO);coSync();saveCo();
    Object.keys(SET).forEach(k=>delete SET[k]);Object.assign(SET,stashSET);saveSet();
    Object.keys(CAL).forEach(k=>delete CAL[k]);Object.assign(CAL,stashCAL);saveCal();calAfterSwitch();
+   MIND.length=0;stashMind.forEach(m=>MIND.push(m));saveMind();
    saveProfiles();activate(PROFILES.some(x=>x.id===prevId)?prevId:'agency');renderCo();renderAll();toast('Load undone','warn')}})}
 function setPf(o){U.pfOpen=o;document.body.classList.toggle('pf-open',o);$('#profPill').classList.toggle('on',o);
  if(o){U.coOpen=false;document.body.classList.remove('co-open');renderProfiles()}measure();
@@ -4672,7 +4677,7 @@ function fullProfile(altName){return{type:'gceleste-profile',version:1,exported:
   alarmOn:SET.alarmOn,alarmLead:SET.alarmLead,alarmVol:SET.alarmVol,sfx:SET.sfx,sfxVol:SET.sfxVol,sfxPack:SET.sfxPack,
   hoverSfx:SET.hoverSfx,typeSfx:SET.typeSfx,ripple:SET.ripple,deck:SET.deck,coach:SET.coach,tapLog:SET.tapLog,autoLog:SET.autoLog,
   readSize:SET.readSize,spacing:SET.spacing,autoSpiel:SET.autoSpiel,autoFill:SET.autoFill,sticky:SET.sticky,shiftKey:SET.shiftKey,keys:clone(SET.keys)},
-  calendar:calExport(),views:clone(store.get('views',[])),shift:{days:clone(SHIFT.days)}}}
+  calendar:calExport(),views:clone(store.get('views',[])),shift:{days:clone(SHIFT.days)},mind:clone(MIND)}}
 function sanitizeProfile(j,fallback){const warn=[],issues=[];
  if(!j||typeof j!=='object'||Array.isArray(j))return{err:'Not a campaign file (expected one JSON object).'};
  const raw=Array.isArray(j.script)?j.script.filter(s=>s&&typeof s==='object'):[];
@@ -4715,11 +4720,16 @@ function sanitizeProfile(j,fallback){const warn=[],issues=[];
  const jcal=(j.calendar&&typeof j.calendar==='object'&&!Array.isArray(j.calendar))?j.calendar:null;
  if(j.calendar&&!jcal)issues.push({l:'w',t:'calendar in the file was not an object — ignored.'});
  if(!j.calendar)issues.push({l:'i',t:'This file has no calendar settings — older file, nothing to restore.'});
+ /* WO30: prospect tiles + power phrases travel with the file (`mind`). Missing/invalid →
+    null = keep this browser's tiles (legacy files import clean). Same validator as boot. */
+ const jmind=mindSan(j.mind);
+ if(j.mind!==undefined&&!jmind)issues.push({l:'w',t:'prospect stages in the file were empty or invalid — kept your local tiles.'});
  /* WO25: the uploaded file's name (extension stripped by the callers) is the default
     profile name; the file's internal `name` is only a fallback for nameless sources. */
  return{p:{name:String(fallback||j.name||'Imported campaign').slice(0,48),em:String(j.em||'📁').slice(0,4),
   script:script,obj:obj,cats:cats,fields:fields,gates:gates,rules:rules,company:company,settings:st,cal:jcal,
    pivPins:idList(j.pivPins),pivHide:idList(j.pivHide),pivOrd:idList(j.pivOrd),pins:idList(j.pins),
+   mind:jmind,
   shift:(j.shift&&typeof j.shift==='object'&&!Array.isArray(j.shift))?j.shift:null,issues:issues},warn:warn}}
 /* WO17 item 4: Live-pinned reply ids travel with the campaign file. Restore after
    activate() (which clears S.pins); ids unknown to the loaded deck were already dropped
@@ -4727,6 +4737,11 @@ function sanitizeProfile(j,fallback){const warn=[],issues=[];
 function PINS_FROM(ids){if(!Array.isArray(ids)||!ids.length)return;
  S.pins=ids.map(id=>{const o=OBJ.find(x=>x.id===id);return o?{o,s:1}:null}).filter(Boolean);
  S.pinned=!!(S.spiel&&S.pins.some(p=>p.o.id===S.spiel.o.id))}
+/* WO30: apply prospect tiles from an imported file (already validated by mindSan).
+   Import-only — never called on profile switch. Closes any open prospect card first so
+   its index can't point into the replaced array. */
+function MIND_FROM(m){if(!Array.isArray(m)||!m.length)return false;
+ msReset();MIND.length=0;m.forEach(x=>MIND.push(x));saveMind();renderMind();return true}
 function CO_FROM(c){if(!c)return;
  ['name','email','phone'].forEach(k=>{if(typeof c[k]==='string')CO[k]=c[k]});
  if(Array.isArray(c.sites)&&c.sites.length){CO.sites=c.sites.map(s=>({l:String((s&&s.l)||'').slice(0,28),v:String((s&&s.v)||'')})).filter(s=>s.l||s.v);
@@ -4779,7 +4794,7 @@ function profCommit(){const p=G.prof;if(!p){toast('Load a campaign file first','
  calApplyJ(p.cal);
  SHIFT_FROM(p.shift);
  PROFILES.push(prof);saveProfiles();clearDirty();
- activate(prof.id);PINS_FROM(p.pins);applySetUI();renderAll();store.set('gateSeen',true);enterDesk()}
+ activate(prof.id);PINS_FROM(p.pins);MIND_FROM(p.mind);applySetUI();renderAll();store.set('gateSeen',true);enterDesk()}
 function readFile(file,cb){const r=new FileReader();r.onload=()=>cb(String(r.result||''));r.readAsText(file)}
 function wireFile(zoneId,inputId,onText){const z=$(zoneId),inp=$(inputId);
  if(!z||!inp)return;
@@ -5547,6 +5562,10 @@ function bind(){const s=SET;
   if(keyMatch(e,SET.keys.cb)){SFX.play('open');openDrawer('cb');return}
   if(keyMatch(e,SET.keys.qual)){SFX.play('cursor');$('#btnQual').click();return}
   if(keyMatch(e,SET.keys.resume)){SFX.play('cancel');resumeCall();return}
+  /* WO30: new actions mirror their buttons exactly (btnLive / profPill / btnSound). */
+  if(keyMatch(e,SET.keys.live)){setActive(S.active==='live'?null:'live');return}
+  if(keyMatch(e,SET.keys.pf)){SFX.play('open');setPf(!U.pfOpen);return}
+  if(keyMatch(e,SET.keys.mute)){SET.sfx=!SET.sfx;saveSet();applySetUI();if(SET.sfx)SFX.play('confirm');return}
   if(keyMatch(e,SET.keys.next)){SFX.play('sweep');goStage(S.stage+1)}
   else if(keyMatch(e,SET.keys.prev)){SFX.play('sweep');goStage(S.stage-1)}});
  addEventListener('resize',()=>{applyLayout();applyPanels();measure()});
@@ -5949,6 +5968,10 @@ const KEYACTS=[
  {id:'resume',l:'Back to script',d:'r'},
  {id:'next',l:'Next stage',d:'ArrowRight'},
  {id:'prev',l:'Previous stage',d:'ArrowLeft'},
+ /* WO30: three new remappable actions — all ship UNSET (empty), like the WO14 five. */
+ {id:'live',l:'Toggle Live panel',d:''},
+ {id:'pf',l:'Scripts & Profiles',d:''},
+ {id:'mute',l:'Mute / unmute sound',d:''},
  {id:'shift',l:'Shift pause / play',d:'Ctrl+`'}];
 const keyOf=a=>a==='shift'?SET.shiftKey:SET.keys[a];
 function comboOf(e){if(['Control','Alt','Shift','Meta'].indexOf(e.key)>=0)return null;

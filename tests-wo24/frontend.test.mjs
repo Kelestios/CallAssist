@@ -23,6 +23,8 @@ function boot() {
     } });
   const w = dom.window;
   w.document.getElementById('gSkip').dispatchEvent(new w.MouseEvent('click', { bubbles: true }));
+  // WO29: booking navigation is gated on a saved calendar link — seed one for the flow tests.
+  w.eval('CAL.url="https://booking.example.com/widget/bookings/test-campaign";saveCal()');
   windows.push(w);
   return w;
 }

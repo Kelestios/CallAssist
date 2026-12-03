@@ -5723,6 +5723,9 @@ function renderBookCreditNote(){
 function renderBookPreflight(){
  const plan=buildBookingPlan({includeCredit:$('#bookIncCredit').checked,includeNotes:$('#bookIncNotes').checked});
  const box=$('#bookList');box.innerHTML='';
+ /* WO29: no saved calendar link → nothing may open. The preflight says so up front. */
+ if(!calBookLinked()){const r=document.createElement('div');r.className='r off';
+  r.innerHTML='<b>🔗 Link Campaign Calendar to Route</b><span>Save your booking link in Qualifiers ▸ Calendar first — nothing will open until then.</span>';box.appendChild(r)}
  plan.transferred.forEach(t=>{const r=document.createElement('div');r.className='r';
   r.innerHTML='<b>'+esc(t.label)+(t.sensitive?' ⚠':'')+'</b><span>'+esc(t.value)+'</span>';box.appendChild(r)});
  plan.omitted.forEach(t=>{const r=document.createElement('div');r.className='r off';
@@ -5734,19 +5737,25 @@ function renderBookPreflight(){
  renderBookCreditNote();
  return plan}
 
+/* WO29: the booking handoff is gated on a saved calendar link (browser-global CAL.url —
+   empty on fresh/incognito browsers and on the shipped default profiles). No link → no
+   navigation, no fallback link, no handoff event; the user is prompted to link first. */
+const calBookLinked=()=>!!(CAL.url&&String(CAL.url).trim());
 function openBookPreflight(){
  $('#bookIncCredit').checked=false;$('#bookIncNotes').checked=false;
  $('#bookFallback').hidden=true;WO24.busy=false;
  renderBookPreflight();
- $('#bookPop').hidden=false;$('#bookGo').focus()}
+ $('#bookPop').hidden=false;$('#bookGo').focus();
+ celebrate()}
 function closeBookPop(){$('#bookPop').hidden=true}
 
 /* The handoff event fires only after navigation is actually initiated. Reopening for
    the same lead session never creates a second credit (client guard + DB uniqueness). */
-/* WO28 item 2: celebration — fires only when the calendar actually opens (never on
-   cancel/reopen). Scenes alternate per browser: odd = fade to black → lights up +
-   confetti burst; even = confetti + balloons floating up from the bottom. ~4s happy
-   music via the synth (respects the mute setting). Never blocks the booking tab. */
+/* WO28 item 2 / WO29 item 2: celebration — fires when 📅 Book Calendar is pressed (the
+   preflight opens), NOT on ✓ Open booking calendar. Scenes alternate per browser: odd =
+   fade to black → lights up + confetti burst; even = confetti + balloons floating up from
+   the bottom. ~4s happy music via the synth (respects the mute setting). The layer is
+   pointer-transparent, so the preflight stays usable through the scene. */
 let CELN=store.get('celN',0);
 function celebrate(){
  CELN++;store.set('celN',CELN);SFX.play('celebrate');
@@ -5789,13 +5798,16 @@ function bookCreditInitiated(){
   payload:{script:clone(SCRIPT),obj:clone(OBJ),cats:clone(CATS)}};
  WO24.handoff=h;wo24SaveHandoff();
  closeBookPop();
- wo24SendHandoff(h,1);celebrate()}
+ wo24SendHandoff(h,1)}
 $('#btnBookCal').onclick=openBookPreflight;
 $('#bookCancel').onclick=closeBookPop;
 $('#bookPop').addEventListener('click',e=>{if(e.target.id==='bookPop')closeBookPop()});
 $('#bookIncCredit').addEventListener('change',renderBookPreflight);
 $('#bookIncNotes').addEventListener('change',renderBookPreflight);
-$('#bookGo').onclick=()=>{if(WO24.busy)return;WO24.busy=true;
+$('#bookGo').onclick=()=>{if(WO24.busy)return;
+ /* WO29: unlinked campaign → nothing opens, prompt to link instead. */
+ if(!calBookLinked()){toast('Link Campaign Calendar to Route — save your booking link in Qualifiers ▸ Calendar','warn');return}
+ WO24.busy=true;
  const plan=renderBookPreflight();
  if(!bookNavigate(plan.url))WO24.busy=false;};
 $('#bookFallbackLink').addEventListener('click',()=>{bookCreditInitiated()});

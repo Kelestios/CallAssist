@@ -1,7 +1,8 @@
 /* WO32 local dev server: serves the repo root statically AND routes /api/* through the
    EXACT production worker-api.js router, with a D1-compatible shim over a local libSQL
    file (server/d1-shim.mjs). Loopback only. Run: npm run local  (http://localhost:8000)
-   Env: LIBSQL_URL (default file:./wo24-local.db), AGENT_TOKENS="agentId:token,..." */
+   Env: LIBSQL_URL (default file:./wo24-local.db), AGENT_TOKENS="agentId:token,..." (legacy),
+   INVITE_CODES="agentId:code,..." (WO33 OPTIONAL admin-named identities; open recording needs none) */
 import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -12,7 +13,8 @@ import { d1Shim } from './d1-shim.mjs';
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const env = {
   DB: d1Shim(process.env.LIBSQL_URL || 'file:./wo24-local.db', process.env.LIBSQL_AUTH_TOKEN),
-  AGENT_TOKENS: process.env.AGENT_TOKENS || ''
+  AGENT_TOKENS: process.env.AGENT_TOKENS || '',
+  INVITE_CODES: process.env.INVITE_CODES || ''
 };
 const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.png': 'image/png', '.svg': 'image/svg+xml', '.md': 'text/plain; charset=utf-8', '.sql': 'text/plain; charset=utf-8' };
 const PORT = parseInt(process.env.PORT || '8000', 10);

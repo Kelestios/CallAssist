@@ -344,3 +344,129 @@ test('regressions: decks, export shape, F2 pins, hotkeys, read-only calendar unt
   assert.equal(typeof w.eval('calRefresh'), 'function');
   assert.equal(w.eval('GHL_KNOWN && Object.keys(GHL_KNOWN).length'), 0);
 });
+
+/* ── WO33: invite sign-in session (memory-only CSRF, cookie identity, honest failures) ── */
+const CSRF = 'c'.repeat(48);
+function sessRoutes(extra) {
+  return Object.assign({
+    '/api/auth/me': { status: 401, body: { error: 'no-session' } },
+    '/api/auth/login': { status: 200, body: { agentId: 'sess-agent', csrfToken: CSRF, expiresAt: Date.now() + 86400000 } },
+    '/api/auth/logout': { status: 200, body: { status: 'signed-out' } },
+    '/api/leaderboard': { status: 200, body: { campaign: 'agency', total: 0, page: 1, pageSize: 10, items: [] } },
+    '/api/handoff': { status: 200, body: { credited: true, status: 'recorded', versionId: 'vsess123456789012345678901234567' } }
+  }, extra || {});
+}
+async function signIn(w) {
+  click(w, '#btnExplore'); await wait(30);
+  click(w, '#exSignIn'); await wait(40);
+}
+
+test('WO33 sign-in: identity from server, CSRF memory-only, session write headers, no code input', async () => {
+  const w = boot(); mockOpen(w, false);
+  mockFetch(w, sessRoutes());
+  await signIn(w);
+  assert.equal(w.eval('SESS.agentId'), 'sess-agent');
+  assert.equal(w.eval('SESS.csrf'), CSRF);
+  assert.ok(w.document.getElementById('exAuthState').textContent.includes('Recording as sess-agent'));
+  assert.equal(w.document.getElementById('exSignInRow').hidden, true);
+  assert.equal(w.document.getElementById('exSignOut').hidden, false);
+  assert.equal(w.document.getElementById('exInvite'), null); // no code input anywhere
+  assert.equal(w.document.getElementById('recInvite'), null);
+  // no secret in localStorage: csrf token never stored
+  const dump = Object.keys(w.localStorage).map(k => k + '=' + w.localStorage.getItem(k)).join('\n');
+  assert.ok(!dump.includes(CSRF));
+  // login body carries no code
+  const lf = w.__fetchLog.find(f => f.url === '/api/auth/login');
+  assert.equal(lf.opts.body, '{}');
+  // record through the EXISTING prechecked button — session headers, no bearer
+  click(w, '#btnBookCal'); click(w, '#bookGo'); await wait(40);
+  const hf = w.__fetchLog.find(f => f.url === '/api/handoff');
+  assert.equal(hf.opts.headers['x-csrf-token'], CSRF);
+  assert.equal(hf.opts.headers['Authorization'], undefined);
+  assert.equal(w.eval('WO24.handoff.status'), 'recorded');
+  // sign out clears memory state + UI
+  click(w, '#exSignOut'); await wait(40);
+  assert.equal(w.eval('SESS.agentId'), null);
+  assert.equal(w.eval('SESS.csrf'), null);
+  assert.equal(w.document.getElementById('exSignInRow').hidden, false);
+  const lo = w.__fetchLog.find(f => f.url === '/api/auth/logout');
+  assert.equal(lo.opts.headers['x-csrf-token'], CSRF);
+});
+
+test('WO33 signed-out: honest offline status; 403 CSRF failure shows NOT recorded, calendar stays open', async () => {
+  const w = boot(); mockOpen(w, false);
+  mockFetch(w, sessRoutes());
+  click(w, '#btnBookCal'); click(w, '#bookGo'); await wait(30);
+  assert.equal(w.eval('WO24.handoff.status'), 'offline');
+  assert.match(w.eval('WO24.handoff.detail'), /Not signed in/);
+  assert.equal(w.__opened.length, 1); // calendar opened anyway
+  // signed in but server rejects CSRF → failed + NOT recorded, no reopen, no retry loop
+  const w2 = boot(); mockOpen(w2, false);
+  mockFetch(w2, sessRoutes({ '/api/handoff': { status: 403, body: { error: 'csrf-rejected' } } }));
+  await signIn(w2);
+  click(w2, '#btnBookCal'); click(w2, '#bookGo'); await wait(40);
+  assert.equal(w2.eval('WO24.handoff.status'), 'failed');
+  assert.match(w2.eval('WO24.handoff.detail'), /NOT recorded/);
+  assert.equal(w2.__opened.length, 1);
+  assert.equal(w2.__fetchLog.filter(f => f.url === '/api/handoff').length, 1);
+});
+
+test('WO33 session path never depends on the legacy token; legacy token path still works', async () => {
+  const w = boot(); mockOpen(w, false);
+  mockFetch(w, sessRoutes());
+  assert.equal(w.eval('WO24.token'), ''); // no legacy token anywhere
+  await signIn(w);
+  click(w, '#btnBookCal'); click(w, '#bookGo'); await wait(40);
+  assert.equal(w.eval('WO24.handoff.status'), 'recorded');
+  assert.equal(w.eval('WO24.token'), '');
+  // legacy: token set, no session → bearer header, no csrf
+  const w2 = boot(); mockOpen(w2, false);
+  w2.eval(`WO24.token='testtoken_0123456789abcdef'`);
+  mockFetch(w2, sessRoutes());
+  click(w2, '#btnBookCal'); click(w2, '#bookGo'); await wait(40);
+  const hf = w2.__fetchLog.find(f => f.url === '/api/handoff');
+  assert.equal(hf.opts.headers['Authorization'], 'Bearer testtoken_0123456789abcdef');
+  assert.equal(hf.opts.headers['x-csrf-token'], undefined);
+});
+
+test('WO33 UX: sign-in card first on Explore panel; post-booking prompt dismiss + sign-in-to-record', async () => {
+  const w = boot(); mockOpen(w, false);
+  mockFetch(w, sessRoutes());
+  click(w, '#btnExplore'); await wait(30);
+  const card = w.document.getElementById('exAuthCard');
+  assert.ok(card && !card.closest('details')); // visible on open, not buried in Advanced
+  assert.equal(card.previousElementSibling, null); // first element on the panel
+  // signed-out booking → calendar opens, honest offline + record prompt
+  click(w, '#btnBookCal'); click(w, '#bookGo'); await wait(30);
+  assert.equal(w.__opened.length, 1);
+  assert.equal(w.eval('WO24.handoff.status'), 'offline');
+  assert.equal(w.document.getElementById('recSignPop').hidden, false);
+  // ✕ dismiss keeps offline, nothing recorded
+  click(w, '#recSignClose');
+  assert.equal(w.document.getElementById('recSignPop').hidden, true);
+  assert.equal(w.eval('WO24.handoff.status'), 'offline');
+  // retry reopens the prompt; ONE CLICK in the popup → SAME event recorded, pop closes
+  w.eval('wo24RetryPending()'); await wait(20);
+  assert.equal(w.document.getElementById('recSignPop').hidden, false);
+  const ev1 = w.eval('WO24.handoff.eventId');
+  click(w, '#recSignGo'); await wait(40);
+  assert.equal(w.eval('SESS.agentId'), 'sess-agent');
+  assert.equal(w.document.getElementById('recSignPop').hidden, true);
+  assert.equal(w.eval('WO24.handoff.status'), 'recorded');
+  assert.equal(w.eval('WO24.handoff.eventId'), ev1); // same event, no second credit
+  // Esc dismiss path
+  const w2 = boot(); mockOpen(w2, false);
+  mockFetch(w2, sessRoutes());
+  click(w2, '#btnBookCal'); click(w2, '#bookGo'); await wait(30);
+  assert.equal(w2.document.getElementById('recSignPop').hidden, false);
+  w2.document.dispatchEvent(new w2.KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+  assert.equal(w2.document.getElementById('recSignPop').hidden, true);
+  // server failure inside the popup: honest note, stays open, still offline
+  const w3 = boot(); mockOpen(w3, false);
+  mockFetch(w3, sessRoutes({ '/api/auth/login': { status: 429, body: { error: 'rate-limited' } } }));
+  click(w3, '#btnBookCal'); click(w3, '#bookGo'); await wait(30);
+  click(w3, '#recSignGo'); await wait(40);
+  assert.match(w3.document.getElementById('recSignNote').textContent, /Too many attempts/i);
+  assert.equal(w3.document.getElementById('recSignPop').hidden, false);
+  assert.equal(w3.eval('WO24.handoff.status'), 'offline');
+});

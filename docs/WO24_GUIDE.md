@@ -18,8 +18,11 @@
 
 > **WO33 ADDENDUM (2026-12-06, PR open on `wo33-session-auth`, NOT merged/deployed):** writes can
 > now authenticate with a **persistent per-agent session** instead of the pasted bearer token.
-> **Sign in once**: 🧭 Explore Scripts → Advanced → enter the invite code your admin issued →
-> **Sign in**. The server (`POST /api/auth/login`) checks the code against the server-only
+> **Sign in once**: open 🧭 Explore Scripts — the **sign-in card is the first thing on the panel** —
+> enter the invite code your admin issued → **Sign in**. (If the calendar opens with no auth, a
+> dismissible **"🏆 Record this handoff"** popup offers the same sign-in on the spot; ✕/Esc keeps
+> the honest "not recorded" status, and signing in retries the SAME pending event.) The server
+> (`POST /api/auth/login`) checks the code against the server-only
 > `INVITE_CODES` secret (`"agentId:code,..."`), creates a row in the new D1 `sessions` table
 > (SHA-256 of the opaque session id — the raw id lives only in an **HttpOnly, SameSite=Lax**
 > cookie, Secure on https, 30-day server-side expiry) and returns the agent identity + a CSRF
@@ -114,7 +117,7 @@ npm install                      # @libsql/client + jsdom (dev)
 AGENT_TOKENS="dev-agent:devtoken_0123456789abcdef" INVITE_CODES="dev-agent:devinvite_0123456789abcdef" npm run local
 # → http://localhost:8000  (bound to 127.0.0.1 only; serves index.html AND /api/*)
 ```
-Migrations run automatically on first API call (or `npm run migrate`). In the desk: 🧭 Explore Scripts → Advanced → **Sign in with your invite code** (WO33, one-click recording thereafter) or paste a legacy agent token to enable handoff credits. Without either, the booking handoff still works; the credit status honestly shows `offline` ("Not signed in … not recorded").
+Migrations run automatically on first API call (or `npm run migrate`). In the desk: 🧭 Explore Scripts → **sign-in card at the top of the panel** (WO33, one-click recording thereafter), or Advanced → paste a legacy agent token, to enable handoff credits. Without either, the booking handoff still works; the credit status honestly shows `offline` ("Not signed in … not recorded") and a dismissible "Record this handoff" popup offers sign-in.
 
 Tests:
 ```bash

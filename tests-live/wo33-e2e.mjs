@@ -51,27 +51,41 @@ try {
   ok('public leaderboard read open (no auth)', lb0 && lb0.campaign === 'agent1');
   ok('boot: not signed in, no legacy token', await page.evaluate(() => SESS.agentId === null && WO24.token === ''));
 
-  // sign in through the REAL Explore → Advanced UI
+  // signed-out booking: calendar opens as usual, then the record prompt meets the agent
+  await page.evaluate(() => document.getElementById('btnBookCal').click());
+  await wait(200);
+  ok('consent prechecked', await page.evaluate(() => document.getElementById('bookRecord').checked));
+  const np0 = ctx.waitForEvent('page', { timeout: 8000 });
+  await page.evaluate(() => document.getElementById('bookGo').click());
+  const b0 = await np0; await b0.waitForLoadState('domcontentloaded').catch(() => {}); await b0.close();
+  await wait(600);
+  ok('signed-out booking: calendar opened + record prompt shown', await page.evaluate(() => WO24.handoff.status === 'offline' && !document.getElementById('recSignPop').hidden));
+  await page.evaluate(() => document.getElementById('recSignClose').click());
+  ok('✕ dismiss keeps honest offline (nothing recorded)', await page.evaluate(() => document.getElementById('recSignPop').hidden && WO24.handoff.status === 'offline'));
+  const ev0 = await page.evaluate(() => WO24.handoff.eventId);
+
+  // sign-in card is FIRST on the Explore panel — no Advanced digging
   await page.evaluate(() => document.getElementById('btnExplore').click());
   await wait(400);
-  await page.evaluate(() => { const d = document.querySelector('#exploreDrawer details'); d.open = true; });
+  ok('sign-in card first on panel, not inside Advanced', await page.evaluate(() => { const c = document.getElementById('exAuthCard'); return c && !c.closest('details') && !c.previousElementSibling; }));
   await page.evaluate(t => { document.getElementById('exInvite').value = t; document.getElementById('exSignIn').click(); }, INVITE);
-  await wait(600);
+  await wait(800);
   ok('signed in via invite; identity from server', await page.evaluate(() => SESS.agentId === 'sess-agent' && /Signed in as sess-agent/.test(document.getElementById('exAuthState').textContent)));
   ok('session cookie HttpOnly (invisible to JS)', await page.evaluate(() => !document.cookie.includes('ca_session')));
   ok('invite + csrf never in localStorage', await page.evaluate(inv => { const dump = Object.keys(localStorage).map(k => localStorage.getItem(k)).join(''); return !dump.includes(inv) && !dump.includes(SESS.csrf); }, INVITE));
   ok('invite input cleared after sign-in', await page.evaluate(() => document.getElementById('exInvite').value === ''));
+  ok('sign-in retried the pending event → recorded via session', await page.evaluate(() => WO24.handoff.status === 'recorded' && !!WO24.handoff.versionId && WO24.token === ''));
+  ok('same eventId kept (no second credit)', await page.evaluate(ev => WO24.handoff.eventId === ev, ev0));
   await page.evaluate(() => document.querySelector('#exploreDrawer [data-close]').click());
 
-  // one-click recording through the EXISTING prechecked consent flow
+  // one-click reopen for the same lead: no extra credit, consent flow intact
   await page.evaluate(() => document.getElementById('btnBookCal').click());
   await wait(200);
-  ok('consent still prechecked', await page.evaluate(() => document.getElementById('bookRecord').checked));
   const np1 = ctx.waitForEvent('page', { timeout: 8000 });
   await page.evaluate(() => document.getElementById('bookGo').click());
   const b1 = await np1; await b1.waitForLoadState('domcontentloaded').catch(() => {}); await b1.close();
-  await wait(900);
-  ok('handoff recorded via session (no token paste)', await page.evaluate(() => WO24.handoff && WO24.handoff.status === 'recorded' && !!WO24.handoff.versionId && WO24.token === ''));
+  await wait(700);
+  ok('signed-in reopen: still recorded, no token paste', await page.evaluate(() => WO24.handoff.status === 'recorded' && !!WO24.handoff.versionId && WO24.token === ''));
   const ev1 = await page.evaluate(() => WO24.handoff.eventId);
   const row1 = await db1('SELECT agent_id FROM handoff_events WHERE event_id=?', ev1);
   ok('DB identity server-derived (sess-agent, not typed name)', row1 && row1.agent_id === 'sess-agent');
@@ -109,10 +123,10 @@ try {
   ok('failure did not block or reopen the calendar', np3 !== null && await page.evaluate(() => document.getElementById('bookPop').hidden === true));
   await page.evaluate(() => authMe()); await wait(400); // real csrf restored from server
 
-  // sign out → recording honestly offline, calendar still opens
+  // sign out → recording honestly offline, calendar still opens, prompt returns
   await page.evaluate(() => { document.getElementById('btnExplore').click(); });
   await wait(400);
-  await page.evaluate(() => { document.querySelector('#exploreDrawer details').open = true; document.getElementById('exSignOut').click(); });
+  await page.evaluate(() => { document.getElementById('exSignOut').click(); });
   await wait(600);
   ok('signed out: memory cleared, sign-in row back', await page.evaluate(() => SESS.agentId === null && SESS.csrf === null && !document.getElementById('exSignInRow').hidden));
   const meOut = await page.evaluate(() => fetch('/api/auth/me').then(r => r.status));
@@ -126,9 +140,29 @@ try {
   const b4 = await np4; await b4.waitForLoadState('domcontentloaded').catch(() => {}); await b4.close();
   await wait(500);
   ok('signed-out booking: honest not-recorded status, calendar opened', await page.evaluate(() => WO24.handoff.status === 'offline' && /not recorded/i.test(WO24.handoff.detail)));
+  ok('post-booking record prompt shown again', await page.evaluate(() => !document.getElementById('recSignPop').hidden));
 
-  // legacy bearer migration path still works end-to-end
-  await page.evaluate(t => { document.getElementById('btnExplore').click(); }, TOKEN);
+  // sign in through the POPUP itself → pending handoff recorded, prompt closes
+  const evP = await page.evaluate(() => WO24.handoff.eventId);
+  await page.evaluate(t => { document.getElementById('recInvite').value = t; document.getElementById('recSignGo').click(); }, INVITE);
+  await wait(900);
+  ok('popup sign-in records the pending handoff + closes', await page.evaluate(ev => WO24.handoff.status === 'recorded' && WO24.handoff.eventId === ev && document.getElementById('recSignPop').hidden && SESS.agentId === 'sess-agent', evP));
+
+  // legacy bearer migration path still works end-to-end (sign out, new lead, token paste)
+  await page.evaluate(() => { document.getElementById('btnExplore').click(); });
+  await wait(300);
+  await page.evaluate(() => document.getElementById('exSignOut').click());
+  await wait(500);
+  await page.evaluate(() => { document.querySelector('#exploreDrawer [data-close]').click(); newCall(); });
+  await wait(300);
+  await page.evaluate(() => document.getElementById('btnBookCal').click());
+  await wait(200);
+  const np5 = ctx.waitForEvent('page', { timeout: 8000 });
+  await page.evaluate(() => document.getElementById('bookGo').click());
+  const b5 = await np5; await b5.waitForLoadState('domcontentloaded').catch(() => {}); await b5.close();
+  await wait(500);
+  await page.evaluate(() => document.getElementById('recSignClose').click());
+  await page.evaluate(() => { document.getElementById('btnExplore').click(); });
   await wait(300);
   await page.evaluate(t => { document.querySelector('#exploreDrawer details').open = true; const i = document.getElementById('exToken'); i.value = t; i.dispatchEvent(new Event('change', { bubbles: true })); }, TOKEN);
   await wait(700);

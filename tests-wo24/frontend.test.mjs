@@ -425,3 +425,48 @@ test('WO33 session path never depends on the legacy token; legacy token path sti
   assert.equal(hf.opts.headers['Authorization'], 'Bearer testtoken_0123456789abcdef');
   assert.equal(hf.opts.headers['x-csrf-token'], undefined);
 });
+
+test('WO33 UX: sign-in card first on Explore panel; post-booking prompt dismiss + sign-in-to-record', async () => {
+  const w = boot(); mockOpen(w, false);
+  mockFetch(w, sessRoutes());
+  click(w, '#btnExplore'); await wait(30);
+  const card = w.document.getElementById('exAuthCard');
+  assert.ok(card && !card.closest('details')); // visible on open, not buried in Advanced
+  assert.equal(card.previousElementSibling, null); // first element on the panel
+  // signed-out booking → calendar opens, honest offline + record prompt
+  click(w, '#btnBookCal'); click(w, '#bookGo'); await wait(30);
+  assert.equal(w.__opened.length, 1);
+  assert.equal(w.eval('WO24.handoff.status'), 'offline');
+  assert.equal(w.document.getElementById('recSignPop').hidden, false);
+  // ✕ dismiss keeps offline, nothing recorded
+  click(w, '#recSignClose');
+  assert.equal(w.document.getElementById('recSignPop').hidden, true);
+  assert.equal(w.eval('WO24.handoff.status'), 'offline');
+  // retry reopens the prompt; sign in through the POPUP → SAME event recorded, pop closes
+  w.eval('wo24RetryPending()'); await wait(20);
+  assert.equal(w.document.getElementById('recSignPop').hidden, false);
+  const ev1 = w.eval('WO24.handoff.eventId');
+  w.document.getElementById('recInvite').value = 'invitecode_0123456789abcdef';
+  click(w, '#recSignGo'); await wait(40);
+  assert.equal(w.eval('SESS.agentId'), 'sess-agent');
+  assert.equal(w.document.getElementById('recSignPop').hidden, true);
+  assert.equal(w.eval('WO24.handoff.status'), 'recorded');
+  assert.equal(w.eval('WO24.handoff.eventId'), ev1); // same event, no second credit
+  assert.equal(w.document.getElementById('recInvite').value, '');
+  // Esc dismiss path
+  const w2 = boot(); mockOpen(w2, false);
+  mockFetch(w2, sessRoutes());
+  click(w2, '#btnBookCal'); click(w2, '#bookGo'); await wait(30);
+  assert.equal(w2.document.getElementById('recSignPop').hidden, false);
+  w2.document.dispatchEvent(new w2.KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+  assert.equal(w2.document.getElementById('recSignPop').hidden, true);
+  // rejected invite inside the popup: honest note, stays open, still offline
+  const w3 = boot(); mockOpen(w3, false);
+  mockFetch(w3, sessRoutes({ '/api/auth/login': { status: 401, body: { error: 'invalid-invite' } } }));
+  click(w3, '#btnBookCal'); click(w3, '#bookGo'); await wait(30);
+  w3.document.getElementById('recInvite').value = 'wrongcode_0123456789';
+  click(w3, '#recSignGo'); await wait(40);
+  assert.match(w3.document.getElementById('recSignNote').textContent, /rejected/i);
+  assert.equal(w3.document.getElementById('recSignPop').hidden, false);
+  assert.equal(w3.eval('WO24.handoff.status'), 'offline');
+});

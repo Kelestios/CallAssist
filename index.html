@@ -1084,10 +1084,10 @@ input[type=range]::-moz-range-thumb{width:12px;height:12px;border-radius:50%;bac
    (item 3). Larger window, presentable wrapping, centered bold pill titles, hover emboss and a
    continuous water-ripple border pulse on the whole card while open — same family as the deck's
    `rip` pulse (item 1d/2a: ripple, not wobble). The global reduced-motion rule disables it. */
-#intro,#featPop,#termsPop,#exLoadPop{position:fixed;inset:0;z-index:360;display:grid;place-items:center;padding:18px;
+#intro,#featPop,#termsPop,#exLoadPop,#recSignPop{position:fixed;inset:0;z-index:360;display:grid;place-items:center;padding:18px;
   background:rgba(26,21,8,.5);backdrop-filter:blur(2px);animation:inFade .2s ease}
-#intro[hidden],#featPop[hidden],#termsPop[hidden],#exLoadPop[hidden]{display:none}
-#intro .inCard,#featPop .inCard,#termsPop .inCard,#exLoadPop .inCard{width:min(1240px,96vw);max-height:90vh;overflow:auto;background:var(--bg1);
+#intro[hidden],#featPop[hidden],#termsPop[hidden],#exLoadPop[hidden],#recSignPop[hidden]{display:none}
+#intro .inCard,#featPop .inCard,#termsPop .inCard,#exLoadPop .inCard,#recSignPop .inCard{width:min(1240px,96vw);max-height:90vh;overflow:auto;background:var(--bg1);
   border:1px solid var(--line2);border-radius:18px;box-shadow:var(--shadow2);padding:20px 24px 18px;--tc:var(--leaf);
   animation:inUp .3s cubic-bezier(.2,.8,.25,1),popRip 2.6s ease-in-out .3s infinite}
 @keyframes popRip{0%,100%{box-shadow:var(--shadow2),0 0 0 0 color-mix(in srgb,var(--tc) 34%,transparent),0 0 0 0 color-mix(in srgb,var(--tc) 16%,transparent)}
@@ -1097,9 +1097,15 @@ input[type=range]::-moz-range-thumb{width:12px;height:12px;border-radius:50%;bac
 /* WO32: Terms + selective-Load share the premium rule set; narrower cards, own accents */
 #termsPop .inCard{--tc:var(--honey);width:min(860px,94vw)}
 #exLoadPop .inCard{--tc:var(--leaf);width:min(560px,94vw)}
-#intro .inHead,#featPop .inHead,#termsPop .inHead,#exLoadPop .inHead{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;border-bottom:1px solid var(--line);padding-bottom:11px}
-#intro .inHead b,#featPop .inHead b,#termsPop .inHead b,#exLoadPop .inHead b{font-size:17px;font-weight:800;letter-spacing:.02em;color:var(--forest)}
-#intro .inHead small,#featPop .inHead small,#termsPop .inHead small,#exLoadPop .inHead small{color:var(--mut);font-size:10.5px;letter-spacing:.05em}
+/* WO33 1a: post-booking record prompt — narrow card, honey accent */
+#recSignPop .inCard{--tc:var(--honey);width:min(480px,94vw)}
+/* WO33 1: sign-in card sits FIRST in the Explore drawer, visible on open */
+#exAuthCard{border:1px solid var(--line2);border-radius:13px;padding:10px 12px;background:var(--surf);margin-bottom:10px}
+#exAuthCard .exNote{margin:0 0 6px}
+#exAuthCard .bookRow{margin-top:0}
+#intro .inHead,#featPop .inHead,#termsPop .inHead,#exLoadPop .inHead,#recSignPop .inHead{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;border-bottom:1px solid var(--line);padding-bottom:11px}
+#intro .inHead b,#featPop .inHead b,#termsPop .inHead b,#exLoadPop .inHead b,#recSignPop .inHead b{font-size:17px;font-weight:800;letter-spacing:.02em;color:var(--forest)}
+#intro .inHead small,#featPop .inHead small,#termsPop .inHead small,#exLoadPop .inHead small,#recSignPop .inHead small{color:var(--mut);font-size:10.5px;letter-spacing:.05em}
 #intro .inGrid,#featPop .inGrid,#termsPop .inGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));gap:13px;padding:15px 0 5px;align-items:start}
 #intro .inCol,#featPop .inCol,#termsPop .inCol{border:1px solid var(--line);border-radius:13px;padding:12px 14px;background:var(--surf);
   transition:transform .16s ease,box-shadow .16s ease,border-color .16s ease}
@@ -2069,6 +2075,22 @@ body.editing #btnEdit,body.editing #edDone{animation:wob .4s ease-in-out infinit
   </div>
 </div>
 
+<!-- WO33 1a: post-booking record prompt — the calendar already opened; sign in to record
+     the pending handoff (same event ID), or ✕/Esc/backdrop to keep it unrecorded. -->
+<div id="recSignPop" hidden>
+  <div class="inCard" role="dialog" aria-modal="true" aria-labelledby="recSignTitle">
+    <div class="inHead"><b id="recSignTitle">🏆 Record this handoff</b>
+      <small>The calendar opened — nothing is recorded yet.</small>
+      <button class="btn mini" id="recSignClose" style="margin-left:auto">✕ Close</button></div>
+    <p class="sub" style="margin:10px 0 8px">Sign in to add this handoff to the leaderboard with the items you consented to in the preflight. Qualifier answers and customer details are never sent. Dismiss to keep it unrecorded — you can sign in later from 🧭 Explore Scripts and retry.</p>
+    <div class="bookRow" style="margin-top:0">
+      <input type="password" id="recInvite" placeholder="Invite code (from your admin)" autocomplete="off" style="flex:1;font-family:inherit;font-size:11px;padding:5px 7px;border:1px solid var(--line2);border-radius:7px;background:var(--surf);color:var(--ink)">
+      <button class="btn sun" id="recSignGo">Sign in &amp; record</button>
+    </div>
+    <p class="sub" id="recSignNote" style="font-size:10.5px;color:var(--mut);margin:8px 0 0"></p>
+  </div>
+</div>
+
 <div id="kofiDock" hidden></div>
 
 <div id="scrim"></div>
@@ -2162,6 +2184,15 @@ body.editing #btnEdit,body.editing #edDone{animation:wob .4s ease-in-out infinit
 <aside class="drawer" id="exploreDrawer">
   <div class="d-head"><h3>🧭 EXPLORE SCRIPTS</h3><span class="sub">Shared reusable scripts — ranked by booking handoffs</span><button class="btn mini x" data-close>✕</button></div>
   <div class="d-body">
+    <!-- WO33 1: sign-in is the FIRST thing on the panel when Explore opens -->
+    <div id="exAuthCard">
+      <p class="exNote" id="exAuthState">Not signed in — sign in once with your invite code to record to the leaderboard in one click.</p>
+      <div class="bookRow" id="exSignInRow">
+        <input type="password" id="exInvite" placeholder="Invite code (from your admin)" autocomplete="off" style="flex:1;font-family:inherit;font-size:10.5px;padding:4px 6px;border:1px solid var(--line2);border-radius:7px;background:var(--surf);color:var(--ink)">
+        <button class="btn tiny sun" id="exSignIn">Sign in</button>
+      </div>
+      <button class="btn tiny" id="exSignOut" hidden>Sign out</button>
+    </div>
     <p class="exNote"><b>Booking handoffs</b> counts accepted handoff initiations to the booking calendar for the script version active at that lead's handoff. It is <b>not</b> a confirmed booking, sale, conversion, or proof of effectiveness, and it does not prove the agent spoke every line. Client-reported events can be fabricated — this board is not fraud-proof and not for payroll.</p>
     <div class="exSearch"><input type="text" id="exSearch" placeholder="Search titles or content…" aria-label="Search shared scripts"><button class="btn mini" id="exSearchBtn">Search</button></div>
     <div id="exStatus" class="exNote" role="status"></div>
@@ -2173,13 +2204,6 @@ body.editing #btnEdit,body.editing #edDone{animation:wob .4s ease-in-out infinit
       <p class="exNote">Loading replaces the current script/objections after confirmation. Your qualifier answers, company, settings and calendar are preserved. Attribution stays with the immutable version you loaded.</p>
     </div>
     <details style="margin-top:10px;font-size:10px;color:var(--mut)"><summary>Advanced — leaderboard access</summary>
-      <!-- WO33: invite-only sign-in once → persistent session → one-click recording -->
-      <p class="exNote" id="exAuthState">Not signed in — sign in once with your invite code to record to the leaderboard in one click.</p>
-      <div class="bookRow" id="exSignInRow">
-        <input type="password" id="exInvite" placeholder="Invite code (from your admin)" autocomplete="off" style="flex:1;font-family:inherit;font-size:10.5px;padding:4px 6px;border:1px solid var(--line2);border-radius:7px;background:var(--surf);color:var(--ink)">
-        <button class="btn tiny sun" id="exSignIn">Sign in</button>
-      </div>
-      <button class="btn tiny" id="exSignOut" hidden>Sign out</button>
       <p class="exNote">Legacy migration path: a server-issued agent token also enables shared writes (a typed Setter Name is not authentication). The token stays in this browser only; the sign-in session never uses it.</p>
       <input type="password" id="exToken" placeholder="Agent token (legacy, server-issued)" autocomplete="off" style="width:100%;font-family:inherit;font-size:10.5px;padding:4px 6px;border:1px solid var(--line2);border-radius:7px;background:var(--surf);color:var(--ink)">
       <p class="exNote" id="exHandoffStatus"></p>
@@ -5764,6 +5788,7 @@ $('#exLoadPop').onclick=e=>{if(e.target===$('#exLoadPop'))closeExLoadPop()};
   if(!$('#featPop').hidden){if(e.key==='Escape'){e.preventDefault();SFX.play('cancel');hideFeatures(true)}return}
   if(!$('#termsPop').hidden){if(e.key==='Escape'){e.preventDefault();SFX.play('cancel');hideTerms(true)}return}
   if(!$('#exLoadPop').hidden){if(e.key==='Escape'){e.preventDefault();SFX.play('cancel');closeExLoadPop()}return}
+  if(!$('#recSignPop').hidden){if(e.key==='Escape'){e.preventDefault();SFX.play('cancel');closeRecSignPop()}return}
   if(!$('#intro').hidden){if(e.key==='Escape'){e.preventDefault();SFX.play('cancel');hideIntro(true)}return}
   if(comboMatch(e,SET.shiftKey)){e.preventDefault();SFX.play('confirm');shiftToggle();return}
   if(e.key==='Escape'){if(!$('#shiftPop').hidden){closeShiftPop();return}if(!$('#breakPop').hidden){$('#breakPop').hidden=true;$('#btnBreak').setAttribute('aria-expanded','false');return}
@@ -5953,17 +5978,18 @@ function renderAuthUI(){
   $('#exSignInRow').hidden=true;$('#exSignOut').hidden=false}
  else{st.textContent='Not signed in — sign in once with your invite code to record to the leaderboard in one click.';
   $('#exSignInRow').hidden=false;$('#exSignOut').hidden=true}}
-async function authSignIn(){
- const inp=$('#exInvite'),code=inp.value.trim();inp.value=''; /* never persisted anywhere */
- if(!code){toast('Enter your invite code','warn');return}
+async function authSignIn(inp){
+ const el=inp||$('#exInvite'),code=el.value.trim();el.value=''; /* never persisted anywhere */
+ const fail=msg=>{toast(msg,'bad');if(!$('#recSignPop').hidden)$('#recSignNote').textContent=msg};
+ if(!code){fail('Enter your invite code');return}
  try{const r=await fetch('/api/auth/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({code})});
   const j=await r.json().catch(()=>null);
-  if(r.ok&&j){SESS.agentId=j.agentId;SESS.csrf=j.csrfToken;renderAuthUI();
+  if(r.ok&&j){SESS.agentId=j.agentId;SESS.csrf=j.csrfToken;renderAuthUI();closeRecSignPop();
    toast('Signed in as '+j.agentId+' — recording is one click now','ok');
    const h=wo24HandoffForSession();if(h&&(h.status==='offline'||h.status==='unknown'||h.status==='failed'))wo24SendHandoff(h,1);
    exLoadList();return}
-  toast(r.status===503?'Sign-in is not configured on the server yet':r.status===429?'Too many attempts — try again in a minute':'Invite code rejected','bad')}
- catch(e){toast('Sign-in request failed — check the connection','bad')}
+  fail(r.status===503?'Sign-in is not configured on the server yet':r.status===429?'Too many attempts — try again in a minute':'Invite code rejected')}
+ catch(e){fail('Sign-in request failed — check the connection')}
  renderAuthUI()}
 async function authSignOut(){
  try{await fetch('/api/auth/logout',{method:'POST',headers:{'x-csrf-token':SESS.csrf||''}})}catch(e){}
@@ -5975,13 +6001,21 @@ function wo24AuthHeaders(){
  if(SESS.agentId&&SESS.csrf){h['x-csrf-token']=SESS.csrf;return h}
  if(WO24.token)h['Authorization']='Bearer '+WO24.token;
  return h}
+/* WO33 1a: after the calendar opens with no auth, meet the agent with a sign-in prompt.
+   ✕/Esc/backdrop dismiss keeps the honest offline status; signing in retries the SAME
+   pending event (no second credit, calendar never reopened). */
+function showRecSignPop(){
+ if(SESS.agentId||WO24.token)return;
+ $('#recInvite').value='';$('#recSignNote').textContent='';
+ $('#recSignPop').hidden=false;SFX.play('open');setTimeout(()=>$('#recInvite').focus(),80)}
+function closeRecSignPop(){$('#recSignPop').hidden=true;$('#recInvite').value=''}
 
 /* Bounded, idempotent event sync. SAME eventId on every retry; never reopens the
    calendar; never replays the booking action. Statuses: pending/recorded/duplicate/
    failed/unknown/offline. No +1 is shown as final before server acceptance. */
 async function wo24SendHandoff(h,attempt){
  attempt=attempt||1;
- if(!SESS.agentId&&!WO24.token){h.status='offline';h.detail='Not signed in — handoff opened, leaderboard credit not recorded.';wo24SaveHandoff();renderBookCreditNote();return}
+ if(!SESS.agentId&&!WO24.token){h.status='offline';h.detail='Not signed in — handoff opened, leaderboard credit not recorded.';wo24SaveHandoff();renderBookCreditNote();showRecSignPop();return}
  h.status='pending';h.attempts=attempt;wo24SaveHandoff();renderBookCreditNote();
  let r=null;
  try{
@@ -6254,9 +6288,13 @@ async function exPublish(versionId){
  catch(e){toast('Publication request failed — the booking handoff is unaffected','warn')}
  exLoadList()}
 $('#btnExplore').onclick=()=>{openDrawer('explore');$('#exToken').value=WO24.token;renderAuthUI();authMe();renderBookCreditNote();exLoadList()};
-$('#exSignIn').onclick=authSignIn;
+$('#exSignIn').onclick=()=>authSignIn();
 $('#exSignOut').onclick=authSignOut;
 $('#exInvite').addEventListener('keydown',e=>{if(e.key==='Enter')authSignIn()});
+$('#recSignClose').onclick=closeRecSignPop;
+$('#recSignPop').addEventListener('click',e=>{if(e.target.id==='recSignPop')closeRecSignPop()});
+$('#recSignGo').onclick=()=>authSignIn($('#recInvite'));
+$('#recInvite').addEventListener('keydown',e=>{if(e.key==='Enter')authSignIn($('#recInvite'))});
 $('#exSearchBtn').onclick=()=>{EX.q=$('#exSearch').value.trim().slice(0,80);EX.page=1;exLoadList()};
 $('#exSearch').addEventListener('keydown',e=>{if(e.key==='Enter'){EX.q=e.target.value.trim().slice(0,80);EX.page=1;exLoadList()}});
 $('#exPrev').onclick=()=>{if(EX.page>1){EX.page--;exLoadList()}};

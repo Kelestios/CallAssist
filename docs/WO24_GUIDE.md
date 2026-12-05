@@ -1,5 +1,18 @@
 # WO24 guide — booking handoff, leaderboard, Pastebin: behavior, privacy, setup, acceptance
 
+> **WO34 ADDENDUM (2026-12-06, PR open on `wo34-weekly-leaderboard`, NOT merged/deployed):**
+> the leaderboard is now **weekly (Friday 00:00 → Thursday 24:00, America/Los_Angeles)** and
+> **identity-keyed**: the booking consent asks the **Agent first name** (prefilled from Settings)
+> plus a **Record as: Agent name / File name** switch. One entry per chosen identity per campaign
+> per week — recording again under the same name **overwrites** the entry with the latest consented
+> content and adds **+1 handoff** (duplicate replays never increment). Rows show 🥇🥈🥉 medals,
+> the handoff total and "edited …" (last recorded update) beside the name. **🗓 Weeks** opens a
+> popout with this week + the last 4 weeks. Agent mode requires a first name and implies name
+> consent; master unchecked still records only an opaque event credit (no board entry).
+> `script_versions` stays immutable underneath — entries point at the latest version, so
+> Preview / selective Load / Share are unchanged. Legacy clients without `recordAs` earn credits
+> but no board entry. Older weeks remain in D1 (query window, not retention).
+
 > **WO32 ADDENDUM (2026-12-06, local, not deployed):** the server was ported from Vercel-style
 > Node + Turso/libSQL + Pastebin to a single **Cloudflare Worker (`worker-api.js`) + D1** database
 > (`schema.sql`). **Pastebin and Turso are dropped** — shared content lives in D1

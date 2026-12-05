@@ -65,6 +65,24 @@ CREATE TABLE IF NOT EXISTS sessions (
   expires_at INTEGER NOT NULL
 );
 
+-- WO34: weekly leaderboard entries. One row per (campaign, identity, week): identity is
+-- 'agent:<first-name-slug>' or 'file:<file-name-slug>' (agent's choice at consent). Each
+-- credited handoff overwrites the entry (latest version_id + label) and adds +1 handoff.
+-- week_start = Friday 00:00 America/Los_Angeles (week runs Friday -> Thursday).
+-- script_versions stays immutable underneath; the entry points at its LATEST version.
+CREATE TABLE IF NOT EXISTS leaderboard_entries (
+  campaign_key TEXT NOT NULL,
+  entry_key TEXT NOT NULL,
+  week_start INTEGER NOT NULL,
+  label TEXT NOT NULL,
+  version_id TEXT,
+  handoffs INTEGER NOT NULL DEFAULT 0,
+  created_at INTEGER NOT NULL,
+  updated_at INTEGER NOT NULL,
+  PRIMARY KEY (campaign_key, entry_key, week_start)
+);
+
 CREATE INDEX IF NOT EXISTS idx_events_version ON handoff_events(version_id);
 CREATE INDEX IF NOT EXISTS idx_versions_campaign ON script_versions(campaign_key);
 CREATE INDEX IF NOT EXISTS idx_sessions_expiry ON sessions(expires_at);
+CREATE INDEX IF NOT EXISTS idx_entries_week ON leaderboard_entries(campaign_key, week_start);

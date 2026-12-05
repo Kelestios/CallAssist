@@ -105,6 +105,36 @@ export function piiFlags(content) {
 export function titleSlug(title) {
   return String(title || 'script').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 60) || 'script';
 }
+
+// SECTION: weeks (WO34) — leaderboard weeks run Friday 00:00 -> Thursday 24:00 in
+// America/Los_Angeles (the app's default campaign zone). DST-safe: the boundary is the
+// actual LA midnight of the most recent Friday, found by checking the two possible offsets.
+export const WEEK_TZ = 'America/Los_Angeles';
+const LA_FMT = new Intl.DateTimeFormat('en-US', { timeZone: WEEK_TZ, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
+function laParts(ms) {
+  const p = {};
+  for (const x of LA_FMT.formatToParts(ms)) if (x.type !== 'literal') p[x.type] = Number(x.value);
+  return p;
+}
+/* epoch ms of Friday 00:00 LA at-or-before `now` */
+export function weekStart(now = Date.now()) {
+  const p = laParts(now);
+  const dayUTC = Date.UTC(p.year, p.month - 1, p.day);
+  const dow = new Date(dayUTC).getUTCDay(); // 0 Sun .. 6 Sat
+  const fridayUTC = dayUTC - ((dow - 5 + 7) % 7) * 86400000;
+  for (const off of [7, 8]) { // PDT / PST
+    const t = fridayUTC + off * 3600000;
+    const q = laParts(t);
+    if (Date.UTC(q.year, q.month - 1, q.day) === fridayUTC && q.hour === 0 && q.minute === 0) return t;
+  }
+  return fridayUTC + 8 * 3600000;
+}
+/* week=0 current, 1..4 previous weeks (re-derive the boundary so DST weeks stay exact) */
+export function weekStartFor(now, week) {
+  let ws = weekStart(now);
+  for (let i = 0; i < week; i++) ws = weekStart(ws - 7 * 86400000 + 12 * 3600000);
+  return ws;
+}
 // SECTION: schema — same statements as schema.sql; self-ensured once per isolate so a fresh
 // D1 binding works even before the console step. No customer data in any table.
 export const SCHEMA_SQL = [
@@ -126,9 +156,15 @@ export const SCHEMA_SQL = [
   `CREATE TABLE IF NOT EXISTS sessions (
      id TEXT PRIMARY KEY, agent_id TEXT NOT NULL, csrf TEXT NOT NULL,
      created_at INTEGER NOT NULL, expires_at INTEGER NOT NULL)`,
+  `CREATE TABLE IF NOT EXISTS leaderboard_entries (
+     campaign_key TEXT NOT NULL, entry_key TEXT NOT NULL, week_start INTEGER NOT NULL,
+     label TEXT NOT NULL, version_id TEXT, handoffs INTEGER NOT NULL DEFAULT 0,
+     created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL,
+     PRIMARY KEY (campaign_key, entry_key, week_start))`,
   `CREATE INDEX IF NOT EXISTS idx_events_version ON handoff_events(version_id)`,
   `CREATE INDEX IF NOT EXISTS idx_versions_campaign ON script_versions(campaign_key)`,
-  `CREATE INDEX IF NOT EXISTS idx_sessions_expiry ON sessions(expires_at)`
+  `CREATE INDEX IF NOT EXISTS idx_sessions_expiry ON sessions(expires_at)`,
+  `CREATE INDEX IF NOT EXISTS idx_entries_week ON leaderboard_entries(campaign_key, week_start)`
 ];
 let schemaReady = false;
 export async function ensureSchema(db) {
@@ -285,6 +321,10 @@ export function validateHandoff(body) {
   if (typeof body.title !== 'string' || !body.title.trim() || body.title.length > 120) return 'title required (<=120 chars)';
   if (!body.content || typeof body.content !== 'object' || Array.isArray(body.content)) return 'content object required (may be empty = no sharing)';
   if (body.content.agentName !== undefined && typeof body.content.agentName !== 'string') return 'agentName must be a string';
+  /* WO34: leaderboard identity choice — record as the agent's first name or the file name */
+  if (body.recordAs !== undefined && body.recordAs !== 'agent' && body.recordAs !== 'file') return 'recordAs must be agent or file';
+  if (body.firstName !== undefined && typeof body.firstName !== 'string') return 'firstName must be a string';
+  if (body.recordAs === 'agent' && (typeof body.firstName !== 'string' || !body.firstName.trim() || body.firstName.length > 48)) return 'firstName required (1-48 chars) when recording as agent';
   if (JSON.stringify(body).length > 220 * 1024) return 'payload too large';
   return null;
 }
@@ -340,11 +380,28 @@ async function hHandoff(request, env) {
     db.prepare('INSERT INTO handoff_events(event_id,lead_session_id,campaign_key,version_id,agent_id,status,created_at) VALUES(?,?,?,?,?,\'recorded\',?) ON CONFLICT DO NOTHING')
       .bind(body.eventId, body.leadSessionId, body.campaignKey, versionId, auth.agentId, now)
   );
-  try { await db.batch(stmts); } catch (e) { return jsonResp(500, { error: 'write-failed' }); }
+  let batchRes;
+  try { batchRes = await db.batch(stmts); } catch (e) { return jsonResp(500, { error: 'write-failed' }); }
+  /* a NEW event row (not an idempotent replay or a non-credited duplicate) */
+  const last = batchRes && batchRes[batchRes.length - 1];
+  const freshEvent = !!(last && last.meta && Number(last.meta.changes) > 0);
 
   const ev = await db.prepare('SELECT event_id, version_id FROM handoff_events WHERE event_id=?').bind(body.eventId).first();
   const sessionEv = await db.prepare('SELECT event_id, version_id FROM handoff_events WHERE lead_session_id=? AND campaign_key=?').bind(body.leadSessionId, body.campaignKey).first();
   const credited = !!ev && ev.event_id === body.eventId;
+  /* WO34: a CREDITED handoff with an identity choice upserts this week's leaderboard
+     entry — same agent first name / file name overwrites (latest version + label) and
+     counts +1. Duplicate replays / non-credited events never increment. */
+  if (credited && freshEvent && (body.recordAs === 'agent' || body.recordAs === 'file')) {
+    const label = body.recordAs === 'agent' ? body.firstName.trim().slice(0, 48) : body.title.slice(0, 120);
+    const entryKey = body.recordAs + ':' + titleSlug(label);
+    const ws = weekStart(now);
+    try {
+      await db.prepare(`INSERT INTO leaderboard_entries(campaign_key,entry_key,week_start,label,version_id,handoffs,created_at,updated_at) VALUES(?,?,?,?,?,1,?,?)
+        ON CONFLICT(campaign_key,entry_key,week_start) DO UPDATE SET handoffs=handoffs+1, version_id=COALESCE(excluded.version_id,leaderboard_entries.version_id), label=excluded.label, updated_at=excluded.updated_at`)
+        .bind(body.campaignKey, entryKey, ws, label, versionId, now, now).run();
+    } catch (e) { return jsonResp(500, { error: 'write-failed' }); }
+  }
   return jsonResp(200, {
     status: credited ? 'recorded' : 'duplicate',
     credited,
@@ -355,27 +412,34 @@ async function hHandoff(request, env) {
   });
 }
 
-/* GET /api/leaderboard?campaign=&q=&page=&pageSize= — campaign ranking by booking handoffs.
-   Lists indexed immutable versions with a shared/private badge (publish marks shared).
-   Read-only, no auth; no customer data in these records. */
+/* GET /api/leaderboard?campaign=&week=0..4&q=&page=&pageSize= — WO34 WEEKLY ranking.
+   One entry per agent-first-name / file-name identity per Friday->Thursday week (PT);
+   each credited handoff overwrites the entry (latest version) and counts +1. week=0 is
+   the current week, 1..4 the previous four. Read-only, no auth; no customer data. */
 async function hLeaderboard(request, env) {
   const db = env.DB;
   const q = new URL(request.url).searchParams;
   const campaign = q.get('campaign') || '';
   if (!CAMPAIGN_RE.test(campaign)) return jsonResp(400, { error: 'campaign-invalid' });
+  const weekRaw = q.get('week') || '0';
+  if (!/^[0-4]$/.test(weekRaw)) return jsonResp(400, { error: 'week-invalid' });
+  const week = Number(weekRaw);
+  const now = Date.now();
+  const ws = weekStartFor(now, week);
+  const we = weekStart(ws + 7 * 86400000 + 12 * 3600000); // next Friday boundary (DST-safe)
   const search = (q.get('q') || '').slice(0, 80);
   const page = Math.max(1, Math.min(1000, parseInt(q.get('page') || '1', 10) || 1));
   const pageSize = Math.max(1, Math.min(25, parseInt(q.get('pageSize') || '10', 10) || 10));
   const like = '%' + search.replace(/[%_]/g, '') + '%';
-  const where = 'v.campaign_key=? AND (s.title LIKE ? OR v.content LIKE ?)';
-  const total = Number((await db.prepare(`SELECT COUNT(*) c FROM script_versions v JOIN scripts s ON s.id=v.script_id WHERE ${where}`).bind(campaign, like, like).first()).c);
+  const where = 'e.campaign_key=? AND e.week_start=? AND (e.label LIKE ? OR v.content LIKE ?)';
+  const total = Number((await db.prepare(`SELECT COUNT(*) c FROM leaderboard_entries e LEFT JOIN script_versions v ON v.id=e.version_id WHERE ${where}`).bind(campaign, ws, like, like).first()).c);
   const rows = (await db.prepare(
-    `SELECT v.id, v.content, v.pii_flag, v.shared, v.agent_name, v.created_at, s.title,
-       (SELECT COUNT(*) FROM handoff_events e WHERE e.version_id=v.id) AS handoffs
-     FROM script_versions v JOIN scripts s ON s.id=v.script_id
-     WHERE ${where} ORDER BY handoffs DESC, v.created_at ASC LIMIT ? OFFSET ?`
-  ).bind(campaign, like, like, pageSize, (page - 1) * pageSize).all()).results;
-  const campaignHandoffs = Number((await db.prepare('SELECT COUNT(*) c FROM handoff_events WHERE campaign_key=?').bind(campaign).first()).c);
+    `SELECT e.entry_key, e.label, e.handoffs, e.created_at, e.updated_at, e.version_id,
+       v.content, v.pii_flag, v.shared, v.agent_name
+     FROM leaderboard_entries e LEFT JOIN script_versions v ON v.id=e.version_id
+     WHERE ${where} ORDER BY e.handoffs DESC, e.updated_at ASC LIMIT ? OFFSET ?`
+  ).bind(campaign, ws, like, like, pageSize, (page - 1) * pageSize).all()).results;
+  const campaignHandoffs = Number((await db.prepare('SELECT COUNT(*) c FROM handoff_events WHERE campaign_key=? AND created_at>=? AND created_at<?').bind(campaign, ws, we).first()).c);
   const items = rows.map(r => {
     let preview = '', objCount = 0, stageCount = 0, mindCount = 0;
     try {
@@ -384,12 +448,13 @@ async function hLeaderboard(request, env) {
       const lines = [];
       for (const s of c.script || []) { for (const b of s.blocks || []) { for (const l of b.lines || []) { if (l.t) lines.push(l.t); if (lines.length >= 2) break; } if (lines.length >= 2) break; } if (lines.length >= 2) break; }
       preview = lines.join(' ').slice(0, 220);
-    } catch { /* stored content is server-generated JSON; tolerate */ }
-    return { versionId: r.id, title: r.title, handoffs: Number(r.handoffs), createdAt: Number(r.created_at),
+    } catch { /* opaque entry (no content) or server-generated JSON; tolerate */ }
+    return { entryKey: r.entry_key, label: r.label, versionId: r.version_id, title: r.label,
+      handoffs: Number(r.handoffs), createdAt: Number(r.created_at), updatedAt: Number(r.updated_at),
       preview, stageCount, objCount, mindCount, piiFlag: !!Number(r.pii_flag),
       publication: Number(r.shared) ? 'shared' : 'private', agentName: r.agent_name || null };
   });
-  return jsonResp(200, { campaign, metric: 'booking-handoffs', campaignHandoffs, page, pageSize, total, items });
+  return jsonResp(200, { campaign, metric: 'booking-handoffs', week, weekStart: ws, weekEnd: we, campaignHandoffs, page, pageSize, total, items });
 }
 
 /* GET /api/script?id=<versionId> — full allowlisted content of ONE immutable version for

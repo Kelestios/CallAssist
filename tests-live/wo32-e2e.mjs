@@ -41,7 +41,7 @@ try {
   // token through the real Explore input
   await page.evaluate(() => document.getElementById('btnExplore').click());
   await wait(400);
-  ok('Explore opens; empty-state honest', await page.evaluate(() => /No scripts indexed|unavailable/i.test(document.getElementById('exStatus').textContent)));
+  ok('Explore opens; empty-state honest', await page.evaluate(() => /No entries recorded|unavailable/i.test(document.getElementById('exStatus').textContent)));
   await page.evaluate(t => { const i = document.getElementById('exToken'); i.value = t; i.dispatchEvent(new Event('change', { bubbles: true })); }, TOKEN);
   await page.evaluate(() => document.querySelector('#exploreDrawer [data-close]').click());
 
@@ -58,15 +58,15 @@ try {
   ok('handoff recorded with a version', await page.evaluate(() => WO24.handoff && WO24.handoff.status === 'recorded' && !!WO24.handoff.versionId));
   const vid = await page.evaluate(() => WO24.handoff.versionId);
   const sc = await api('/api/script?id=' + vid);
-  ok('server stored consented mind + agent name (no customer data)', sc.content.mind && sc.content.mind[0].t === 'SHARED TILE' && sc.agentName === 'E2E Agent' && !JSON.stringify(sc).includes('Real Customer'));
+  ok('server stored consented mind + agent name (no customer data)', sc.content.mind && sc.content.mind[0].t === 'SHARED TILE' && sc.agentName === 'E2E' && !JSON.stringify(sc).includes('Real Customer'));
 
   // Explore lists it; preview shows mind + attribution
   await page.evaluate(() => document.getElementById('btnExplore').click());
   await wait(600);
-  ok('leaderboard row shows handoff + mind + agent', await page.evaluate(() => { const t = document.getElementById('exList').textContent; return t.includes('1 handoff') && t.includes('mind') && t.includes('E2E Agent'); }));
+  ok('leaderboard row shows handoff + mind + agent', await page.evaluate(() => { const t = document.getElementById('exList').textContent; return t.includes('1 handoff') && t.includes('mind') && t.includes('E2E'); }));
   await page.evaluate(() => document.querySelector('[data-expreview]').click());
   await wait(500);
-  ok('preview renders mind + Shared by', await page.evaluate(() => { const t = document.getElementById('exPreview').textContent; return t.includes('PROSPECT MIND / STAGE') && t.includes('Shared by E2E Agent'); }));
+  ok('preview renders mind + Shared by', await page.evaluate(() => { const t = document.getElementById('exPreview').textContent; return t.includes('PROSPECT MIND / STAGE') && t.includes('Shared by E2E'); }));
 
   // Share (publish) → shared badge in D1
   await page.evaluate(() => document.querySelector('[data-expublish]').click());

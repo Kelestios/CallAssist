@@ -43,7 +43,7 @@ try {
   // agent token through the real Explore drawer input
   await page.evaluate(() => document.getElementById('btnExplore').click());
   await wait(400);
-  ok('Explore opens; leaderboard empty-state honest', await page.evaluate(() => /No scripts indexed|unavailable/i.test(document.getElementById('exStatus').textContent)));
+  ok('Explore opens; leaderboard empty-state honest', await page.evaluate(() => /No entries recorded|unavailable/i.test(document.getElementById('exStatus').textContent)));
   await page.evaluate(t => { const i = document.getElementById('exToken'); i.value = t; i.dispatchEvent(new Event('change', { bubbles: true })); }, TOKEN);
   await page.evaluate(() => document.querySelector('#exploreDrawer [data-close]').click());
 

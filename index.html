@@ -1084,10 +1084,10 @@ input[type=range]::-moz-range-thumb{width:12px;height:12px;border-radius:50%;bac
    (item 3). Larger window, presentable wrapping, centered bold pill titles, hover emboss and a
    continuous water-ripple border pulse on the whole card while open — same family as the deck's
    `rip` pulse (item 1d/2a: ripple, not wobble). The global reduced-motion rule disables it. */
-#intro,#featPop,#termsPop,#exLoadPop,#recSignPop{position:fixed;inset:0;z-index:360;display:grid;place-items:center;padding:18px;
+#intro,#featPop,#termsPop,#exLoadPop,#recSignPop,#exWeekPop{position:fixed;inset:0;z-index:360;display:grid;place-items:center;padding:18px;
   background:rgba(26,21,8,.5);backdrop-filter:blur(2px);animation:inFade .2s ease}
-#intro[hidden],#featPop[hidden],#termsPop[hidden],#exLoadPop[hidden],#recSignPop[hidden]{display:none}
-#intro .inCard,#featPop .inCard,#termsPop .inCard,#exLoadPop .inCard,#recSignPop .inCard{width:min(1240px,96vw);max-height:90vh;overflow:auto;background:var(--bg1);
+#intro[hidden],#featPop[hidden],#termsPop[hidden],#exLoadPop[hidden],#recSignPop[hidden],#exWeekPop[hidden]{display:none}
+#intro .inCard,#featPop .inCard,#termsPop .inCard,#exLoadPop .inCard,#recSignPop .inCard,#exWeekPop .inCard{width:min(1240px,96vw);max-height:90vh;overflow:auto;background:var(--bg1);
   border:1px solid var(--line2);border-radius:18px;box-shadow:var(--shadow2);padding:20px 24px 18px;--tc:var(--leaf);
   animation:inUp .3s cubic-bezier(.2,.8,.25,1),popRip 2.6s ease-in-out .3s infinite}
 @keyframes popRip{0%,100%{box-shadow:var(--shadow2),0 0 0 0 color-mix(in srgb,var(--tc) 34%,transparent),0 0 0 0 color-mix(in srgb,var(--tc) 16%,transparent)}
@@ -1103,9 +1103,9 @@ input[type=range]::-moz-range-thumb{width:12px;height:12px;border-radius:50%;bac
 #exAuthCard{border:1px solid var(--line2);border-radius:13px;padding:10px 12px;background:var(--surf);margin-bottom:10px}
 #exAuthCard .exNote{margin:0 0 6px}
 #exAuthCard .bookRow{margin-top:0}
-#intro .inHead,#featPop .inHead,#termsPop .inHead,#exLoadPop .inHead,#recSignPop .inHead{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;border-bottom:1px solid var(--line);padding-bottom:11px}
-#intro .inHead b,#featPop .inHead b,#termsPop .inHead b,#exLoadPop .inHead b,#recSignPop .inHead b{font-size:17px;font-weight:800;letter-spacing:.02em;color:var(--forest)}
-#intro .inHead small,#featPop .inHead small,#termsPop .inHead small,#exLoadPop .inHead small,#recSignPop .inHead small{color:var(--mut);font-size:10.5px;letter-spacing:.05em}
+#intro .inHead,#featPop .inHead,#termsPop .inHead,#exLoadPop .inHead,#recSignPop .inHead,#exWeekPop .inHead{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;border-bottom:1px solid var(--line);padding-bottom:11px}
+#intro .inHead b,#featPop .inHead b,#termsPop .inHead b,#exLoadPop .inHead b,#recSignPop .inHead b,#exWeekPop .inHead b{font-size:17px;font-weight:800;letter-spacing:.02em;color:var(--forest)}
+#intro .inHead small,#featPop .inHead small,#termsPop .inHead small,#exLoadPop .inHead small,#recSignPop .inHead small,#exWeekPop .inHead small{color:var(--mut);font-size:10.5px;letter-spacing:.05em}
 #intro .inGrid,#featPop .inGrid,#termsPop .inGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));gap:13px;padding:15px 0 5px;align-items:start}
 #intro .inCol,#featPop .inCol,#termsPop .inCol{border:1px solid var(--line);border-radius:13px;padding:12px 14px;background:var(--surf);
   transition:transform .16s ease,box-shadow .16s ease,border-color .16s ease}
@@ -1134,6 +1134,20 @@ input[type=range]::-moz-range-thumb{width:12px;height:12px;border-radius:50%;bac
 .bookRecItems small{color:var(--mut);font-size:9.5px}
 .bookRecItems.off{opacity:.5;pointer-events:none}
 .bookRecNote{font-size:9.5px;color:var(--mut);margin:6px 0 0;line-height:1.5}
+/* WO34 1a: first-name entry + record-as switch inside the consent items */
+.bookRecId{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:2px 0 4px}
+.bookRecId input{flex:1;min-width:130px;font-family:inherit;font-size:11px;padding:4px 7px;border:1px solid var(--line2);border-radius:7px;background:var(--bg1);color:var(--ink)}
+.recAs{display:flex;align-items:center;gap:5px;font-size:9.5px;color:var(--mut)}
+.recAsBtn{font-family:inherit;font-size:9.5px;font-weight:700;letter-spacing:.04em;padding:3px 9px;border:1px solid var(--line2);border-radius:999px;background:var(--surf);color:var(--ink2);cursor:pointer}
+.recAsBtn.on{background:var(--honey);border-color:var(--amber);color:var(--on-warm)}
+/* WO34 1b: weekly board header + past-weeks popout */
+.exWeekBar{display:flex;align-items:center;gap:8px;margin:0 0 8px;flex-wrap:wrap}
+.exWeekBar .wk{font-size:10px;font-weight:800;letter-spacing:.05em;color:var(--forest)}
+#exWeekPop .inCard{--tc:var(--teal);width:min(420px,94vw)}
+.exWeekList{display:flex;flex-direction:column;gap:6px;padding:12px 0 4px}
+.exWeekList .btn{justify-content:flex-start;text-align:left}
+.exWeekList .btn.on{border-color:var(--amber);background:var(--honey);color:var(--on-warm)}
+.exMedal{font-size:13px;margin-right:2px}
 @keyframes inFade{from{opacity:0}to{opacity:1}}
 @keyframes inUp{from{opacity:0;transform:translateY(16px) scale(.985)}to{opacity:1;transform:none}}
 /* Footer: intro re-opener + the Ko-fi support dock (items 1 and 6). */
@@ -1905,11 +1919,20 @@ body.editing #btnEdit,body.editing #edDone{animation:wob .4s ease-in-out infinit
         <button class="btn tiny ghost" id="bookRecToggle" aria-expanded="false" aria-controls="bookRecItems" title="Choose exactly what is recorded">▾ items</button>
       </div>
       <div class="bookRecItems" id="bookRecItems" hidden>
-        <label class="bookOpt"><input type="checkbox" id="bookRecName" checked> User's name <small>— your agent name from Settings, never the customer's</small></label>
+        <label class="bookOpt"><input type="checkbox" id="bookRecName" checked> User's name <small>— never the customer's</small></label>
+        <!-- WO34 1a: ask the agent's first name + choose the leaderboard identity -->
+        <div class="bookRecId">
+          <input type="text" id="bookRecFirst" placeholder="Agent first name" maxlength="48" autocomplete="off" aria-label="Agent first name">
+          <div class="recAs" role="group" aria-label="Record as">
+            <span>Record as</span>
+            <button class="recAsBtn on" id="bookRecAsAgent" data-recas="agent" aria-pressed="true">Agent name</button>
+            <button class="recAsBtn" id="bookRecAsFile" data-recas="file" aria-pressed="false">File name</button>
+          </div>
+        </div>
         <label class="bookOpt"><input type="checkbox" id="bookRecScript" checked> Assembly script</label>
         <label class="bookOpt"><input type="checkbox" id="bookRecObj" checked> Objections</label>
         <label class="bookOpt"><input type="checkbox" id="bookRecMind" checked> Prospect Mind / Stage</label>
-        <p class="bookRecNote">Only the checked items are sent to the shared-scripts server when the calendar opens. Qualifier answers and customer details are never sent. Uncheck the master to record nothing (the handoff credit still works). See 📄 Terms.</p>
+        <p class="bookRecNote">Only the checked items are sent to the shared-scripts server when the calendar opens. Qualifier answers and customer details are never sent. Your board entry is keyed by the name you pick — recording again under the same Agent name / File name adds <b>+1</b> and updates your entry on this week's board (Fri–Thu). Uncheck the master to record nothing (the handoff credit still works). See 📄 Terms.</p>
       </div>
     </div>
     <div class="bookFallback" id="bookFallback" hidden>Popup blocked — <a id="bookFallbackLink" target="_blank" rel="noopener">open the booking calendar manually</a>. The handoff is counted only when this link is used.</div>
@@ -2033,7 +2056,7 @@ body.editing #btnEdit,body.editing #edDone{animation:wob .4s ease-in-out infinit
       <button class="btn mini" id="termsClose" style="margin-left:auto">✕ Close</button></div>
     <div class="inGrid">
       <div class="inCol"><h4>📦 What is collected</h4><ul>
-        <li>The tool collects <b>only these four things</b>, and only if you leave them checked: <b>your (agent) name</b> from Settings, your <b>Assembly script</b>, your <b>Objections</b>, and your <b>Prospect Mind / Stage</b> tiles.</li>
+        <li>The tool collects <b>only these four things</b>, and only if you leave them checked: <b>your (agent) first name</b> (typed in the preflight, prefilled from Settings), your <b>Assembly script</b>, your <b>Objections</b>, and your <b>Prospect Mind / Stage</b> tiles.</li>
         <li>Collection happens <b>when you press 📅 Book Calendar and then ✓ Open booking calendar</b>, with the <b>Record to 🏆 leaderboard</b> checklist in the preflight. The master box is prechecked; expand <b>▾ items</b> to choose exactly which of the four are sent.</li>
         <li>Your name means <b>your agent name</b> (Settings → Agent name) — <b>never the customer's name</b> or any lead detail.</li>
       </ul></div>
@@ -2043,7 +2066,7 @@ body.editing #btnEdit,body.editing #edDone{animation:wob .4s ease-in-out infinit
         <li>Booking URLs go <b>only to the booking destination you configured</b> (visible there, as the preflight lists). Nothing is sold or shared with advertisers.</li>
       </ul></div>
       <div class="inCol"><h4>🏆 How it is used</h4><ul>
-        <li>Consented content is stored on the shared-scripts server so other agents can <b>explore and load</b> it (🧭 Explore Scripts), ranked by <b>Booking handoffs</b>.</li>
+        <li>Consented content is stored on the shared-scripts server so other agents can <b>explore and load</b> it (🧭 Explore Scripts), ranked by <b>Booking handoffs</b>. The board is <b>weekly (Friday–Thursday)</b>; recording again under the same Agent name / File name updates your entry and adds +1. The last 4 weeks stay available via 🗓 Weeks.</li>
         <li>A handoff is a <b>calendar-open initiation, not a confirmed booking</b> or sale. Counts are client-reported and can be fabricated by a token holder — indicative, <b>not for payroll</b>.</li>
         <li>Content flagged as possibly containing personal info is <b>blocked from sharing</b> pending review.</li>
       </ul></div>
@@ -2087,6 +2110,16 @@ body.editing #btnEdit,body.editing #edDone{animation:wob .4s ease-in-out infinit
       <button class="btn sun" id="recSignGo">✓ Record to leaderboard</button>
     </div>
     <p class="sub" id="recSignNote" style="font-size:10.5px;color:var(--mut);margin:8px 0 0"></p>
+  </div>
+</div>
+
+<!-- WO34 1b: past-weeks popout — current week + the previous four (Fri–Thu, PT) -->
+<div id="exWeekPop" hidden>
+  <div class="inCard" role="dialog" aria-modal="true" aria-labelledby="exWeekTitle">
+    <div class="inHead"><b id="exWeekTitle">🗓 Leaderboard weeks</b>
+      <small>Friday → Thursday · last 4 weeks kept</small>
+      <button class="btn mini" id="exWeekClose" style="margin-left:auto">✕ Close</button></div>
+    <div class="exWeekList" id="exWeekList"></div>
   </div>
 </div>
 
@@ -2193,6 +2226,8 @@ body.editing #btnEdit,body.editing #edDone{animation:wob .4s ease-in-out infinit
     </div>
     <p class="exNote"><b>Booking handoffs</b> counts accepted handoff initiations to the booking calendar for the script version active at that lead's handoff. It is <b>not</b> a confirmed booking, sale, conversion, or proof of effectiveness, and it does not prove the agent spoke every line. Client-reported events can be fabricated — this board is not fraud-proof and not for payroll.</p>
     <div class="exSearch"><input type="text" id="exSearch" placeholder="Search titles or content…" aria-label="Search shared scripts"><button class="btn mini" id="exSearchBtn">Search</button></div>
+    <!-- WO34 1b: weekly board (Fri–Thu) + last-4-weeks popout -->
+    <div class="exWeekBar"><span class="wk" id="exWeekLabel">This week</span><button class="btn tiny" id="exWeekBtn" aria-expanded="false" aria-controls="exWeekPop">🗓 Weeks</button></div>
     <div id="exStatus" class="exNote" role="status"></div>
     <div id="exList"></div>
     <div class="exPager"><button class="btn tiny" id="exPrev">◀ Prev</button><span id="exPage">1</span><button class="btn tiny" id="exNext">Next ▶</button></div>
@@ -5787,6 +5822,7 @@ $('#exLoadPop').onclick=e=>{if(e.target===$('#exLoadPop'))closeExLoadPop()};
   if(!$('#termsPop').hidden){if(e.key==='Escape'){e.preventDefault();SFX.play('cancel');hideTerms(true)}return}
   if(!$('#exLoadPop').hidden){if(e.key==='Escape'){e.preventDefault();SFX.play('cancel');closeExLoadPop()}return}
   if(!$('#recSignPop').hidden){if(e.key==='Escape'){e.preventDefault();SFX.play('cancel');closeRecSignPop()}return}
+  if(!$('#exWeekPop').hidden){if(e.key==='Escape'){e.preventDefault();SFX.play('cancel');closeExWeekPop()}return}
   if(!$('#intro').hidden){if(e.key==='Escape'){e.preventDefault();SFX.play('cancel');hideIntro(true)}return}
   if(comboMatch(e,SET.shiftKey)){e.preventDefault();SFX.play('confirm');shiftToggle();return}
   if(e.key==='Escape'){if(!$('#shiftPop').hidden){closeShiftPop();return}if(!$('#breakPop').hidden){$('#breakPop').hidden=true;$('#btnBreak').setAttribute('aria-expanded','false');return}
@@ -6017,7 +6053,7 @@ async function wo24SendHandoff(h,attempt){
  let r=null;
  try{
    const resp=await fetch('/api/handoff',{method:'POST',headers:wo24AuthHeaders(),
-    body:JSON.stringify({eventId:h.eventId,leadSessionId:h.leadSessionId,campaignKey:h.campaignKey,campaignName:P.name,title:P.name,content:h.payload})});
+    body:JSON.stringify({eventId:h.eventId,leadSessionId:h.leadSessionId,campaignKey:h.campaignKey,campaignName:P.name,title:P.name,content:h.payload,recordAs:h.recordAs||undefined,firstName:h.firstName||undefined})});
    r=await resp.json().catch(()=>null);
    if(resp.ok&&r){h.status=r.credited?'recorded':'duplicate';h.versionId=r.versionId;
     h.detail=r.credited?(r.versionId?'+1 booking handoff recorded (initiation only).':'+1 booking handoff recorded — no content shared.'):'Already counted for this lead session — no extra credit.';wo24SaveHandoff();renderBookCreditNote();
@@ -6057,11 +6093,27 @@ function renderBookPreflight(){
    empty on fresh/incognito browsers and on the shipped default profiles). No link → no
    navigation, no fallback link, no handoff event; the user is prompted to link first. */
 const calBookLinked=()=>!!(CAL.url&&String(CAL.url).trim());
+/* WO34 1a: leaderboard identity — record as the agent's first name or the file name.
+   Agent mode requires a first name (prefilled from Settings) and implies name consent. */
+let REC_AS='agent';
+function setRecAs(mode){
+ REC_AS=mode==='file'?'file':'agent';
+ $('#bookRecAsAgent').classList.toggle('on',REC_AS==='agent');
+ $('#bookRecAsFile').classList.toggle('on',REC_AS==='file');
+ $('#bookRecAsAgent').setAttribute('aria-pressed',String(REC_AS==='agent'));
+ $('#bookRecAsFile').setAttribute('aria-pressed',String(REC_AS==='file'));
+ const n=$('#bookRecName');
+ if(REC_AS==='agent'){n.checked=true;n.disabled=true;n.title='Recording as your agent name includes your first name'}
+ else{n.disabled=false;n.title=''}
+}
 function openBookPreflight(){
  $('#bookIncCredit').checked=false;$('#bookIncNotes').checked=false;
  /* WO32 1c: consent resets to prechecked on every open; items collapsed */
  $('#bookRecord').checked=true;['#bookRecName','#bookRecScript','#bookRecObj','#bookRecMind'].forEach(id=>$(id).checked=true);
  $('#bookRecItems').hidden=true;$('#bookRecItems').classList.remove('off');$('#bookRecToggle').setAttribute('aria-expanded','false');
+ /* WO34: ask the first name every time (prefilled from Settings); keep the identity choice */
+ $('#bookRecFirst').value=String(SET.agent||'').trim().split(/\s+/)[0]||'';
+ setRecAs(REC_AS);
  $('#bookFallback').hidden=true;WO24.busy=false;
  renderBookPreflight();
  $('#bookPop').hidden=false;$('#bookGo').focus();
@@ -6114,15 +6166,20 @@ function bookCreditInitiated(){
  const existing=wo24HandoffForSession();
  if(existing){toast('Reopened the calendar — no additional credit for this lead session','warn');closeBookPop();return}
  /* WO32 1c: upload ONLY the consented items. Master unchecked (or all items unchecked)
-    → empty content = opaque credit, no version, nothing shared. Name = agent, never lead. */
+     → empty content = opaque credit, no version, nothing shared.
+    WO34: recordAs + firstName key the weekly board entry (same name = overwrite +1). */
  const payload={};
+ let recordAs=null,firstName='';
  if($('#bookRecord').checked){
+  firstName=$('#bookRecFirst').value.trim().slice(0,48);
+  recordAs=REC_AS;
   if($('#bookRecScript').checked)payload.script=clone(SCRIPT);
   if($('#bookRecObj').checked){payload.obj=clone(OBJ);payload.cats=clone(CATS)}
   if($('#bookRecMind').checked)payload.mind=clone(MIND);
-  if($('#bookRecName').checked)payload.agentName=String(SET.agent||'').slice(0,48)}
+  if($('#bookRecName').checked)payload.agentName=firstName||String(SET.agent||'').trim().split(/\s+/)[0]||'';
+ }
  const h={eventId:wo24Id(),leadSessionId:S.leadSession,campaignKey:wo24CampaignKey(),status:'pending',attempts:0,
-  payload};
+  recordAs,firstName,payload};
  WO24.handoff=h;wo24SaveHandoff();
  closeBookPop();
  wo24SendHandoff(h,1)}
@@ -6138,39 +6195,77 @@ $('#bookRecord').addEventListener('change',e=>{$('#bookRecItems').classList.togg
 $('#bookGo').onclick=()=>{if(WO24.busy)return;
  /* WO29: unlinked campaign → nothing opens, prompt to link instead. */
  if(!calBookLinked()){toast('Link Campaign Calendar to Route — save your booking link in Qualifiers ▸ Calendar','warn');return}
+ /* WO34: recording as the agent name needs a first name before anything opens */
+ if($('#bookRecord').checked&&REC_AS==='agent'&&!$('#bookRecFirst').value.trim()){
+  $('#bookRecItems').hidden=false;$('#bookRecToggle').setAttribute('aria-expanded','true');$('#bookRecToggle').textContent='▴ items';
+  toast('Enter your first name to record as Agent name (or switch to File name)','warn');$('#bookRecFirst').focus();return}
  WO24.busy=true;
  const plan=renderBookPreflight();
  if(!bookNavigate(plan.url))WO24.busy=false;};
+$('#bookRecAsAgent').onclick=()=>setRecAs('agent');
+$('#bookRecAsFile').onclick=()=>setRecAs('file');
 $('#bookFallbackLink').addEventListener('click',()=>{bookCreditInitiated()});
 $('#bookCopyPrivate').onclick=()=>{const t=qualCopyText();
  if(!t){toast('No qualifier answers to copy yet','warn');return}
  copyText(t)};
 
-/* ── Explore Scripts: campaign leaderboard of server-indexed immutable versions ── */
-const EX={page:1,q:'',total:0,items:[],loading:false,error:null,preview:null,imported:null,pendingLoad:null,campaignHandoffs:0};
+/* ── Explore Scripts: WO34 WEEKLY leaderboard (Fri–Thu) of identity-keyed entries ── */
+const EX={page:1,q:'',total:0,items:[],loading:false,error:null,preview:null,imported:null,pendingLoad:null,campaignHandoffs:0,week:0,weekStart:null,weekEnd:null};
 function exFetch(path){return fetch(path).then(async r=>{const j=await r.json().catch(()=>null);if(!r.ok||!j)throw new Error((j&&j.error)||('http-'+r.status));return j})}
 function exStatus(t){$('#exStatus').textContent=t}
+/* "last edited" = the entry's last recorded update (server truth) */
+function exAgo(ms){
+ if(!ms)return '—';
+ const d=Date.now()-ms;
+ if(d<60000)return 'just now';
+ if(d<3600000)return Math.floor(d/60000)+'m ago';
+ if(d<86400000)return Math.floor(d/3600000)+'h ago';
+ if(d<7*86400000)return Math.floor(d/86400000)+'d ago';
+ return new Date(ms).toLocaleDateString('en-US',{timeZone:'America/Los_Angeles',month:'short',day:'numeric'})}
+function exWeekRange(ws){
+ const f=t=>new Date(t).toLocaleDateString('en-US',{timeZone:'America/Los_Angeles',month:'short',day:'numeric'});
+ return f(ws+43200000)+' – '+f(ws+6*86400000+43200000)}
+function exWeekName(n){return n===0?'This week':n===1?'Last week':n+' weeks ago'}
 function exRender(){
  const box=$('#exList');box.innerHTML='';
  if(EX.loading){exStatus('Loading…');return}
  if(EX.error){exStatus('Leaderboard unavailable — '+EX.error+'. The desk and booking handoff still work; the shared server may be unconfigured or unreachable.');return}
- if(!EX.items.length){exStatus(EX.q?'No scripts match your search.':'No scripts indexed for this campaign yet — the first booking handoff indexes its script version.');return}
- exStatus(EX.total+' version'+(EX.total>1?'s':'')+' · '+EX.campaignHandoffs+' campaign handoff'+(EX.campaignHandoffs===1?'':'s')+' · ranked by booking handoffs (initiation only)');
- EX.items.forEach(it=>{
+ if(!EX.items.length){exStatus(EX.q?'No scripts match your search.':'No entries recorded for this week yet — the first booking handoff creates your entry.');return}
+ exStatus(EX.total+' entr'+(EX.total>1?'ies':'y')+' · '+EX.campaignHandoffs+' handoff'+(EX.campaignHandoffs===1?'':'s')+' this week · ranked by booking handoffs (initiation only)');
+ EX.items.forEach((it,ix)=>{
+  const rank=(EX.page-1)*10+ix+1;
+  const medal='<span class="exMedal">'+(rank<=3?['🥇','🥈','🥉'][rank-1]:rank+'.')+'</span>';
+  const has=!!it.versionId;
   const row=document.createElement('div');row.className='exRow';
-  row.innerHTML='<div class="t"><span>'+esc(it.title)+'</span><span class="cnt">'+it.handoffs+' handoff'+(it.handoffs===1?'':'s')+'</span></div>'+
+  row.innerHTML='<div class="t"><span>'+medal+esc(it.label||it.title)+'</span><span class="cnt">'+it.handoffs+' handoff'+(it.handoffs===1?'':'s')+' · edited '+esc(exAgo(it.updatedAt))+'</span></div>'+
    '<div class="pv">'+esc(it.preview||'')+'</div>'+
-   '<div class="meta"><span>'+it.stageCount+' stages · '+it.objCount+' replies'+(it.mindCount?' · '+it.mindCount+' mind':'')+'</span><span class="exBadge '+esc(it.publication)+'">'+esc(it.publication)+'</span>'+(it.piiFlag?'<span class="exBadge review-required">needs review</span>':'')+(it.agentName?'<span>by '+esc(it.agentName)+'</span>':'')+'<span>'+esc(it.versionId.slice(0,10))+'…</span></div>'+
-    '<div class="acts"><button class="btn tiny" data-expreview="'+esc(it.versionId)+'">👁 Preview</button><button class="btn tiny sun" data-exload="'+esc(it.versionId)+'">⬇ Load…</button>'+((SESS.agentId||WO24.token)?'<button class="btn tiny" data-expublish="'+esc(it.versionId)+'">📤 Share</button>':'')+'</div>';
+   '<div class="meta"><span>'+it.stageCount+' stages · '+it.objCount+' replies'+(it.mindCount?' · '+it.mindCount+' mind':'')+'</span><span class="exBadge '+esc(it.publication)+'">'+esc(it.publication)+'</span>'+(it.piiFlag?'<span class="exBadge review-required">needs review</span>':'')+(it.agentName?'<span>by '+esc(it.agentName)+'</span>':'')+'<span>'+((it.entryKey||'').indexOf('agent:')===0?'agent name':'file name')+'</span>'+(has?'<span>'+esc(it.versionId.slice(0,10))+'…</span>':'<span>no content shared</span>')+'</div>'+
+   '<div class="acts">'+(has
+    ?'<button class="btn tiny" data-expreview="'+esc(it.versionId)+'">👁 Preview</button><button class="btn tiny sun" data-exload="'+esc(it.versionId)+'">⬇ Load…</button>'+((SESS.agentId||WO24.token)?'<button class="btn tiny" data-expublish="'+esc(it.versionId)+'">📤 Share</button>':'')
+    :'<span class="exNote">Opaque credit — nothing to preview or load.</span>')+'</div>';
   box.appendChild(row)});
  $('#exPage').textContent=EX.page+' / '+Math.max(1,Math.ceil(EX.total/10));
  $('#exPrev').disabled=EX.page<=1;$('#exNext').disabled=EX.page*10>=EX.total}
 async function exLoadList(){
  EX.loading=true;EX.error=null;exRender();
- try{  const j=await exFetch('/api/leaderboard?campaign='+encodeURIComponent(wo24CampaignKey())+'&q='+encodeURIComponent(EX.q)+'&page='+EX.page+'&pageSize=10');
-  EX.items=j.items;EX.total=j.total;EX.campaignHandoffs=j.campaignHandoffs||0}
+ try{  const j=await exFetch('/api/leaderboard?campaign='+encodeURIComponent(wo24CampaignKey())+'&week='+EX.week+'&q='+encodeURIComponent(EX.q)+'&page='+EX.page+'&pageSize=10');
+  EX.items=j.items;EX.total=j.total;EX.campaignHandoffs=j.campaignHandoffs||0;
+  if(j.weekStart!=null){EX.weekStart=j.weekStart;EX.weekEnd=j.weekEnd;
+   $('#exWeekLabel').textContent=exWeekName(EX.week)+' · '+exWeekRange(j.weekStart)}}
  catch(e){EX.error=String(e.message||e);EX.items=[]}
  EX.loading=false;exRender()}
+/* WO34 1b: current week + the previous four, via popout */
+function openExWeekPop(){
+ const list=$('#exWeekList');list.innerHTML='';
+ const base=EX.weekStart!=null?EX.weekStart:Date.now();
+ for(let n=0;n<=4;n++){
+  const ws=base+(EX.week-n)*7*86400000; /* label approximation; server buckets authoritatively */
+  const b=document.createElement('button');b.className='btn mini'+(n===EX.week?' on':'');
+  b.textContent=exWeekName(n)+' · '+exWeekRange(ws);
+  b.onclick=()=>{EX.week=n;EX.page=1;closeExWeekPop();exLoadList()};
+  list.appendChild(b)}
+ $('#exWeekPop').hidden=false;$('#exWeekBtn').setAttribute('aria-expanded','true');SFX.play('open')}
+function closeExWeekPop(){$('#exWeekPop').hidden=true;$('#exWeekBtn').setAttribute('aria-expanded','false')}
 /* Strict client-side validation of imported/loaded content: structure + size caps.
    Everything renders via esc() — imported HTML/JS is never executed. */
 function exValidateContent(c){
@@ -6291,6 +6386,9 @@ $('#recSignClose').onclick=closeRecSignPop;
 $('#recSignPop').addEventListener('click',e=>{if(e.target.id==='recSignPop')closeRecSignPop()});
 $('#recSignGo').onclick=()=>authSignIn();
 $('#exSearchBtn').onclick=()=>{EX.q=$('#exSearch').value.trim().slice(0,80);EX.page=1;exLoadList()};
+$('#exWeekBtn').onclick=openExWeekPop;
+$('#exWeekClose').onclick=closeExWeekPop;
+$('#exWeekPop').addEventListener('click',e=>{if(e.target.id==='exWeekPop')closeExWeekPop()});
 $('#exSearch').addEventListener('keydown',e=>{if(e.key==='Enter'){EX.q=e.target.value.trim().slice(0,80);EX.page=1;exLoadList()}});
 $('#exPrev').onclick=()=>{if(EX.page>1){EX.page--;exLoadList()}};
 $('#exNext').onclick=()=>{if(EX.page*10<EX.total){EX.page++;exLoadList()}};

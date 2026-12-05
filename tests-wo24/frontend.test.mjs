@@ -306,7 +306,9 @@ test('WO32 consent: master unchecked sends empty content; item unchecked exclude
   const p = w.eval('JSON.stringify(WO24.handoff.payload)');
   const pj = JSON.parse(p);
   assert.ok(pj.script && pj.obj && pj.cats); assert.equal(pj.mind, undefined);
-  assert.equal(pj.agentName, 'Joe Agent');
+  assert.equal(pj.agentName, 'Joe'); // WO34: first name from the preflight input (prefilled 'Joe Agent' -> 'Joe')
+  assert.equal(w.eval('WO24.handoff.recordAs'), 'agent');
+  assert.equal(w.eval('WO24.handoff.firstName'), 'Joe');
   assert.ok(!p.includes('Real Customer'));
 });
 
@@ -469,4 +471,66 @@ test('WO33 UX: sign-in card first on Explore panel; post-booking prompt dismiss 
   assert.match(w3.document.getElementById('recSignNote').textContent, /Too many attempts/i);
   assert.equal(w3.document.getElementById('recSignPop').hidden, false);
   assert.equal(w3.eval('WO24.handoff.status'), 'offline');
+});
+/* ── WO34: identity consent + weekly medal board ── */
+
+test('WO34 consent identity: first-name prefill, Agent/File toggle, name required in agent mode', async () => {
+  const w = boot(); mockOpen(w, false);
+  w.eval(`SET.agent='Joe Agent';WO24.token='testtoken_0123456789abcdef'`);
+  mockFetch(w, sessRoutes());
+  click(w, '#btnBookCal');
+  assert.equal(w.document.getElementById('bookRecFirst').value, 'Joe'); // prefilled first word
+  assert.equal(w.eval('REC_AS'), 'agent');
+  assert.equal(w.document.getElementById('bookRecName').disabled, true); // agent mode implies name consent
+  assert.equal(w.document.getElementById('bookRecName').checked, true);
+  // empty first name in agent mode blocks opening and reveals the field
+  w.document.getElementById('bookRecFirst').value = '';
+  click(w, '#bookGo'); await wait(20);
+  assert.equal(w.__opened.length, 0);
+  assert.equal(w.document.getElementById('bookRecItems').hidden, false);
+  // switch to file mode: name checkbox free, opening allowed without a first name
+  click(w, '#bookRecAsFile');
+  assert.equal(w.eval('REC_AS'), 'file');
+  assert.equal(w.document.getElementById('bookRecName').disabled, false);
+  click(w, '#bookGo'); await wait(40);
+  assert.equal(w.__opened.length, 1);
+  assert.equal(w.eval('WO24.handoff.recordAs'), 'file');
+  const hf = w.__fetchLog.find(f => f.url === '/api/handoff');
+  assert.equal(JSON.parse(hf.opts.body).recordAs, 'file');
+  // back to agent mode re-forces name consent
+  click(w, '#bookRecAsAgent');
+  assert.equal(w.document.getElementById('bookRecName').disabled, true);
+});
+
+test('WO34 board: medals, count + last-edited, weekly header + past-weeks popout', async () => {
+  const w = boot();
+  const items = [
+    { entryKey: 'agent:maria', label: 'Maria', versionId: 'vmedal12345678901234567890123456', title: 'Maria', handoffs: 5, createdAt: 1, updatedAt: Date.now() - 3600000, preview: 'x', stageCount: 1, objCount: 1, mindCount: 0, piiFlag: false, publication: 'shared', agentName: 'Maria' },
+    { entryKey: 'file:solar-line', label: 'Solar Line', versionId: 'vmedal22345678901234567890123456', title: 'Solar Line', handoffs: 3, createdAt: 1, updatedAt: Date.now() - 7200000, preview: 'y', stageCount: 1, objCount: 0, mindCount: 0, piiFlag: false, publication: 'private' },
+    { entryKey: 'agent:opie', label: 'Opie', versionId: null, title: 'Opie', handoffs: 1, createdAt: 1, updatedAt: Date.now(), preview: '', stageCount: 0, objCount: 0, mindCount: 0, piiFlag: false, publication: 'private' }
+  ];
+  const ws = Date.now() - 2 * 86400000;
+  mockFetch(w, { '/api/leaderboard': { status: 200, body: { campaign: 'agency', week: 0, weekStart: ws, weekEnd: ws + 7 * 86400000, total: 3, page: 1, pageSize: 10, campaignHandoffs: 9, items } } });
+  click(w, '#btnExplore'); await wait(50);
+  const t = w.document.getElementById('exList').textContent;
+  assert.ok(t.includes('🥇') && t.includes('🥈') && t.includes('🥉'));
+  assert.ok(t.includes('Maria') && t.includes('5 handoffs') && t.includes('1h ago'));
+  assert.ok(t.includes('agent name') && t.includes('file name'));
+  assert.ok(t.includes('no content shared')); // opaque entry
+  assert.equal(w.document.querySelectorAll('[data-expreview]').length, 2); // opaque has no preview/load
+  assert.match(w.document.getElementById('exStatus').textContent, /this week/);
+  assert.ok(w.document.getElementById('exWeekLabel').textContent.includes('This week'));
+  // week popout: 5 options; selecting week 2 refetches with week=2
+  click(w, '#exWeekBtn');
+  assert.equal(w.document.getElementById('exWeekPop').hidden, false);
+  const btns = w.document.querySelectorAll('#exWeekList button');
+  assert.equal(btns.length, 5);
+  btns[2].click(); await wait(40);
+  assert.equal(w.eval('EX.week'), 2);
+  assert.equal(w.document.getElementById('exWeekPop').hidden, true);
+  assert.ok(w.__fetchLog.some(f => f.url.includes('week=2')));
+  // Esc closes the popout
+  click(w, '#exWeekBtn');
+  w.document.dispatchEvent(new w.KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+  assert.equal(w.document.getElementById('exWeekPop').hidden, true);
 });

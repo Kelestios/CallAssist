@@ -14,4 +14,7 @@ binding = "DB"
 database_name = "callassist-db"
 database_id = "1f9a3fb1-0152-405f-8f80-382683ae9421"
 
-[previews]
+[[previews.d1_databases]]
+binding = "DB"
+database_name = "callassist-preview-db"
+database_id = "a232af4f-6fb7-4aae-9d18-057a20133aca"

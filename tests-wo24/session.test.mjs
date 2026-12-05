@@ -1,7 +1,7 @@
 /* WO33 session-auth tests: the EXACT production worker-api.js router over the D1 shim
-   (local libSQL temp DB). Covers invite login, persistent sessions, expiry, CSRF,
-   session-derived identity on handoff, legacy bearer migration, logout, rate limits,
-   and schema.sql <-> SCHEMA_SQL parity. */
+   (local libSQL temp DB). Covers open enrollment (no code), optional invite codes,
+   persistent sessions, expiry, CSRF, session-derived identity on handoff, legacy bearer
+   migration, logout, rate limits, and schema.sql <-> SCHEMA_SQL parity. */
 import test, { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';

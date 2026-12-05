@@ -2,7 +2,7 @@
    EXACT production worker-api.js router, with a D1-compatible shim over a local libSQL
    file (server/d1-shim.mjs). Loopback only. Run: npm run local  (http://localhost:8000)
    Env: LIBSQL_URL (default file:./wo24-local.db), AGENT_TOKENS="agentId:token,..." (legacy),
-   INVITE_CODES="agentId:code,..." (WO33 invite sign-in) */
+   INVITE_CODES="agentId:code,..." (WO33 OPTIONAL admin-named identities; open recording needs none) */
 import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';

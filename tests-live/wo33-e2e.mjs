@@ -1,6 +1,6 @@
 /* WO33 REAL-browser end-to-end: real local server (worker-api.js over a D1-emulated libSQL
    file DB) + Chromium. HighLevel route-intercepted with a param-echo fixture (no submission,
-   no CRM writes). Verifies invite sign-in -> one-click consented recording, server-derived
+   no CRM writes). Verifies open one-click recording (no code) -> consented recording, server-minted
    identity, duplicate-click uniqueness, CSRF-less + unauthenticated write rejection,
    honest failure paths (calendar still opens), sign-out, and public reads staying open.
    NOTE: this is the LOCAL D1-emulated server, NOT the Cloudflare preview (no CF credentials

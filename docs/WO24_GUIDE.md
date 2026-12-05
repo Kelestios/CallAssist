@@ -17,17 +17,19 @@
 > honesty, and booking mapping still apply unchanged.
 
 > **WO33 ADDENDUM (2026-12-06, PR open on `wo33-session-auth`, NOT merged/deployed):** writes can
-> now authenticate with a **persistent per-agent session** instead of the pasted bearer token.
-> **Sign in once**: open 🧭 Explore Scripts — the **sign-in card is the first thing on the panel** —
-> enter the invite code your admin issued → **Sign in**. (If the calendar opens with no auth, a
-> dismissible **"🏆 Record this handoff"** popup offers the same sign-in on the spot; ✕/Esc keeps
-> the honest "not recorded" status, and signing in retries the SAME pending event.) The server
-> (`POST /api/auth/login`) checks the code against the server-only
-> `INVITE_CODES` secret (`"agentId:code,..."`), creates a row in the new D1 `sessions` table
-> (SHA-256 of the opaque session id — the raw id lives only in an **HttpOnly, SameSite=Lax**
-> cookie, Secure on https, 30-day server-side expiry) and returns the agent identity + a CSRF
-> token. The frontend keeps the CSRF token **in memory only** (never localStorage/URLs) and
-> echoes it as `x-csrf-token` on every session write (double-submit CSRF; missing/wrong → 403).
+> now authenticate with a **persistent per-browser session** instead of the pasted bearer token —
+> **no code required (open enrollment, user-approved)**. **Turn on once**: open 🧭 Explore Scripts —
+> the **recording card is the first thing on the panel** — press **"🏆 Turn on one-click recording"**.
+> (If the calendar opens with recording off, a dismissible **"🏆 Record this handoff"** popup offers
+> a single **"✓ Record to leaderboard"** button on the spot; ✕/Esc keeps the honest "not recorded"
+> status, and recording retries the SAME pending event.) The server (`POST /api/auth/login`, empty
+> body) mints a **pseudonymous agent identity** (`agent-<hex>`) and creates a row in the new D1
+> `sessions` table (SHA-256 of the opaque session id — the raw id lives only in an **HttpOnly,
+> SameSite=Lax** cookie, Secure on https, 30-day server-side expiry) and returns the identity + a
+> CSRF token. An **optional** invite code (server-only `INVITE_CODES` secret, `"agentId:code,..."`)
+> maps to an admin-chosen stable identity instead; wrong codes are rejected opaquely. The frontend
+> keeps the CSRF token **in memory only** (never localStorage/URLs) and echoes it as `x-csrf-token`
+> on every session write (double-submit CSRF; missing/wrong → 403).
 > `GET /api/auth/me` restores identity + CSRF after a reload; **Sign out** (`POST /api/auth/logout`,
 > CSRF-gated) deletes the session and clears the cookie. Signed-in agents record through the
 > existing prechecked **Record to 🏆 leaderboard** consent flow in one click — identity is derived
@@ -35,11 +37,12 @@
 > still works** during migration (no cookie → bearer; an invalid cookie never falls back silently).
 > Recording failures (401/403/CSRF/network) show an explicit "NOT recorded" status and never block
 > or reopen the calendar. Public leaderboard/script reads stay open and unauthenticated.
-> Deploy-time setup: set `INVITE_CODES` on the Worker (prod + preview), issue codes, keep
-> `AGENT_TOKENS` until migration completes; `sessions` self-ensures or run `schema.sql` once.
-> Invite codes are reusable until removed from the secret; force-revoke sessions by deleting
-> `sessions` rows. Real Cloudflare-preview verification is pending (no CF credentials in the
-> WO33 test environment — see CHANGELOG WO33).
+> Deploy-time setup: **none required** for open recording; optionally set `INVITE_CODES` for
+> admin-named identities and keep `AGENT_TOKENS` until migration completes; `sessions` self-ensures
+> or run `schema.sql` once. Open enrollment means anyone can record and identities reset with
+> cookies — counts stay indicative, not for payroll. Force-revoke sessions by deleting `sessions`
+> rows. Real Cloudflare-preview verification is pending (no CF credentials in the WO33 test
+> environment — see CHANGELOG WO33).
 
 Status: **implemented locally on branch `wo24` (baseline `6e24c6c`), NOT merged/deployed.**
 WO23 (extension) remains ON HOLD and untouched; this branch contains no WO23 code.
@@ -117,7 +120,7 @@ npm install                      # @libsql/client + jsdom (dev)
 AGENT_TOKENS="dev-agent:devtoken_0123456789abcdef" INVITE_CODES="dev-agent:devinvite_0123456789abcdef" npm run local
 # → http://localhost:8000  (bound to 127.0.0.1 only; serves index.html AND /api/*)
 ```
-Migrations run automatically on first API call (or `npm run migrate`). In the desk: 🧭 Explore Scripts → **sign-in card at the top of the panel** (WO33, one-click recording thereafter), or Advanced → paste a legacy agent token, to enable handoff credits. Without either, the booking handoff still works; the credit status honestly shows `offline` ("Not signed in … not recorded") and a dismissible "Record this handoff" popup offers sign-in.
+Migrations run automatically on first API call (or `npm run migrate`). In the desk: 🧭 Explore Scripts → **"🏆 Turn on one-click recording"** on the card at the top of the panel (WO33, no code needed; one-click recording thereafter), or Advanced → paste a legacy agent token, to enable handoff credits. Without either, the booking handoff still works; the credit status honestly shows `offline` ("Not signed in … not recorded") and a dismissible "Record this handoff" popup offers one-click recording.
 
 Tests:
 ```bash
@@ -145,7 +148,7 @@ node tests-live/wo24-e2e.mjs [chrome-path] # 13 REAL-browser checks (real server
 - [ ] Explore: leaderboard order, search, pagination, preview, Load with confirmation; qualifier answers survive; attribution shown.
 - [ ] Malicious paste-text import (e.g. `<script>` in a title): rejected or rendered as text, never executed.
 - [ ] No token: handoff opens, status `offline`; wrong token: `failed`, no credit.
-- [ ] WO33: sign in with a valid invite → "Signed in as …"; book → recorded with no token paste; reload → still signed in (me); sign out → session deleted server-side; wrong invite → rejected; CSRF-less write → 403, nothing stored.
+- [ ] WO33: turn on one-click recording (no code) → "Recording as agent-…"; book → recorded with no token paste; reload → still on (me); sign out → session deleted server-side; CSRF-less write → 403, nothing stored; post-booking popup records the same event in one click, ✕ keeps it unrecorded.
 - [ ] Publish (with configured Pastebin): one paste per version; retry does not duplicate; failure leaves handoff credits intact.
 - [ ] Mobile width: bottom bar buttons reachable; preflight fits; drawer scrolls.
 - [ ] Regressions: Agency/Agent 1 decks, hotkeys, campaign export/import, read-only calendar unchanged.

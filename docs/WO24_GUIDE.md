@@ -1,6 +1,6 @@
 # WO24 guide — booking handoff, leaderboard, Pastebin: behavior, privacy, setup, acceptance
 
-> **WO34 ADDENDUM (2026-12-06, PR open on `wo34-weekly-leaderboard`, NOT merged/deployed):**
+> **WO34 ADDENDUM (2026-12-06, merged via PR #8 + auto-deployed):**
 > the leaderboard is now **weekly (Friday 00:00 → Thursday 24:00, America/Los_Angeles)** and
 > **identity-keyed**: the booking consent asks the **Agent first name** (prefilled from Settings)
 > plus a **Record as: Agent name / File name** switch. One entry per chosen identity per campaign

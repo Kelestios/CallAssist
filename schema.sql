@@ -1,8 +1,10 @@
--- WO24 migration 001 — shared leaderboard + booking handoff events + paste publications.
--- Adapter: libSQL (@libsql/client). Local dev: file:./wo24-local.db. Production: Turso
--- (libSQL) URL + auth token via env. NEVER serverless local files in production.
--- No customer data in any table: events carry opaque IDs only; versions carry
--- allowlisted reusable template content only.
+-- WO32 — CallAssist shared-scripts schema for Cloudflare D1 (SQLite).
+-- Run ONCE in dash.cloudflare.com → D1 → callassist-db → Console (the Worker also
+-- self-ensures these statements on first request). Replaces migrations/001_init.sql:
+-- no paste_publications (Pastebin dropped — content lives in script_versions.content),
+-- script_versions gains `shared` (publish marks shareable) + `agent_name` (consented
+-- display name), handoff_events.version_id is NULLABLE (consent unchecked = opaque
+-- credit with no content). No customer data in any table.
 
 CREATE TABLE IF NOT EXISTS campaigns (
   key TEXT PRIMARY KEY,
@@ -18,37 +20,28 @@ CREATE TABLE IF NOT EXISTS scripts (
 );
 
 CREATE TABLE IF NOT EXISTS script_versions (
-  id TEXT PRIMARY KEY,               -- 'v' + sha256(canonical content)[0:32]
+  id TEXT PRIMARY KEY,               -- 'v' + sha256(campaign + canonical content)[0:32]
   script_id TEXT NOT NULL REFERENCES scripts(id),
   campaign_key TEXT NOT NULL REFERENCES campaigns(key),
   content_hash TEXT NOT NULL,
-  content TEXT NOT NULL,             -- JSON: allowlisted reusable template only
-  pii_flag INTEGER NOT NULL DEFAULT 0,  -- 1 = possible personal info; publication blocked pending review
+  content TEXT NOT NULL,             -- JSON: allowlisted reusable template only (v2 incl mind)
+  pii_flag INTEGER NOT NULL DEFAULT 0,  -- 1 = possible personal info; sharing blocked pending review
+  shared INTEGER NOT NULL DEFAULT 0,    -- WO32: /api/publish marks the version shareable
+  agent_name TEXT,                      -- WO32: consented agent display name (never customer data)
   created_at INTEGER NOT NULL,
   UNIQUE (campaign_key, content_hash)
 );
--- script_versions rows are IMMUTABLE: no UPDATE path exists in the API.
+-- script_versions rows are IMMUTABLE: no UPDATE path exists except the shared flag.
 
 CREATE TABLE IF NOT EXISTS handoff_events (
   event_id TEXT PRIMARY KEY,         -- opaque client-generated ID (no customer data)
   lead_session_id TEXT NOT NULL,     -- opaque per-lead session ID (new-lead flow)
   campaign_key TEXT NOT NULL REFERENCES campaigns(key),
-  version_id TEXT NOT NULL REFERENCES script_versions(id),
-  agent_id TEXT NOT NULL,            -- server-verified token identity, NOT typed Setter Name
+  version_id TEXT REFERENCES script_versions(id),  -- NULL = credit recorded with NO content shared
+  agent_id TEXT NOT NULL,            -- server-verified token identity, NOT a typed name
   status TEXT NOT NULL CHECK (status IN ('recorded')),
   created_at INTEGER NOT NULL,
   UNIQUE (lead_session_id, campaign_key)   -- one credit per lead session per campaign
-);
-
-CREATE TABLE IF NOT EXISTS paste_publications (
-  version_id TEXT PRIMARY KEY REFERENCES script_versions(id),
-  status TEXT NOT NULL CHECK (status IN ('pending','publishing','published','failed','ambiguous','review-required','unconfigured')),
-  visibility TEXT NOT NULL DEFAULT 'private',
-  paste_key TEXT,
-  paste_url TEXT,
-  attempts INTEGER NOT NULL DEFAULT 0,
-  last_error TEXT,
-  updated_at INTEGER NOT NULL
 );
 
 CREATE TABLE IF NOT EXISTS rate_limits (

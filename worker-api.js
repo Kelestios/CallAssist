@@ -1,0 +1,320 @@
+/* WO32 — CallAssist shared-scripts API for Cloudflare Workers + D1.
+   Merge-ready: paste this whole file into the existing callassist Worker (module worker),
+   then at the TOP of its fetch handler, before the static fallback, add:
+     const url = new URL(request.url);
+     if (url.pathname.startsWith('/api/')) return apiRouter(request, env);
+   Bindings required: D1 database as `DB` (run schema.sql once in the D1 console; the router
+   also self-ensures the schema), secret AGENT_TOKENS="agentId:token,..." (writes only).
+   No Pastebin, no Turso, no external service: content lives in D1 script_versions.content.
+
+   PRIVACY (server-side authority): ONLY the allowlisted reusable template parts below are
+   ever stored — assembly script, objections+categories, prospect mind tiles, and (with
+   explicit consent) the agent's display name. Customer answers, company, settings, calendar,
+   pins, curation, views, shift and internal ids are NEVER extracted. The client sends only
+   the parts the agent consented to in the booking preflight; an empty content object records
+   an opaque handoff credit with NO content and NO version row.
+   Metric honesty: "Booking handoffs" = accepted browser handoff INITIATIONS, not confirmed
+   bookings; client-reported events can be fabricated by a token holder — not for payroll.
+   Logs: status codes and opaque error names only — never bodies or customer values. */
+
+// SECTION: canonical — allowlisted reusable-content extraction (v2 adds mind), hashing, PII
+export const LIMITS = { maxBytes: 200 * 1024, maxStages: 30, maxObjs: 300, maxStr: 4000, maxArr: 100, maxTiles: 12, maxLines: 30 };
+
+const str = (v, max = LIMITS.maxStr) => typeof v === 'string' ? v.slice(0, max) : '';
+const arr = (v, max = LIMITS.maxArr) => Array.isArray(v) ? v.slice(0, max) : [];
+
+/* Prospect mind tiles — same shape rules as the desk's mindSan (WO30). */
+export function mindSan(v) {
+  if (!Array.isArray(v) || !v.length) return null;
+  const lines = x => arr(x, LIMITS.maxLines).map(l => typeof l === 'string' ? { t: str(l), cue: '' }
+    : (l && typeof l === 'object') ? { t: str(l.t), cue: str(l.cue, 120) } : { t: '', cue: '' }).filter(l => l.t.trim());
+  const ok = v.filter(x => x && typeof x.t === 'string' && x.t.trim() && isFinite(+x.h))
+    .map(x => ({ t: String(x.t).slice(0, 24), h: Math.max(0, Math.min(360, Math.round(+x.h))), lines: lines(x.lines) }))
+    .slice(0, LIMITS.maxTiles);
+  return ok.length ? ok : null;
+}
+
+/* raw = the consented content object from the client: {script?, obj?, cats?, mind?}.
+   Absent parts extract to empty — the version then carries only what was consented. */
+export function extractReusable(raw) {
+  if (!raw || typeof raw !== 'object') return null;
+  const script = arr(raw.script, LIMITS.maxStages).map(s => ({
+    tag: str(s.tag, 80), short: str(s.short, 80), title: str(s.title, 200),
+    next: str(s.next, 200), coach: str(s.coach, 1000),
+    blocks: arr(s.blocks, 50).map(b => ({
+      title: str(b.title, 200),
+      lines: arr(b.lines, 100).map(l => typeof l === 'string' ? { t: str(l), cue: '' } : { t: str(l && l.t), cue: str(l && l.cue, 120) }),
+      phrases: arr(b.phrases, 50).map(p => str(p, 500)),
+      note: str(b.note, 500),
+      branches: arr(b.branches, 20).map(br => ({ k: str(br.k, 20), label: str(br.label, 120), say: arr(br.say, 30).map(x => str(x)) }))
+    }))
+  }));
+  const obj = arr(raw.obj, LIMITS.maxObjs).map(o => ({
+    cat: str(o.cat, 60), em: str(o.em, 16), title: str(o.title, 200),
+    cues: arr(o.cues, 30).map(c => str(c, 200)), kw: arr(o.kw, 30).map(k => str(k, 60)),
+    say: arr(o.say, 30).map(s => str(s)), next: str(o.next, 200),
+    branches: arr(o.branches, 20).map(br => ({ k: str(br.k, 20), label: str(br.label, 120), say: arr(br.say, 30).map(x => str(x)) }))
+  }));
+  const cats = {};
+  if (raw.cats && typeof raw.cats === 'object')
+    for (const k of Object.keys(raw.cats).slice(0, 40)) {
+      const c = raw.cats[k] || {};
+      cats[str(k, 60)] = { em: str(c.em, 16), name: str(c.name, 80), sub: str(c.sub, 80) };
+    }
+  return { schema: 'callassist-reusable-v2', script, obj, cats, mind: mindSan(raw.mind) };
+}
+
+export function hasContent(c) {
+  return !!(c && ((c.script && c.script.length) || (c.obj && c.obj.length) || (c.mind && c.mind.length)));
+}
+
+/* stable canonical JSON: object keys sorted, array order preserved (order is meaningful) */
+export function canonicalJSON(v) {
+  if (v === null || typeof v !== 'object') return JSON.stringify(v);
+  if (Array.isArray(v)) return '[' + v.map(canonicalJSON).join(',') + ']';
+  return '{' + Object.keys(v).sort().map(k => JSON.stringify(k) + ':' + canonicalJSON(v[k])).join(',') + '}';
+}
+
+/* Web Crypto SHA-256 (Workers-native; replaces node:crypto). */
+export async function contentHash(content) {
+  const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(canonicalJSON(content)));
+  return [...new Uint8Array(buf)].map(b => b.toString(16).padStart(2, '0')).join('');
+}
+
+/* PII heuristics — a REVIEW FLAG, not a guarantee. Flags: emails, long digit runs (phones),
+   street-address shapes. Placeholders pass. Scans the whole consented content incl mind. */
+export function piiFlags(content) {
+  const text = JSON.stringify(content);
+  const flags = [];
+  if (/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/.test(text.replace(/example\.(com|org|net)/gi, ''))) flags.push('email-like');
+  if (/(?:\+?\d[\d ().-]{6,}\d)/.test(text)) flags.push('phone-like');
+  if (/\b\d{1,5}\s+[A-Z][a-z]+\s+(St|Street|Ave|Avenue|Rd|Road|Blvd|Drive|Dr|Lane|Ln|Way|Court|Ct)\b/.test(text)) flags.push('address-like');
+  return flags;
+}
+
+export function titleSlug(title) {
+  return String(title || 'script').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 60) || 'script';
+}
+// SECTION: schema — same statements as schema.sql; self-ensured once per isolate so a fresh
+// D1 binding works even before the console step. No customer data in any table.
+export const SCHEMA_SQL = [
+  `CREATE TABLE IF NOT EXISTS campaigns (key TEXT PRIMARY KEY, name TEXT NOT NULL, created_at INTEGER NOT NULL)`,
+  `CREATE TABLE IF NOT EXISTS scripts (id TEXT PRIMARY KEY, campaign_key TEXT NOT NULL REFERENCES campaigns(key), title TEXT NOT NULL, created_at INTEGER NOT NULL)`,
+  `CREATE TABLE IF NOT EXISTS script_versions (
+     id TEXT PRIMARY KEY, script_id TEXT NOT NULL REFERENCES scripts(id),
+     campaign_key TEXT NOT NULL REFERENCES campaigns(key), content_hash TEXT NOT NULL,
+     content TEXT NOT NULL, pii_flag INTEGER NOT NULL DEFAULT 0,
+     shared INTEGER NOT NULL DEFAULT 0, agent_name TEXT,
+     created_at INTEGER NOT NULL, UNIQUE (campaign_key, content_hash))`,
+  `CREATE TABLE IF NOT EXISTS handoff_events (
+     event_id TEXT PRIMARY KEY, lead_session_id TEXT NOT NULL,
+     campaign_key TEXT NOT NULL REFERENCES campaigns(key),
+     version_id TEXT REFERENCES script_versions(id),
+     agent_id TEXT NOT NULL, status TEXT NOT NULL CHECK (status IN ('recorded')),
+     created_at INTEGER NOT NULL, UNIQUE (lead_session_id, campaign_key))`,
+  `CREATE TABLE IF NOT EXISTS rate_limits (key TEXT PRIMARY KEY, window_start INTEGER NOT NULL, count INTEGER NOT NULL)`,
+  `CREATE INDEX IF NOT EXISTS idx_events_version ON handoff_events(version_id)`,
+  `CREATE INDEX IF NOT EXISTS idx_versions_campaign ON script_versions(campaign_key)`
+];
+let schemaReady = false;
+export async function ensureSchema(db) {
+  if (schemaReady) return;
+  for (const sql of SCHEMA_SQL) await db.prepare(sql).run();
+  schemaReady = true;
+}
+export function _resetSchemaFlag() { schemaReady = false; }
+// SECTION: auth — server-verifiable bearer tokens (env.AGENT_TOKENS), DB-persisted fixed
+// windows, payload validation. A typed name is NOT authentication. No tokens => writes 503.
+export const ID_RE = /^[A-Za-z0-9_-]{8,64}$/;
+export const CAMPAIGN_RE = /^[a-z0-9:_-]{2,80}$/;
+
+export function agentFromAuth(header, env) {
+  const conf = (env && env.AGENT_TOKENS) || '';
+  if (!conf.trim()) return { err: 'auth-unconfigured' };
+  const m = /^Bearer\s+([A-Za-z0-9_-]{16,128})$/.exec(header || '');
+  if (!m) return { err: 'unauthorized' };
+  for (const pair of conf.split(',')) {
+    const [id, token] = pair.split(':').map(s => s && s.trim());
+    if (id && token && token === m[1]) return { agentId: id.slice(0, 40) };
+  }
+  return { err: 'unauthorized' };
+}
+
+export async function rateLimit(db, key, max, windowMs) {
+  const now = Date.now();
+  const row = await db.prepare('SELECT window_start, count FROM rate_limits WHERE key=?').bind(key).first();
+  if (!row || now - Number(row.window_start) >= windowMs) {
+    await db.prepare('INSERT INTO rate_limits(key,window_start,count) VALUES(?,?,1) ON CONFLICT(key) DO UPDATE SET window_start=?, count=1').bind(key, now, now).run();
+    return true;
+  }
+  if (Number(row.count) >= max) return false;
+  await db.prepare('UPDATE rate_limits SET count=count+1 WHERE key=?').bind(key).run();
+  return true;
+}
+
+/* WO32: content may be EMPTY (master consent unchecked) — that records an opaque credit
+   with no version. Any present parts must still pass the allowlist + caps. */
+export function validateHandoff(body) {
+  if (!body || typeof body !== 'object') return 'body must be an object';
+  if (!ID_RE.test(body.eventId || '')) return 'eventId must be opaque 8-64 [A-Za-z0-9_-]';
+  if (!ID_RE.test(body.leadSessionId || '')) return 'leadSessionId must be opaque 8-64 [A-Za-z0-9_-]';
+  if (!CAMPAIGN_RE.test(body.campaignKey || '')) return 'campaignKey invalid';
+  if (typeof body.title !== 'string' || !body.title.trim() || body.title.length > 120) return 'title required (<=120 chars)';
+  if (!body.content || typeof body.content !== 'object' || Array.isArray(body.content)) return 'content object required (may be empty = no sharing)';
+  if (body.content.agentName !== undefined && typeof body.content.agentName !== 'string') return 'agentName must be a string';
+  if (JSON.stringify(body).length > 220 * 1024) return 'payload too large';
+  return null;
+}
+
+const jsonResp = (code, obj) => new Response(JSON.stringify(obj), {
+  status: code, headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' }
+});
+async function readJson(request, maxBytes = 220 * 1024) {
+  const text = await request.text();
+  if (text.length > maxBytes) { const e = new Error('payload-too-large'); e.code = 413; throw e; }
+  if (!text) return null;
+  try { return JSON.parse(text); } catch { throw new Error('invalid-json'); }
+}
+// SECTION: handlers
+/* POST /api/handoff — ONE booking-handoff credit per lead session per campaign.
+   Consent-gated content: only the parts the agent checked are stored; empty content =
+   opaque credit (version_id NULL). Atomic batch; immutable versions; first handoff wins
+   attribution. */
+async function hHandoff(request, env) {
+  const db = env.DB;
+  const auth = agentFromAuth(request.headers.get('authorization'), env);
+  if (auth.err) return jsonResp(auth.err === 'auth-unconfigured' ? 503 : 401, { error: auth.err });
+  if (!(await rateLimit(db, 'handoff:' + auth.agentId, 30, 60000))) return jsonResp(429, { error: 'rate-limited' });
+  let body;
+  try { body = await readJson(request); } catch (e) { return jsonResp(e.code === 413 ? 413 : 400, { error: e.message }); }
+  const vErr = validateHandoff(body);
+  if (vErr) return jsonResp(400, { error: 'invalid-payload', detail: vErr });
+
+  const reusable = extractReusable(body.content);
+  if (JSON.stringify(reusable).length > LIMITS.maxBytes) return jsonResp(413, { error: 'content-too-large' });
+  const withContent = hasContent(reusable);
+  const now = Date.now();
+  let versionId = null, flags = [];
+  const stmts = [
+    db.prepare('INSERT INTO campaigns(key,name,created_at) VALUES(?,?,?) ON CONFLICT(key) DO NOTHING')
+      .bind(body.campaignKey, String(body.campaignName || body.campaignKey).slice(0, 80), now)
+  ];
+  if (withContent) {
+    const hash = await contentHash(reusable);
+    versionId = 'v' + (await contentHash({ campaign: body.campaignKey, content: reusable })).slice(0, 32); // campaign-scoped identity
+    flags = piiFlags(reusable);
+    const scriptId = body.campaignKey + ':' + titleSlug(body.title);
+    const agentName = typeof body.content.agentName === 'string' ? body.content.agentName.trim().slice(0, 48) : null;
+    stmts.push(
+      db.prepare('INSERT INTO scripts(id,campaign_key,title,created_at) VALUES(?,?,?,?) ON CONFLICT(id) DO NOTHING')
+        .bind(scriptId, body.campaignKey, body.title.slice(0, 120), now),
+      db.prepare('INSERT INTO script_versions(id,script_id,campaign_key,content_hash,content,pii_flag,agent_name,created_at) VALUES(?,?,?,?,?,?,?,?) ON CONFLICT(campaign_key,content_hash) DO NOTHING')
+        .bind(versionId, scriptId, body.campaignKey, hash, JSON.stringify(reusable), flags.length ? 1 : 0, agentName || null, now)
+    );
+  }
+  stmts.push(
+    db.prepare('INSERT INTO handoff_events(event_id,lead_session_id,campaign_key,version_id,agent_id,status,created_at) VALUES(?,?,?,?,?,\'recorded\',?) ON CONFLICT DO NOTHING')
+      .bind(body.eventId, body.leadSessionId, body.campaignKey, versionId, auth.agentId, now)
+  );
+  try { await db.batch(stmts); } catch (e) { return jsonResp(500, { error: 'write-failed' }); }
+
+  const ev = await db.prepare('SELECT event_id, version_id FROM handoff_events WHERE event_id=?').bind(body.eventId).first();
+  const sessionEv = await db.prepare('SELECT event_id, version_id FROM handoff_events WHERE lead_session_id=? AND campaign_key=?').bind(body.leadSessionId, body.campaignKey).first();
+  const credited = !!ev && ev.event_id === body.eventId;
+  return jsonResp(200, {
+    status: credited ? 'recorded' : 'duplicate',
+    credited,
+    eventId: body.eventId,
+    versionId: credited ? versionId : (sessionEv ? sessionEv.version_id : versionId),
+    piiFlag: flags.length ? flags : null,
+    metric: 'booking-handoffs'
+  });
+}
+
+/* GET /api/leaderboard?campaign=&q=&page=&pageSize= — campaign ranking by booking handoffs.
+   Lists indexed immutable versions with a shared/private badge (publish marks shared).
+   Read-only, no auth; no customer data in these records. */
+async function hLeaderboard(request, env) {
+  const db = env.DB;
+  const q = new URL(request.url).searchParams;
+  const campaign = q.get('campaign') || '';
+  if (!CAMPAIGN_RE.test(campaign)) return jsonResp(400, { error: 'campaign-invalid' });
+  const search = (q.get('q') || '').slice(0, 80);
+  const page = Math.max(1, Math.min(1000, parseInt(q.get('page') || '1', 10) || 1));
+  const pageSize = Math.max(1, Math.min(25, parseInt(q.get('pageSize') || '10', 10) || 10));
+  const like = '%' + search.replace(/[%_]/g, '') + '%';
+  const where = 'v.campaign_key=? AND (s.title LIKE ? OR v.content LIKE ?)';
+  const total = Number((await db.prepare(`SELECT COUNT(*) c FROM script_versions v JOIN scripts s ON s.id=v.script_id WHERE ${where}`).bind(campaign, like, like).first()).c);
+  const rows = (await db.prepare(
+    `SELECT v.id, v.content, v.pii_flag, v.shared, v.agent_name, v.created_at, s.title,
+       (SELECT COUNT(*) FROM handoff_events e WHERE e.version_id=v.id) AS handoffs
+     FROM script_versions v JOIN scripts s ON s.id=v.script_id
+     WHERE ${where} ORDER BY handoffs DESC, v.created_at ASC LIMIT ? OFFSET ?`
+  ).bind(campaign, like, like, pageSize, (page - 1) * pageSize).all()).results;
+  const campaignHandoffs = Number((await db.prepare('SELECT COUNT(*) c FROM handoff_events WHERE campaign_key=?').bind(campaign).first()).c);
+  const items = rows.map(r => {
+    let preview = '', objCount = 0, stageCount = 0, mindCount = 0;
+    try {
+      const c = JSON.parse(r.content);
+      stageCount = (c.script || []).length; objCount = (c.obj || []).length; mindCount = (c.mind || []).length;
+      const lines = [];
+      for (const s of c.script || []) { for (const b of s.blocks || []) { for (const l of b.lines || []) { if (l.t) lines.push(l.t); if (lines.length >= 2) break; } if (lines.length >= 2) break; } if (lines.length >= 2) break; }
+      preview = lines.join(' ').slice(0, 220);
+    } catch { /* stored content is server-generated JSON; tolerate */ }
+    return { versionId: r.id, title: r.title, handoffs: Number(r.handoffs), createdAt: Number(r.created_at),
+      preview, stageCount, objCount, mindCount, piiFlag: !!Number(r.pii_flag),
+      publication: Number(r.shared) ? 'shared' : 'private', agentName: r.agent_name || null };
+  });
+  return jsonResp(200, { campaign, metric: 'booking-handoffs', campaignHandoffs, page, pageSize, total, items });
+}
+
+/* GET /api/script?id=<versionId> — full allowlisted content of ONE immutable version for
+   preview + selective Load. Client renders as text / validates structure; never executes. */
+async function hScript(request, env) {
+  const id = new URL(request.url).searchParams.get('id') || '';
+  if (!ID_RE.test(id)) return jsonResp(400, { error: 'id-invalid' });
+  const r = await env.DB.prepare(
+    `SELECT v.id, v.content, v.campaign_key, v.created_at, v.shared, v.agent_name, s.title,
+       (SELECT COUNT(*) FROM handoff_events e WHERE e.version_id=v.id) AS handoffs
+     FROM script_versions v JOIN scripts s ON s.id=v.script_id WHERE v.id=?`).bind(id).first();
+  if (!r) return jsonResp(404, { error: 'not-found' });
+  let content;
+  try { content = JSON.parse(r.content); } catch { return jsonResp(500, { error: 'content-corrupt' }); }
+  return jsonResp(200, { versionId: r.id, title: r.title, campaign: r.campaign_key, createdAt: Number(r.created_at),
+    handoffs: Number(r.handoffs), agentName: r.agent_name || null,
+    publication: Number(r.shared) ? 'shared' : 'private', content });
+}
+
+/* POST /api/publish {versionId} — WO32: marks the version SHARED in D1 (no Pastebin).
+   PII-flagged versions are blocked pending review. Idempotent; never touches credits. */
+async function hPublish(request, env) {
+  const db = env.DB;
+  const auth = agentFromAuth(request.headers.get('authorization'), env);
+  if (auth.err) return jsonResp(auth.err === 'auth-unconfigured' ? 503 : 401, { error: auth.err });
+  if (!(await rateLimit(db, 'publish:' + auth.agentId, 10, 60000))) return jsonResp(429, { error: 'rate-limited' });
+  let body;
+  try { body = await readJson(request, 4096); } catch (e) { return jsonResp(400, { error: e.message }); }
+  if (!body || !ID_RE.test(body.versionId || '')) return jsonResp(400, { error: 'versionId-invalid' });
+  const r = await db.prepare('SELECT id, pii_flag FROM script_versions WHERE id=?').bind(body.versionId).first();
+  if (!r) return jsonResp(404, { status: 'not-found', versionId: body.versionId });
+  if (Number(r.pii_flag)) return jsonResp(200, { status: 'review-required', versionId: r.id, detail: 'Possible personal info flagged — sharing blocked pending review.' });
+  await db.prepare('UPDATE script_versions SET shared=1 WHERE id=?').bind(r.id).run();
+  return jsonResp(200, { status: 'shared', versionId: r.id });
+}
+// SECTION: router — same-origin /api/* (no CORS needed when merged into the app Worker).
+export async function apiRouter(request, env) {
+  try {
+    if (!env || !env.DB) return jsonResp(503, { error: 'db-unconfigured' });
+    await ensureSchema(env.DB);
+    const path = new URL(request.url).pathname.replace(/\/+$/, '');
+    const m = request.method;
+    const allow = (meth, fn) => m === meth ? fn(request, env) : jsonResp(405, { error: 'method-not-allowed' });
+    if (path === '/api/handoff') return allow('POST', hHandoff);
+    if (path === '/api/leaderboard') return allow('GET', hLeaderboard);
+    if (path === '/api/script') return allow('GET', hScript);
+    if (path === '/api/publish') return allow('POST', hPublish);
+    return jsonResp(404, { error: 'not-found' });
+  } catch (e) {
+    return jsonResp(500, { error: 'internal' }); // opaque: never leak bodies or internals
+  }
+}

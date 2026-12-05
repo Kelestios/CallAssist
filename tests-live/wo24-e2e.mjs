@@ -98,6 +98,8 @@ try {
   await wait(500);
   ok('preview renders content as text', await page.evaluate(() => document.getElementById('exPreview').textContent.includes('HOOK') || document.getElementById('exPreview').textContent.length > 50));
   await page.evaluate(() => { S.lead.name = 'KEEP AFTER LOAD'; document.getElementById('exLoad').click(); });
+  await wait(300);
+  await page.evaluate(() => document.getElementById('exLoadGo').click()); // WO32 checklist popout
   await wait(500);
   ok('Load script preserves qualifier answers', await page.evaluate(() => S.lead.name === 'KEEP AFTER LOAD' && !!S.loadedVersion));
 

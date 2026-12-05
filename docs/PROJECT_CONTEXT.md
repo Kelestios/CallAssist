@@ -2,7 +2,7 @@
 
 Orientation for users and AI agents working on [Kelestios/CallAssist](https://github.com/Kelestios/CallAssist). **Read this file first; it is deliberately compact.** Full per-work-order history lives in [CHANGELOG.md](CHANGELOG.md) — open it only when your task touches a specific feature's history. The reusable task prompt is [NEXT_CHANGE_PROMPT.md](NEXT_CHANGE_PROMPT.md).
 
-**Updated:** 2026-12-05 (work order 31 — callback Resched button + AM/PM toggles on every hand-typed time, **merged to `main`** by fast-forward with authorization). **Current `main` application blob:** `bdccd658ec06a14ab53725315b43236016464808` (WO31, commit `0448ac7`; previous blob `c24b124bac53ccb0ed2667a64a7c99b2954b07df` = WO30). WO24 added `api/`, `server/`, `migrations/`, `tests-wo24/`, `tests-live/`; see CHANGELOG.md + `docs/WO24_GUIDE.md` + `docs/BOOKING_MAP.md`. **Not deployed** — hosting choice sidelined by the user; Turso DB provisioned + live-verified (8/8 smoke, tables cleaned). WO23 extension remains ON HOLD/unprocessed. This is a snapshot: check the current branch and source before starting a work order.
+**Updated:** 2026-12-06 (work order 32 — Explore Scripts backed by Cloudflare Workers + D1, consented recording + selective Load + Terms, **implemented locally, NOT merged, NOT deployed**). **Current `main` application blob:** `bdccd658ec06a14ab53725315b43236016464808` (WO31, commit `0448ac7`). WO32 replaces the Vercel-style `api/` + Turso + Pastebin with a single merge-ready `worker-api.js` (D1 `env.DB`, Web Crypto) + `schema.sql`; the live site `callassist.lililil.workers.dev` serves the static app but `/api/*` is still 404 until the Worker is deployed. **Not deployed** — hosting/DB provisioning awaits approval. WO23 extension remains ON HOLD/unprocessed. This is a snapshot: check the current branch and source before starting a work order.
 
 ## 1. What this project is, and the rules of the tree
 
@@ -12,17 +12,17 @@ CallAssist is a desktop-oriented, **single-file HTML call-assistance console** (
 CallAssist/
 ├── index.html                 # The entire application (single-file frontend)
 ├── tools/cal-resolver.mjs     # Optional local LeadConnector slug→Calendar-ID resolver (read-only, Node 18+, no deps)
-├── api/                       # WO24 (branch wo24): Vercel-style Node functions + _lib (db/canonical/auth/pastebin/outbox/http)
-├── server/                    # WO24: local dev server (static + /api) and migrate script
-├── migrations/                # WO24: libSQL schema (001_init.sql)
-├── tests-wo24/                # WO24: unit/API/jsdom suites (npm test)
-├── tests-live/                # WO24: real-browser e2e (node tests-live/wo24-e2e.mjs)
-├── .env.example               # WO24: server env template (no secrets)
+├── worker-api.js              # WO32: merge-ready Cloudflare Worker /api router (D1 env.DB, Web Crypto, allowlist v2 + mind, consent)
+├── schema.sql                 # WO32: D1 schema (run once in the D1 console; Worker also self-ensures)
+├── server/                    # WO32: local dev server (static + /api via worker-api.js) + d1-shim.mjs (libSQL→D1) + migrate
+├── tests-wo24/                # unit/API/jsdom suites (npm test) — WO32 drives worker-api.js over the D1 shim
+├── tests-live/                # real-browser e2e: wo24-e2e.mjs + wo32-e2e.mjs (local D1-emulated server)
+├── .env.example               # local dev env template (no secrets); production = Cloudflare bindings/secrets
 └── docs/
     ├── PROJECT_CONTEXT.md     # This manual: implementation, fast-start, pitfalls, pending work
-    ├── CHANGELOG.md           # Full verified per-work-order history (WO4–24)
+    ├── CHANGELOG.md           # Full verified per-work-order history (WO4–32)
     ├── BOOKING_MAP.md         # WO24: live-verified HighLevel field→query-key mapping + evidence
-    ├── WO24_GUIDE.md          # WO24: behavior, privacy, setup, acceptance checklist, test results
+    ├── WO24_GUIDE.md          # WO24 behavior/privacy + WO32 D1/consent/mind addendum
     └── NEXT_CHANGE_PROMPT.md  # Reusable prompt for future work
 ```
 
@@ -70,8 +70,8 @@ Data & persistence
 Booking handoff & leaderboard (WO24, merged; server not yet deployed)
 - **📋 Copy all** is clean: populated fields once, `Label: Value`, campaign order, zero kept, no debug/internal data (`qualCopyText()`); the .txt call sheet keeps the rich format.
 - **📅 Book Calendar** (beside Copy all): preflight review → fixed HighLevel destination with live-verified query-key prefill (`docs/BOOKING_MAP.md`); user reviews/picks slot/submits there — never auto-submit; credit/notes excluded from URLs by default; blocked-popup fallback link; private local-copy fallback. **WO29: gated on a saved calendar link** (`calBookLinked()` = non-empty `CAL.url`) — fresh/incognito browsers and shipped defaults open NOTHING on ✓; toast + preflight row prompt "Link Campaign Calendar to Route" (Qualifiers ▸ Calendar). The saved link is the gate, not the destination.
-- **Booking handoffs** metric: one server-accepted handoff-initiation credit per lead session per campaign, immutable version attribution, opaque IDs, idempotent bounded retries; NOT confirmed bookings; not fraud-proof.
-- **🧭 Explore Scripts** (bottom bar): campaign leaderboard, search/pagination, text-rendered previews, Load with confirmation (qualifiers preserved), paste-text import fallback; server `api/` + libSQL DB + Pastebin official-API outbox (private default, unconfigured until keys set). Setup/limits: `docs/WO24_GUIDE.md`.
+- **Booking handoffs** metric: one server-accepted handoff-initiation credit per lead session per campaign, immutable version attribution, opaque IDs, idempotent bounded retries; NOT confirmed bookings; not fraud-proof. **WO32: consent-gated content** — the preflight has a prechecked **Record to 🏆 leaderboard** master + expandable per-item consent (User's name / Assembly script / Objections / Prospect Mind-Stage); only checked items upload (name = `SET.agent`, never lead data). Master unchecked → opaque credit with NO content/version.
+- **🧭 Explore Scripts** (bottom bar): campaign leaderboard, search/pagination, text-rendered previews (incl mind + "Shared by"), **WO32 selective Load checklist popout** (Assembly script / Objections / Prospect Mind-Stage; absent parts disabled; mind overwrites browser-global tiles with Undo; qualifiers preserved), paste-text import fallback. **WO32 server: Cloudflare Worker `worker-api.js` + D1** (`schema.sql`); Publish marks a version `shared` in D1 (Pastebin/Turso dropped). 📄 **Terms** footer button opens a premium popup stating exactly what is collected. Setup/limits: `docs/WO24_GUIDE.md`.
 
 ## 3. Agent fast-start — code map (grep, don't read all 5,300 lines)
 
@@ -98,7 +98,7 @@ Key functions (grep anchors):
 - Events: ONE delegated `document click` handler (search `document.addEventListener('click'`), plus `input`/`change`/`focusout` delegations. Sound/ripple selectors `HIT BADSEL CANCELSEL OKSEL NAVSEL TOGSEL` — **new interactive elements must be added to HIT** (and the right sound selector).
 - Call flow: `newCall` (F2; keeps pins/pivots), `match`/`fireSpiel` (routing), `AE` (audio engine: browser SR vs Whisper), `saveWork`/`download`, `enterDesk`, `maybeIntro`/`showIntro`.
 - Calendar: `calRefresh` (generation guard + AbortController), `ghlSlug ghlLooksId ghlResolve ghlKnown ghlAutoFill ghlDays ghlRefresh`, `GHL_KNOWN` (ships empty), `CALST` transient state.
-- WO24 (branch `wo24`): website `qualCopyText BOOKING_DEST BOOKING_MAP BOOKING_SENSITIVE bookingValue buildBookingPlan openBookPreflight bookNavigate bookCreditInitiated WO24 wo24SendHandoff wo24CampaignKey EX exLoadList exValidateContent exRenderPreview exApplyContent exConfirmLoad`; WO29 gate: `calBookLinked` (checked in `#bookGo` handler + `renderBookPreflight`); celebration `celebrate()` called from `openBookPreflight`. Store keys `leadSession wo24Token wo24Handoff`. Server: `api/handoff.js api/leaderboard.js api/script.js api/publish.js api/paste-status.js`, `api/_lib/{db,canonical,auth,pastebin,outbox,http}.js`, `server/local.mjs`, `migrations/001_init.sql`.
+- WO24/32 booking + Explore: website `qualCopyText BOOKING_DEST BOOKING_MAP BOOKING_SENSITIVE bookingValue buildBookingPlan openBookPreflight bookNavigate bookCreditInitiated WO24 wo24SendHandoff wo24CampaignKey EX exLoadList exValidateContent exRenderPreview exApplyContent exConfirmLoad exApplySelected closeExLoadPop`; WO32 consent `#bookRecord/#bookRecToggle/#bookRecItems/#bookRecName/Script/Obj/Mind`, Terms `showTerms/hideTerms/#termsPop/#btnTerms`, selective Load `#exLoadPop/#exLoadScript/Obj/Mind/#exLoadGo`; WO29 gate `calBookLinked`; celebration `celebrate()`. Store keys `leadSession wo24Token wo24Handoff`. **Server (WO32): `worker-api.js` (`apiRouter`, `extractReusable` v2+mind, `contentHash` Web Crypto, `piiFlags`, `agentFromAuth`, `rateLimit`, `ensureSchema`, `SCHEMA_SQL`), `schema.sql`, `server/local.mjs` + `server/d1-shim.mjs` (libSQL→D1 for dev/tests).** Endpoints `/api/handoff /api/leaderboard /api/script /api/publish` (publish = mark `shared`).
 - Data constants: `AGENCY_SCRIPT/AGENCY_OBJ/AGENCY_CATS`, `AGENT1_SCRIPT/AGENT1_OBJ/AGENT1_CATS`, shared `SOLAR_FIELDS/SOLAR_CATS/SOLAR_GATES`, `SETDEF`.
 
 Campaign JSON export keys (keep stable): `type version exported name kind em script obj cats fields gates rules pivPins pivHide pivOrd pins company settings calendar views shift mind` (WO30 added `mind`; `settings.keys` now also carries `live`/`pf`/`mute`).
@@ -127,6 +127,7 @@ App architecture traps:
 16. **WO24 server traps:** version IDs must be campaign-scoped (identical content in two campaigns otherwise collides on the PK while `ON CONFLICT(campaign,content_hash)` doesn't cover it — found by tests); mock-adapter failure flags must live on the returned object, not closed-over opts; jsdom cross-realm arrays fail `assert.deepEqual` (compare JSON); test fixtures shared by reference get mutated by oversized-payload tests (deep-clone first).
 17. **Real Chromium fires `focusout` when a focused element is removed from the DOM** (WO25; jsdom does not). A blur-commit handler will re-commit whatever the removed input still holds — a cancel path must blank/neutralize the value BEFORE the repaint that removes it. Also: when a blur-commit repaints a list, a click that moved focus to a sibling button can land on a detached node — skip the repaint when `relatedTarget` is inside the same list and let the click handler render.
 18. **Composer time is a widget over a canonical value (WO31).** `#cbTime` is a hidden input holding "HH:MM" (24h) that `composerEpoch`/`wallToEpoch`/`saveComposer` read; the visible 12-hour `#cbHour`/`#cbMin` + AM/PM switch drive it via `cbWidgetRead`. Any code that sets the composer time must call `setCbTime(hhmm)` (not assign `#cbTime.value` directly) or the widget desyncs. The AM/PM toggles beside `#qf_time`/`#pkTimeTxt` only rewrite a *typed* meridiem — they never touch the verified availability `<select>` (full slot labels) and never convert timezones. Real-browser harnesses must wait ~450ms after `openDrawer('cb')`/opening the composer before real mouse/keyboard steps (the drawer/composer animate open; early clicks land mid-transition — same class as the WO25 1.3s gate wait).
+19. **Worker port + consent (WO32).** `worker-api.js` must stay dependency-free (Workers runtime): Web Crypto `crypto.subtle.digest` (async `contentHash`), D1 `env.DB.prepare/bind/all/run/first/batch` — NOT `@libsql/client`/`node:crypto`/`node:fs` (those live only in `server/d1-shim.mjs` for dev/tests). The handoff body key is `content` (was `script`); empty `content` = opaque credit (`version_id` NULL) — `handoff_events.version_id` is nullable. `agent_name` is a COLUMN, never inside the hashed template content (so the same script shared by two agents stays one version). Selective Load: `exApplyContent(c,attr,parts)` applies only checked parts; mind goes through `MIND_FROM(mindSan(...))` (browser-global) and returns a stash for Undo. The frontend calls relative `/api/*` — the API MUST be same-origin (merged into the app Worker), or CORS + an absolute base is needed.
 
 ## 5. Testing — recipes and harness pitfalls (saves the most credits)
 
@@ -172,7 +173,7 @@ HTML / localhost / Cloudflare: the core desk needs no server; a local HTTP origi
 
 ## 7. Pending work and known limits (NOT a backlog to implement unprompted)
 
-- **WO24 production prerequisites (merged, not deployed):** Turso/libSQL provisioning + Vercel env + real agent identity + Pastebin keys all await approval; real Pastebin publication and hosted DB are UNVERIFIED (mock/local-file tested); no retention/pruning policy yet; client-reported handoffs can be fabricated (not for payroll). See `docs/WO24_GUIDE.md`.
+- **WO32 production prerequisites (local, NOT merged/deployed):** the Cloudflare Worker must be deployed with a D1 binding (`DB`) + `AGENT_TOKENS` secret, and `schema.sql` run once in the D1 console; the live `/api/*` is still 404 until then. Real D1/Worker deployment is UNVERIFIED (tested only against the local D1-emulated libSQL server). Pastebin/Turso/Vercel are dropped. No retention/pruning policy yet; client-reported handoffs can be fabricated (not for payroll); the prechecked consent defaults to sharing the four items (disclosed in 📄 Terms). See `docs/WO24_GUIDE.md`.
 - **WO23 (extension) is ON HOLD / unprocessed** — do not implement, merge, deploy or depend on it without a new work order.
 
 - **Known-link coverage:** `GHL_KNOWN` ships empty (WO20) — every LeadConnector slug needs the resolver or a one-time ID paste until an entry is re-added after live verification. Existing browsers that saved the old company details or calendar ID keep them by design (no auto-wipe migration).
@@ -196,6 +197,7 @@ A separate Windows setup was previously tested: Whisper STT at `http://localhost
 
 | WO | Merged | Commit | One-line summary |
 | --- | --- | --- | --- |
+| 32 | **local, NOT merged** | pending | 🧭 Explore Scripts → Cloudflare Worker + D1 (`worker-api.js`/`schema.sql`, Pastebin/Turso dropped) · consented Record-to-leaderboard (prechecked master + 4 items) · selective Load checklist (script/objections/mind + Undo) · 📄 Terms popup; 28 Node + 18 WO32 + 13 WO24 real-browser checks |
 | 31 | 2026-12-05 | `0448ac7` | ⏭ Resched button on pending callbacks (Tomorrow · same time, DST-safe + re-arm + Undo / Custom time… prefilled composer) · AM/PM is a toggle everywhere a time is typed: 12-hour composer widget + qualifier/picker manual-time switches; 39 jsdom + 15 real-browser checks, WO24 23+13 re-run |
 | 30 | 2026-12-04 | `ebbb3ad` | 🧠 Prospect tiles + power phrases export/import with the campaign file (`mind` key, both import paths + Undo; legacy files keep local tiles) · 3 new hotkeys (Toggle Live panel / Scripts & Profiles / Mute-unmute) ship unset, remappable; 58 jsdom + 22 real-browser checks, WO24 23+13 re-run |
 | 29 | 2026-12-02 | `d969bce` | ✓ Open booking calendar gated on a saved calendar link — unlinked (fresh/incognito, shipped defaults) opens nothing + "Link Campaign Calendar to Route" prompt · celebration moved to 📅 Book Calendar press; 22 jsdom + 11 real-browser checks, WO24 23+13 re-run (setups seed CAL.url) |

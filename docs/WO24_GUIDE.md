@@ -1,5 +1,21 @@
 # WO24 guide — booking handoff, leaderboard, Pastebin: behavior, privacy, setup, acceptance
 
+> **WO32 ADDENDUM (2026-12-06, local, not deployed):** the server was ported from Vercel-style
+> Node + Turso/libSQL + Pastebin to a single **Cloudflare Worker (`worker-api.js`) + D1** database
+> (`schema.sql`). **Pastebin and Turso are dropped** — shared content lives in D1
+> `script_versions.content`; `/api/publish` now marks a version `shared` (no external paste).
+> The shareable allowlist is **v2 and includes `mind`** (prospect tiles). Recording is now
+> **consent-gated**: the booking preflight has a prechecked "Record to 🏆 leaderboard" master +
+> four per-item boxes (agent name / Assembly script / Objections / Prospect Mind-Stage); only
+> checked items upload, name = `SET.agent` (never customer data); master unchecked = opaque
+> credit with no content. Explore Load is a **selective checklist popout** (mind applies via the
+> browser-global import path with Undo). A **📄 Terms** footer popup documents exactly what is
+> collected. Local dev/tests run the exact router over a libSQL file via `server/d1-shim.mjs`.
+> Deployment: merge `worker-api.js` into the existing `callassist` Worker (route `/api/*` before
+> the static fallback), bind D1 as `DB`, run `schema.sql` in the D1 console, set `AGENT_TOKENS`.
+> The WO24 Pastebin/Turso/Vercel sections below are HISTORICAL; the privacy principles, metric
+> honesty, and booking mapping still apply unchanged.
+
 Status: **implemented locally on branch `wo24` (baseline `6e24c6c`), NOT merged/deployed.**
 WO23 (extension) remains ON HOLD and untouched; this branch contains no WO23 code.
 

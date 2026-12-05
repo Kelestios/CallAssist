@@ -213,6 +213,8 @@ test('Explore: leaderboard render, unavailable state, load preserves qualifiers,
   assert.equal(pv.querySelector('img'), null);
   assert.equal(pv.querySelector('script'), null);
   click(w, '#exLoad'); await wait(30);
+  assert.equal(w.document.getElementById('exLoadPop').hidden, false); // WO32 checklist popout
+  click(w, '#exLoadGo'); await wait(30);
   assert.equal(w.eval('SCRIPT[0].blocks[0].lines[0].t'), 'Loaded line [NAME]');
   assert.equal(w.eval('S.lead.name'), 'Keep Me'); // qualifiers preserved
   assert.equal(w.eval('S.lead.phone'), '555-0100');
@@ -236,7 +238,92 @@ test('import fallback: schema/size validation, no arbitrary URL fetch, preview-o
   assert.equal(w.document.getElementById('exPreviewWrap').hidden, false);
   assert.notEqual(w.eval('SCRIPT[0].blocks[0].lines[0].t'), 'Imported [NAME]'); // not applied yet
   click(w, '#exLoad');
+  click(w, '#exLoadGo');
   assert.equal(w.eval('SCRIPT[0].blocks[0].lines[0].t'), 'Imported [NAME]');
+});
+
+test('WO32 selective Load: mind-only applies tiles + Undo; absent parts disabled; script-only keeps objections', async () => {
+  const w = boot();
+  const content = { schema: 'callassist-reusable-v2',
+    script: [{ tag: '01', short: 'X', title: 'New Stage', blocks: [{ title: 'B', lines: [{ t: 'New line [NAME]', cue: '' }] }] }],
+    obj: [{ cat: 'quick', em: '🚫', title: 'New Obj', cues: [], kw: [], say: ['New reply'], next: '', branches: [] }],
+    cats: { quick: { em: '⚡', name: 'QUICK', sub: '' } },
+    mind: [{ t: 'FROM SHARED', h: 215, lines: [{ t: 'shared phrase', cue: 'S' }] }] };
+  mockFetch(w, {
+    '/api/leaderboard': { status: 200, body: { campaign: 'agency', total: 1, page: 1, pageSize: 10, campaignHandoffs: 1, items: [{ versionId: 'vsel1234567890123456789012345678', title: 'Selective', handoffs: 1, createdAt: 1, preview: 'x', stageCount: 1, objCount: 1, mindCount: 1, piiFlag: false, publication: 'shared', agentName: 'Joe' }] } },
+    '/api/script': { status: 200, body: { versionId: 'vsel1234567890123456789012345678', title: 'Selective', agentName: 'Joe', content } }
+  });
+  const mindBefore = w.eval('JSON.stringify(MIND)');
+  const objBefore = w.eval('OBJ.length');
+  click(w, '#btnExplore'); await wait(40);
+  click(w, '[data-expreview]'); await wait(40);
+  assert.ok(w.document.getElementById('exPreview').textContent.includes('PROSPECT MIND / STAGE'));
+  assert.ok(w.document.getElementById('exPreview').textContent.includes('Shared by Joe'));
+  click(w, '#exLoad'); await wait(20);
+  // mind-only: uncheck script + obj
+  w.document.getElementById('exLoadScript').checked = false;
+  w.document.getElementById('exLoadObj').checked = false;
+  click(w, '#exLoadGo'); await wait(30);
+  assert.equal(w.eval('MIND[0].t'), 'FROM SHARED');
+  assert.equal(w.eval('OBJ.length'), objBefore); // objections untouched
+  assert.equal(w.eval('SCRIPT[0].blocks[0].lines[0].t'), w.eval('SCRIPT[0].blocks[0].lines[0].t')); // script untouched
+  // Undo restores mind
+  const undo = [...w.document.querySelectorAll('#toasts button')].find(b => /undo/i.test(b.textContent));
+  assert.ok(undo); undo.click();
+  assert.equal(w.eval('JSON.stringify(MIND)'), mindBefore);
+  // absent-part disabling: a version with no mind disables the mind checkbox
+  const w2 = boot();
+  const noMind = { schema: 'callassist-reusable-v2', script: content.script, obj: [], cats: {} };
+  mockFetch(w2, {
+    '/api/leaderboard': { status: 200, body: { campaign: 'agency', total: 1, page: 1, pageSize: 10, items: [{ versionId: 'vnomind23456789012345678901234567', title: 'NoMind', handoffs: 0, createdAt: 1, preview: '', stageCount: 1, objCount: 0, mindCount: 0, piiFlag: false, publication: 'private' }] } },
+    '/api/script': { status: 200, body: { versionId: 'vnomind23456789012345678901234567', title: 'NoMind', content: noMind } }
+  });
+  click(w2, '#btnExplore'); await wait(40);
+  click(w2, '[data-exload]'); await wait(40);
+  assert.equal(w2.document.getElementById('exLoadMind').disabled, true);
+  assert.equal(w2.document.getElementById('exLoadObj').disabled, true);
+  assert.equal(w2.document.getElementById('exLoadScript').disabled, false);
+});
+
+test('WO32 consent: master unchecked sends empty content; item unchecked excluded; name = agent', async () => {
+  const w = boot(); mockOpen(w, false);
+  w.eval(`WO24.token='testtoken_0123456789abcdef';SET.agent='Joe Agent'`);
+  mockFetch(w, { '/api/handoff': { status: 200, body: { credited: true, status: 'recorded', versionId: null } } });
+  // master unchecked → opaque credit, empty payload
+  click(w, '#btnBookCal');
+  assert.equal(w.document.getElementById('bookRecord').checked, true); // prechecked
+  w.document.getElementById('bookRecord').checked = false;
+  click(w, '#bookGo'); await wait(40);
+  assert.equal(w.eval('JSON.stringify(WO24.handoff.payload)'), '{}');
+  assert.ok(w.__fetchLog.some(f => f.url === '/api/handoff' && JSON.parse(f.opts.body).content && Object.keys(JSON.parse(f.opts.body).content).length === 0));
+  // reopen resets to prechecked; uncheck mind only
+  w.eval('newCall()');
+  click(w, '#btnBookCal');
+  assert.equal(w.document.getElementById('bookRecord').checked, true);
+  assert.equal(w.document.getElementById('bookRecMind').checked, true);
+  w.document.getElementById('bookRecMind').checked = false;
+  click(w, '#bookGo'); await wait(40);
+  const p = w.eval('JSON.stringify(WO24.handoff.payload)');
+  const pj = JSON.parse(p);
+  assert.ok(pj.script && pj.obj && pj.cats); assert.equal(pj.mind, undefined);
+  assert.equal(pj.agentName, 'Joe Agent');
+  assert.ok(!p.includes('Real Customer'));
+});
+
+test('WO32 Terms popup opens/closes; consent expand toggle', () => {
+  const w = boot();
+  assert.equal(w.document.getElementById('termsPop').hidden, true);
+  click(w, '#btnTerms');
+  assert.equal(w.document.getElementById('termsPop').hidden, false);
+  assert.ok(w.document.getElementById('termsPop').textContent.includes('Assembly script'));
+  click(w, '#termsDismiss');
+  assert.equal(w.document.getElementById('termsPop').hidden, true);
+  // consent expand
+  click(w, '#btnBookCal');
+  assert.equal(w.document.getElementById('bookRecItems').hidden, true);
+  click(w, '#bookRecToggle');
+  assert.equal(w.document.getElementById('bookRecItems').hidden, false);
+  assert.equal(w.document.getElementById('bookRecToggle').getAttribute('aria-expanded'), 'true');
 });
 
 test('regressions: decks, export shape, F2 pins, hotkeys, read-only calendar untouched', () => {

@@ -1084,35 +1084,50 @@ input[type=range]::-moz-range-thumb{width:12px;height:12px;border-radius:50%;bac
    (item 3). Larger window, presentable wrapping, centered bold pill titles, hover emboss and a
    continuous water-ripple border pulse on the whole card while open — same family as the deck's
    `rip` pulse (item 1d/2a: ripple, not wobble). The global reduced-motion rule disables it. */
-#intro,#featPop{position:fixed;inset:0;z-index:360;display:grid;place-items:center;padding:18px;
+#intro,#featPop,#termsPop,#exLoadPop{position:fixed;inset:0;z-index:360;display:grid;place-items:center;padding:18px;
   background:rgba(26,21,8,.5);backdrop-filter:blur(2px);animation:inFade .2s ease}
-#intro[hidden],#featPop[hidden]{display:none}
-#intro .inCard,#featPop .inCard{width:min(1240px,96vw);max-height:90vh;overflow:auto;background:var(--bg1);
+#intro[hidden],#featPop[hidden],#termsPop[hidden],#exLoadPop[hidden]{display:none}
+#intro .inCard,#featPop .inCard,#termsPop .inCard,#exLoadPop .inCard{width:min(1240px,96vw);max-height:90vh;overflow:auto;background:var(--bg1);
   border:1px solid var(--line2);border-radius:18px;box-shadow:var(--shadow2);padding:20px 24px 18px;--tc:var(--leaf);
   animation:inUp .3s cubic-bezier(.2,.8,.25,1),popRip 2.6s ease-in-out .3s infinite}
 @keyframes popRip{0%,100%{box-shadow:var(--shadow2),0 0 0 0 color-mix(in srgb,var(--tc) 34%,transparent),0 0 0 0 color-mix(in srgb,var(--tc) 16%,transparent)}
   50%{box-shadow:var(--shadow2),0 0 0 5px color-mix(in srgb,var(--tc) 20%,transparent),0 0 0 11px color-mix(in srgb,var(--tc) 7%,transparent)}}
 #intro .inCard{--tc:var(--violet)}
 #featPop .inCard{--tc:var(--teal)}
-#intro .inHead,#featPop .inHead{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;border-bottom:1px solid var(--line);padding-bottom:11px}
-#intro .inHead b,#featPop .inHead b{font-size:17px;font-weight:800;letter-spacing:.02em;color:var(--forest)}
-#intro .inHead small,#featPop .inHead small{color:var(--mut);font-size:10.5px;letter-spacing:.05em}
-#intro .inGrid,#featPop .inGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));gap:13px;padding:15px 0 5px;align-items:start}
-#intro .inCol,#featPop .inCol{border:1px solid var(--line);border-radius:13px;padding:12px 14px;background:var(--surf);
+/* WO32: Terms + selective-Load share the premium rule set; narrower cards, own accents */
+#termsPop .inCard{--tc:var(--honey);width:min(860px,94vw)}
+#exLoadPop .inCard{--tc:var(--leaf);width:min(560px,94vw)}
+#intro .inHead,#featPop .inHead,#termsPop .inHead,#exLoadPop .inHead{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;border-bottom:1px solid var(--line);padding-bottom:11px}
+#intro .inHead b,#featPop .inHead b,#termsPop .inHead b,#exLoadPop .inHead b{font-size:17px;font-weight:800;letter-spacing:.02em;color:var(--forest)}
+#intro .inHead small,#featPop .inHead small,#termsPop .inHead small,#exLoadPop .inHead small{color:var(--mut);font-size:10.5px;letter-spacing:.05em}
+#intro .inGrid,#featPop .inGrid,#termsPop .inGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));gap:13px;padding:15px 0 5px;align-items:start}
+#intro .inCol,#featPop .inCol,#termsPop .inCol{border:1px solid var(--line);border-radius:13px;padding:12px 14px;background:var(--surf);
   transition:transform .16s ease,box-shadow .16s ease,border-color .16s ease}
 /* hover emboss: the pill lifts and catches a soft raised-edge light (item 1c/2b) */
-#intro .inCol:hover,#featPop .inCol:hover{transform:translateY(-2px);border-color:var(--line2);
+#intro .inCol:hover,#featPop .inCol:hover,#termsPop .inCol:hover{transform:translateY(-2px);border-color:var(--line2);
   box-shadow:0 6px 16px rgba(26,21,8,.16),inset 0 1px 0 rgba(255,255,255,.5),inset 0 -1px 0 rgba(26,21,8,.08)}
-#intro .inCol h4,#featPop .inCol h4{margin:0 0 8px;font-size:11.5px;font-weight:800;letter-spacing:.14em;color:var(--violet);
+#intro .inCol h4,#featPop .inCol h4,#termsPop .inCol h4{margin:0 0 8px;font-size:11.5px;font-weight:800;letter-spacing:.14em;color:var(--violet);
   display:flex;gap:7px;align-items:center;justify-content:center;text-align:center}
-#intro .inCol ul,#featPop .inCol ul{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:8px}
-#intro .inCol li,#featPop .inCol li{font-size:11.5px;line-height:1.62;color:var(--ink2);overflow-wrap:break-word;hyphens:auto}
-#intro .inCol li b,#featPop .inCol li b{color:var(--forest)}
-#intro kbd,#featPop kbd{font-family:inherit;font-size:9.5px;font-weight:bold;color:var(--forest);background:var(--block);
+#intro .inCol ul,#featPop .inCol ul,#termsPop .inCol ul{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:8px}
+#intro .inCol li,#featPop .inCol li,#termsPop .inCol li{font-size:11.5px;line-height:1.62;color:var(--ink2);overflow-wrap:break-word;hyphens:auto}
+#intro .inCol li b,#featPop .inCol li b,#termsPop .inCol li b{color:var(--forest)}
+#intro kbd,#featPop kbd,#termsPop kbd{font-family:inherit;font-size:9.5px;font-weight:bold;color:var(--forest);background:var(--block);
   border:1px solid var(--line2);border-bottom-width:2px;border-radius:6px;padding:1px 5px;margin:0 2px}
-#intro .inFoot,#featPop .inFoot{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:12px;padding-top:12px;
+#intro .inFoot,#featPop .inFoot,#termsPop .inFoot,#exLoadPop .inFoot{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:12px;padding-top:12px;
   border-top:1px solid var(--line)}
-#intro .inFoot .inHint,#featPop .inFoot .inHint{font-size:10px;color:var(--mut);letter-spacing:.04em}
+#intro .inFoot .inHint,#featPop .inFoot .inHint,#termsPop .inFoot .inHint,#exLoadPop .inFoot .inHint{font-size:10px;color:var(--mut);letter-spacing:.04em}
+/* WO32: selective-load checklist + booking consent block */
+.exLoadList{display:flex;flex-direction:column;gap:8px;padding:14px 0 4px}
+.exLoadList .bookOpt{font-size:12px}
+.exLoadList small{color:var(--mut);font-size:10px;margin-left:4px}
+.bookRec{margin-top:10px;border-top:1px solid var(--line);padding-top:9px}
+.bookRec .recHead{display:flex;align-items:center;gap:8px}
+.bookRec .recHead .bookOpt{margin:0;flex:1}
+.bookRecItems{display:flex;flex-direction:column;gap:5px;margin:8px 0 2px;padding:9px 11px;border:1px solid var(--line);border-radius:10px;background:var(--surf)}
+.bookRecItems .bookOpt{margin:0;font-size:11px}
+.bookRecItems small{color:var(--mut);font-size:9.5px}
+.bookRecItems.off{opacity:.5;pointer-events:none}
+.bookRecNote{font-size:9.5px;color:var(--mut);margin:6px 0 0;line-height:1.5}
 @keyframes inFade{from{opacity:0}to{opacity:1}}
 @keyframes inUp{from{opacity:0;transform:translateY(16px) scale(.985)}to{opacity:1;transform:none}}
 /* Footer: intro re-opener + the Ko-fi support dock (items 1 and 6). */
@@ -1127,6 +1142,12 @@ input[type=range]::-moz-range-thumb{width:12px;height:12px;border-radius:50%;bac
   border-radius:999px;padding:3px 11px;transition:.16s}
 #btnFeatures:hover{transform:translateY(-1px);box-shadow:0 4px 12px rgba(47,109,116,.24)}
 #btnFeatures:focus-visible{outline:2px solid var(--teal2);outline-offset:2px}
+/* WO32: Terms of use — same pill family, honey accent */
+#btnTerms{font-family:inherit;font-size:9.5px;font-weight:bold;letter-spacing:.07em;color:var(--amber);
+  cursor:pointer;background:linear-gradient(135deg,var(--block),var(--surf2));border:1px solid var(--honey);
+  border-radius:999px;padding:3px 11px;transition:.16s}
+#btnTerms:hover{transform:translateY(-1px);box-shadow:0 4px 12px rgba(214,148,32,.24)}
+#btnTerms:focus-visible{outline:2px solid var(--honey);outline-offset:2px}
 #kofiDock{position:fixed;right:16px;bottom:42px;z-index:350;width:204px;height:74px}
 #kofiDock[hidden]{display:none}
 /* Ko-fi pins its own bubble to the viewport corner; the dock keeps it above the Support button. */
@@ -1300,7 +1321,7 @@ body.ai-live #timerMini,body.ai-live #verdictMini{display:inline-flex}
 .exRow .meta{display:flex;gap:8px;align-items:center;font-size:9.5px;color:var(--mut);flex-wrap:wrap}
 .exRow .acts{display:flex;gap:6px;margin-top:4px;flex-wrap:wrap}
 .exBadge{font-size:9px;font-weight:700;border-radius:999px;padding:1px 7px;border:1px solid var(--line2);color:var(--mut)}
-.exBadge.published{color:var(--forest);border-color:var(--leaf);background:var(--leafbg)}
+.exBadge.published,.exBadge.shared{color:var(--forest);border-color:var(--leaf);background:var(--leafbg)}
 .exBadge.review-required,.exBadge.failed,.exBadge.ambiguous{color:var(--brick);border-color:var(--terra);background:var(--badbg)}
 .exSearch{display:flex;gap:6px;margin:8px 0}
 .exSearch input{flex:1;font-family:inherit;font-size:11px;padding:5px 8px;border:1px solid var(--line2);border-radius:8px;background:var(--surf);color:var(--ink)}
@@ -1808,6 +1829,7 @@ body.editing #btnEdit,body.editing #edDone{animation:wob .4s ease-in-out infinit
   <button id="btnIntro" title="Show the quick intro again" aria-expanded="false" aria-controls="intro">❔ Quick intro</button>
   <button id="btnFeatures" title="What this desk can do" aria-expanded="false" aria-controls="featPop">✨ Features</button>
   <button id="credit" title="Show or hide the Ko-fi support widget" aria-expanded="false" aria-controls="kofiDock">☕ Support us!<i>▾</i></button>
+  <button id="btnTerms" title="Terms of use — what this tool collects and when" aria-expanded="false" aria-controls="termsPop">📄 Terms</button>
 </footer>
 </div>
 </div>
@@ -1869,6 +1891,20 @@ body.editing #btnEdit,body.editing #edDone{animation:wob .4s ease-in-out infinit
       <button class="btn mini sun" id="bookGo">✓ Open booking calendar</button>
       <button class="btn mini" id="bookCopyPrivate">📋 Copy private details (manual entry)</button>
       <button class="btn mini ghost" id="bookCancel">Cancel</button>
+    </div>
+    <!-- WO32 1c: consented leaderboard recording — prechecked master + expandable per-item consent -->
+    <div class="bookRec">
+      <div class="recHead">
+        <label class="bookOpt"><input type="checkbox" id="bookRecord" checked> Record to 🏆 leaderboard</label>
+        <button class="btn tiny ghost" id="bookRecToggle" aria-expanded="false" aria-controls="bookRecItems" title="Choose exactly what is recorded">▾ items</button>
+      </div>
+      <div class="bookRecItems" id="bookRecItems" hidden>
+        <label class="bookOpt"><input type="checkbox" id="bookRecName" checked> User's name <small>— your agent name from Settings, never the customer's</small></label>
+        <label class="bookOpt"><input type="checkbox" id="bookRecScript" checked> Assembly script</label>
+        <label class="bookOpt"><input type="checkbox" id="bookRecObj" checked> Objections</label>
+        <label class="bookOpt"><input type="checkbox" id="bookRecMind" checked> Prospect Mind / Stage</label>
+        <p class="bookRecNote">Only the checked items are sent to the shared-scripts server when the calendar opens. Qualifier answers and customer details are never sent. Uncheck the master to record nothing (the handoff credit still works). See 📄 Terms.</p>
+      </div>
     </div>
     <div class="bookFallback" id="bookFallback" hidden>Popup blocked — <a id="bookFallbackLink" target="_blank" rel="noopener">open the booking calendar manually</a>. The handoff is counted only when this link is used.</div>
     <p class="sub" id="bookCreditNote" style="margin-top:10px"></p>
@@ -1980,6 +2016,56 @@ body.editing #btnEdit,body.editing #edDone{animation:wob .4s ease-in-out infinit
     </div>
     <div class="inFoot"><button class="btn sun" id="featDismiss">Got it</button>
       <span class="inHint">Press <kbd>Esc</kbd> to close. Reopen anytime from <b>✨ Features</b>, bottom right.</span></div>
+  </div>
+</div>
+
+<!-- WO32 1b: Terms of use — exactly what is collected, when, and the controls -->
+<div id="termsPop" hidden>
+  <div class="inCard" role="dialog" aria-modal="true" aria-labelledby="termsTitle">
+    <div class="inHead"><b id="termsTitle">📄 Terms of use — what this tool collects</b>
+      <small>Plain language, matching what the code actually does.</small>
+      <button class="btn mini" id="termsClose" style="margin-left:auto">✕ Close</button></div>
+    <div class="inGrid">
+      <div class="inCol"><h4>📦 What is collected</h4><ul>
+        <li>The tool collects <b>only these four things</b>, and only if you leave them checked: <b>your (agent) name</b> from Settings, your <b>Assembly script</b>, your <b>Objections</b>, and your <b>Prospect Mind / Stage</b> tiles.</li>
+        <li>Collection happens <b>when you press 📅 Book Calendar and then ✓ Open booking calendar</b>, with the <b>Record to 🏆 leaderboard</b> checklist in the preflight. The master box is prechecked; expand <b>▾ items</b> to choose exactly which of the four are sent.</li>
+        <li>Your name means <b>your agent name</b> (Settings → Agent name) — <b>never the customer's name</b> or any lead detail.</li>
+      </ul></div>
+      <div class="inCol"><h4>🚫 What is never collected</h4><ul>
+        <li><b>Qualifier answers and customer data</b> — names, phones, addresses, emails, bills, credit scores, notes — never leave this browser toward the shared-scripts server.</li>
+        <li>Company details, settings, calendar links, campaign files and your agent token are <b>not published</b>. The token authenticates writes; it is never stored in shared records.</li>
+        <li>Booking URLs go <b>only to the booking destination you configured</b> (visible there, as the preflight lists). Nothing is sold or shared with advertisers.</li>
+      </ul></div>
+      <div class="inCol"><h4>🏆 How it is used</h4><ul>
+        <li>Consented content is stored on the shared-scripts server so other agents can <b>explore and load</b> it (🧭 Explore Scripts), ranked by <b>Booking handoffs</b>.</li>
+        <li>A handoff is a <b>calendar-open initiation, not a confirmed booking</b> or sale. Counts are client-reported and can be fabricated by a token holder — indicative, <b>not for payroll</b>.</li>
+        <li>Content flagged as possibly containing personal info is <b>blocked from sharing</b> pending review.</li>
+      </ul></div>
+      <div class="inCol"><h4>🎛 Your controls</h4><ul>
+        <li>Uncheck <b>Record to 🏆 leaderboard</b> (or any item) and that content is <b>not sent</b>; the handoff credit still works with no content attached.</li>
+        <li>Everything else stays <b>local to this browser</b> until you export it yourself via 📜 Save Work.</li>
+        <li>Shared records persist until deliberately pruned by the operator; there is no automatic expiry yet.</li>
+      </ul></div>
+    </div>
+    <div class="inFoot"><button class="btn sun" id="termsDismiss">Understood</button>
+      <span class="inHint">Press <kbd>Esc</kbd> to close. Reopen anytime from <b>📄 Terms</b>, bottom right.</span></div>
+  </div>
+</div>
+
+<!-- WO32 1a: selective Load checklist — choose which parts of a shared version to apply -->
+<div id="exLoadPop" hidden>
+  <div class="inCard" role="dialog" aria-modal="true" aria-labelledby="exLoadTitle">
+    <div class="inHead"><b id="exLoadTitle">⬇ Load shared script</b>
+      <small id="exLoadSub"></small>
+      <button class="btn mini" id="exLoadClose" style="margin-left:auto">✕ Close</button></div>
+    <div class="exLoadList">
+      <label class="bookOpt"><input type="checkbox" id="exLoadScript" checked> 📜 Assembly script <small id="exLoadScriptN"></small></label>
+      <label class="bookOpt"><input type="checkbox" id="exLoadObj" checked> ⚡ Objections <small id="exLoadObjN"></small></label>
+      <label class="bookOpt"><input type="checkbox" id="exLoadMind" checked> 🧠 Prospect Mind / Stage <small id="exLoadMindN"></small></label>
+    </div>
+    <p class="sub" id="exLoadWarn" style="font-size:10.5px;color:var(--mut);margin:4px 0 0"></p>
+    <div class="inFoot"><button class="btn sun" id="exLoadGo">⬇ Load selected</button>
+      <span class="inHint">Qualifier answers, company, settings and calendar are preserved. <kbd>Esc</kbd> closes.</span></div>
   </div>
 </div>
 
@@ -4539,6 +4625,11 @@ function showFeatures(){const o=$('#featPop');if(!o||!o.hidden)return;o.hidden=f
  $('#btnFeatures').setAttribute('aria-expanded','true');SFX.play('open');setTimeout(()=>$('#featClose').focus(),80)}
 function hideFeatures(refocus){const o=$('#featPop');if(!o||o.hidden)return;o.hidden=true;
  $('#btnFeatures').setAttribute('aria-expanded','false');if(refocus)$('#btnFeatures').focus()}
+/* WO32 1b: Terms of use popup — same premium family as intro/features */
+function showTerms(){const o=$('#termsPop');if(!o||!o.hidden)return;o.hidden=false;
+ $('#btnTerms').setAttribute('aria-expanded','true');SFX.play('open');setTimeout(()=>$('#termsClose').focus(),80)}
+function hideTerms(refocus){const o=$('#termsPop');if(!o||o.hidden)return;o.hidden=true;
+ $('#btnTerms').setAttribute('aria-expanded','false');if(refocus)$('#btnTerms').focus()}
 const KOFI={ready:false,failed:false};
 function kofiDock(then){if(KOFI.ready){then(true);return}if(KOFI.failed){then(false);return}
  const sc=document.createElement('script');sc.src='https://storage.ko-fi.com/cdn/scripts/overlay-widget.js';sc.async=true;
@@ -5040,7 +5131,7 @@ const BADSEL='.btn.bad,[data-cbdel],[data-msdel],[data-delconcern],[data-delview
 const CANCELSEL='[data-close],#btnDeckClose,#btnDeckCollapse,#btnLiveClose,#btnLiveCollapse,#btnCoClose,#btnPfClose,#btnCbCancel,#btnQualClose,[data-spiel="dismiss"],#btnCfgHide,#back1,#back2,#gSkip,#objHeadHit,#objTotal3,#liveHeadHit,#reschedPopClose';
 const OKSEL='.btn.sun,.btn.grid,.btn.honey,.gbig,#btnCbSave,#btnViewOk,[data-cbdone],[data-spiel="done"],#abDone,#btnConfirmFilled,#btnTestAlarm,#rawApply,#edDone,#btnFieldsReset,#btnSystemAudio,#btnGateSystem,#rsTomorrow';
 const NAVSEL='[data-stage],[data-nav],[data-nav-cat],[data-openobj],.padtile,.orow,.pivot,.rchip,[data-nav-home],[data-nav-back],#toStep2';
-const TOGSEL='[data-yn],[data-gate],[data-check-q],.tgl,[data-region],.grow,.qcheck,#btnTbToggle,[data-minpin],[data-expandpin],[data-ampm],[data-cbampm]';
+const TOGSEL='[data-yn],[data-gate],[data-check-q],.tgl,[data-region],.grow,.qcheck,#btnTbToggle,[data-minpin],[data-expandpin],[data-ampm],[data-cbampm],#bookRecToggle';
 function onPointer(e){if(e.button!=null&&e.button!==0)return;const t=e.target;if(!t||!t.closest)return;SFX.resume();
  const el=t.closest(HIT);
  if(!el){SFX.play('field');ripple(e.clientX,e.clientY,'var(--line3)');return}
@@ -5221,8 +5312,11 @@ function bind(){const s=SET;
   if(U.editPiv){SFX.play('on');toast('Editing Quick Pivots — ✕ removes a chip from this strip only','ok')}else SFX.play('off')};
  $('#inDismiss').onclick=()=>hideIntro(true);
  $('#btnFeatures').onclick=()=>showFeatures();
- $('#featClose').onclick=()=>hideFeatures(true);
- $('#featDismiss').onclick=()=>hideFeatures(true);
+$('#featClose').onclick=()=>hideFeatures(true);
+$('#featDismiss').onclick=()=>hideFeatures(true);
+$('#btnTerms').onclick=()=>showTerms();
+$('#termsClose').onclick=()=>hideTerms(true);
+$('#termsDismiss').onclick=()=>hideTerms(true);
  $('#featPop').addEventListener('click',e=>{if(e.target.id==='featPop')hideFeatures(true)});
  /* Work order 14: shift cluster, break timer, hotkey capture */
  $('#btnShiftPP').onclick=shiftToggle;
@@ -5242,6 +5336,8 @@ function bind(){const s=SET;
  $('#hotkeyPopClose').onclick=()=>{$('#hotkeyPop').hidden=true;$('#btnHotkeys').setAttribute('aria-expanded','false')};
  $('#hkReset').onclick=hotkeysReset;
  $('#intro').onclick=e=>{if(e.target===$('#intro'))hideIntro(false)};
+$('#termsPop').onclick=e=>{if(e.target===$('#termsPop'))hideTerms(false)};
+$('#exLoadPop').onclick=e=>{if(e.target===$('#exLoadPop'))closeExLoadPop()};
  $('#credit').onclick=()=>setKofi($('#kofiDock').hidden);
  $('#btnSaveWork').onclick=saveWork;
  $('#btnUploadLast').onclick=()=>$('#fileProf').click();
@@ -5659,6 +5755,8 @@ function bind(){const s=SET;
   if(!$('#liveGuide').hidden){if(e.key==='Escape'){e.preventDefault();SFX.play('cancel');liveGuideClose()}return}
   if(!$('#calPop').hidden){if(e.key==='Escape'){e.preventDefault();SFX.play('cancel');calPopClose()}return}
   if(!$('#featPop').hidden){if(e.key==='Escape'){e.preventDefault();SFX.play('cancel');hideFeatures(true)}return}
+  if(!$('#termsPop').hidden){if(e.key==='Escape'){e.preventDefault();SFX.play('cancel');hideTerms(true)}return}
+  if(!$('#exLoadPop').hidden){if(e.key==='Escape'){e.preventDefault();SFX.play('cancel');closeExLoadPop()}return}
   if(!$('#intro').hidden){if(e.key==='Escape'){e.preventDefault();SFX.play('cancel');hideIntro(true)}return}
   if(comboMatch(e,SET.shiftKey)){e.preventDefault();SFX.play('confirm');shiftToggle();return}
   if(e.key==='Escape'){if(!$('#shiftPop').hidden){closeShiftPop();return}if(!$('#breakPop').hidden){$('#breakPop').hidden=true;$('#btnBreak').setAttribute('aria-expanded','false');return}
@@ -5840,10 +5938,11 @@ async function wo24SendHandoff(h,attempt){
  h.status='pending';h.attempts=attempt;wo24SaveHandoff();renderBookCreditNote();
  let r=null;
  try{
-  const resp=await fetch('/api/handoff',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+WO24.token},
-   body:JSON.stringify({eventId:h.eventId,leadSessionId:h.leadSessionId,campaignKey:h.campaignKey,campaignName:P.name,title:P.name,script:h.payload})});
-  r=await resp.json().catch(()=>null);
-  if(resp.ok&&r){h.status=r.credited?'recorded':'duplicate';h.versionId=r.versionId;h.detail=r.credited?'+1 booking handoff recorded (initiation only).':'Already counted for this lead session — no extra credit.';wo24SaveHandoff();renderBookCreditNote();
+   const resp=await fetch('/api/handoff',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+WO24.token},
+    body:JSON.stringify({eventId:h.eventId,leadSessionId:h.leadSessionId,campaignKey:h.campaignKey,campaignName:P.name,title:P.name,content:h.payload})});
+   r=await resp.json().catch(()=>null);
+   if(resp.ok&&r){h.status=r.credited?'recorded':'duplicate';h.versionId=r.versionId;
+    h.detail=r.credited?(r.versionId?'+1 booking handoff recorded (initiation only).':'+1 booking handoff recorded — no content shared.'):'Already counted for this lead session — no extra credit.';wo24SaveHandoff();renderBookCreditNote();
    toast(h.detail,h.credited===false?'warn':'ok');return}
   if(resp.status===401||resp.status===503){h.status='failed';h.detail='Leaderboard auth '+(resp.status===503?'unconfigured on the server':'rejected')+' — handoff opened, no credit recorded.';wo24SaveHandoff();renderBookCreditNote();return}
   if(resp.status===429){h.status='failed';h.detail='Rate limited — try again later from Explore Scripts.';wo24SaveHandoff();renderBookCreditNote();return}
@@ -5881,6 +5980,9 @@ function renderBookPreflight(){
 const calBookLinked=()=>!!(CAL.url&&String(CAL.url).trim());
 function openBookPreflight(){
  $('#bookIncCredit').checked=false;$('#bookIncNotes').checked=false;
+ /* WO32 1c: consent resets to prechecked on every open; items collapsed */
+ $('#bookRecord').checked=true;['#bookRecName','#bookRecScript','#bookRecObj','#bookRecMind'].forEach(id=>$(id).checked=true);
+ $('#bookRecItems').hidden=true;$('#bookRecItems').classList.remove('off');$('#bookRecToggle').setAttribute('aria-expanded','false');
  $('#bookFallback').hidden=true;WO24.busy=false;
  renderBookPreflight();
  $('#bookPop').hidden=false;$('#bookGo').focus();
@@ -5932,8 +6034,16 @@ function bookNavigate(url){
 function bookCreditInitiated(){
  const existing=wo24HandoffForSession();
  if(existing){toast('Reopened the calendar — no additional credit for this lead session','warn');closeBookPop();return}
+ /* WO32 1c: upload ONLY the consented items. Master unchecked (or all items unchecked)
+    → empty content = opaque credit, no version, nothing shared. Name = agent, never lead. */
+ const payload={};
+ if($('#bookRecord').checked){
+  if($('#bookRecScript').checked)payload.script=clone(SCRIPT);
+  if($('#bookRecObj').checked){payload.obj=clone(OBJ);payload.cats=clone(CATS)}
+  if($('#bookRecMind').checked)payload.mind=clone(MIND);
+  if($('#bookRecName').checked)payload.agentName=String(SET.agent||'').slice(0,48)}
  const h={eventId:wo24Id(),leadSessionId:S.leadSession,campaignKey:wo24CampaignKey(),status:'pending',attempts:0,
-  payload:{script:clone(SCRIPT),obj:clone(OBJ),cats:clone(CATS)}};
+  payload};
  WO24.handoff=h;wo24SaveHandoff();
  closeBookPop();
  wo24SendHandoff(h,1)}
@@ -5942,6 +6052,10 @@ $('#bookCancel').onclick=closeBookPop;
 $('#bookPop').addEventListener('click',e=>{if(e.target.id==='bookPop')closeBookPop()});
 $('#bookIncCredit').addEventListener('change',renderBookPreflight);
 $('#bookIncNotes').addEventListener('change',renderBookPreflight);
+/* WO32 1c: expand the per-item consent; master unchecked dims + disables the items */
+$('#bookRecToggle').onclick=()=>{const it=$('#bookRecItems'),open=it.hidden;it.hidden=!open;
+ $('#bookRecToggle').setAttribute('aria-expanded',String(open));$('#bookRecToggle').textContent=(open?'▴':'▾')+' items'};
+$('#bookRecord').addEventListener('change',e=>{$('#bookRecItems').classList.toggle('off',!e.target.checked)});
 $('#bookGo').onclick=()=>{if(WO24.busy)return;
  /* WO29: unlinked campaign → nothing opens, prompt to link instead. */
  if(!calBookLinked()){toast('Link Campaign Calendar to Route — save your booking link in Qualifiers ▸ Calendar','warn');return}
@@ -5954,7 +6068,7 @@ $('#bookCopyPrivate').onclick=()=>{const t=qualCopyText();
  copyText(t)};
 
 /* ── Explore Scripts: campaign leaderboard of server-indexed immutable versions ── */
-const EX={page:1,q:'',total:0,items:[],loading:false,error:null,preview:null,imported:null};
+const EX={page:1,q:'',total:0,items:[],loading:false,error:null,preview:null,imported:null,pendingLoad:null,campaignHandoffs:0};
 function exFetch(path){return fetch(path).then(async r=>{const j=await r.json().catch(()=>null);if(!r.ok||!j)throw new Error((j&&j.error)||('http-'+r.status));return j})}
 function exStatus(t){$('#exStatus').textContent=t}
 function exRender(){
@@ -5962,39 +6076,49 @@ function exRender(){
  if(EX.loading){exStatus('Loading…');return}
  if(EX.error){exStatus('Leaderboard unavailable — '+EX.error+'. The desk and booking handoff still work; the shared server may be unconfigured or unreachable.');return}
  if(!EX.items.length){exStatus(EX.q?'No scripts match your search.':'No scripts indexed for this campaign yet — the first booking handoff indexes its script version.');return}
- exStatus(EX.total+' version'+(EX.total>1?'s':'')+' · ranked by booking handoffs (initiation only)');
+ exStatus(EX.total+' version'+(EX.total>1?'s':'')+' · '+EX.campaignHandoffs+' campaign handoff'+(EX.campaignHandoffs===1?'':'s')+' · ranked by booking handoffs (initiation only)');
  EX.items.forEach(it=>{
   const row=document.createElement('div');row.className='exRow';
   row.innerHTML='<div class="t"><span>'+esc(it.title)+'</span><span class="cnt">'+it.handoffs+' handoff'+(it.handoffs===1?'':'s')+'</span></div>'+
    '<div class="pv">'+esc(it.preview||'')+'</div>'+
-   '<div class="meta"><span>'+it.stageCount+' stages · '+it.objCount+' replies</span><span class="exBadge '+esc(it.publication)+'">'+esc(it.publication)+'</span>'+(it.piiFlag?'<span class="exBadge review-required">needs review</span>':'')+'<span>'+esc(it.versionId.slice(0,10))+'…</span></div>'+
-   '<div class="acts"><button class="btn tiny" data-expreview="'+esc(it.versionId)+'">👁 Preview</button><button class="btn tiny sun" data-exload="'+esc(it.versionId)+'">⬇ Load script</button>'+(WO24.token?'<button class="btn tiny" data-expublish="'+esc(it.versionId)+'">📤 Publish</button>':'')+(it.pasteUrl?'<a class="btn tiny" href="'+esc(it.pasteUrl)+'" target="_blank" rel="noopener">↗ Original</a>':'')+'</div>';
+   '<div class="meta"><span>'+it.stageCount+' stages · '+it.objCount+' replies'+(it.mindCount?' · '+it.mindCount+' mind':'')+'</span><span class="exBadge '+esc(it.publication)+'">'+esc(it.publication)+'</span>'+(it.piiFlag?'<span class="exBadge review-required">needs review</span>':'')+(it.agentName?'<span>by '+esc(it.agentName)+'</span>':'')+'<span>'+esc(it.versionId.slice(0,10))+'…</span></div>'+
+   '<div class="acts"><button class="btn tiny" data-expreview="'+esc(it.versionId)+'">👁 Preview</button><button class="btn tiny sun" data-exload="'+esc(it.versionId)+'">⬇ Load…</button>'+(WO24.token?'<button class="btn tiny" data-expublish="'+esc(it.versionId)+'">📤 Share</button>':'')+'</div>';
   box.appendChild(row)});
  $('#exPage').textContent=EX.page+' / '+Math.max(1,Math.ceil(EX.total/10));
  $('#exPrev').disabled=EX.page<=1;$('#exNext').disabled=EX.page*10>=EX.total}
 async function exLoadList(){
  EX.loading=true;EX.error=null;exRender();
- try{const j=await exFetch('/api/leaderboard?campaign='+encodeURIComponent(wo24CampaignKey())+'&q='+encodeURIComponent(EX.q)+'&page='+EX.page+'&pageSize=10');
-  EX.items=j.items;EX.total=j.total}
+ try{  const j=await exFetch('/api/leaderboard?campaign='+encodeURIComponent(wo24CampaignKey())+'&q='+encodeURIComponent(EX.q)+'&page='+EX.page+'&pageSize=10');
+  EX.items=j.items;EX.total=j.total;EX.campaignHandoffs=j.campaignHandoffs||0}
  catch(e){EX.error=String(e.message||e);EX.items=[]}
  EX.loading=false;exRender()}
 /* Strict client-side validation of imported/loaded content: structure + size caps.
    Everything renders via esc() — imported HTML/JS is never executed. */
 function exValidateContent(c){
- if(!c||typeof c!=='object'||c.schema!=='callassist-reusable-v1')return 'not a CallAssist reusable export (schema marker missing)';
- if(!Array.isArray(c.script)||!c.script.length||c.script.length>30)return 'script stages missing or over limit';
- if(!Array.isArray(c.obj)||c.obj.length>300)return 'objections missing or over limit';
- if(JSON.stringify(c).length>200*1024)return 'content over size limit';
  const badStr=v=>typeof v!=='string'&&v!==undefined;
+ if(!c||typeof c!=='object'||(c.schema!=='callassist-reusable-v1'&&c.schema!=='callassist-reusable-v2'))return 'not a CallAssist reusable export (schema marker missing)';
+ if(!Array.isArray(c.script)||c.script.length>30)return 'script stages missing or over limit';
+ if(!Array.isArray(c.obj)||c.obj.length>300)return 'objections missing or over limit';
+ /* WO32: a version may carry only consented parts — at least ONE part must be present */
+ const hasMind=Array.isArray(c.mind)&&c.mind.length>0;
+ if(!c.script.length&&!c.obj.length&&!hasMind)return 'no loadable content in this version';
+ if(c.mind!==undefined&&c.mind!==null){
+  if(!Array.isArray(c.mind)||c.mind.length>12)return 'malformed prospect mind';
+  for(const m of c.mind){if(!m||typeof m.t!=='string'||!m.t.trim()||!isFinite(+m.h))return 'malformed prospect tile';
+   if(m.lines!==undefined&&!Array.isArray(m.lines))return 'malformed prospect lines';
+   if(Array.isArray(m.lines)){if(m.lines.length>30)return 'prospect lines over limit';
+    for(const l of m.lines){if(typeof l!=='object'||badStr(l.t))return 'malformed prospect line'}}}}
+ if(JSON.stringify(c).length>200*1024)return 'content over size limit';
  for(const s of c.script){if(badStr(s.title)||!Array.isArray(s.blocks))return 'malformed stage';
   for(const b of s.blocks){if(!Array.isArray(b.lines))return 'malformed block';
    for(const l of b.lines){if(typeof l!=='object'||badStr(l.t))return 'malformed line'}}}
  for(const o of c.obj){if(badStr(o.title)||!Array.isArray(o.say))return 'malformed objection'}
  return null}
-function exRenderPreview(c,title,versionId){
+function exRenderPreview(c,title,versionId,agentName){
  const p=$('#exPreview');p.innerHTML='';
  const add=(tag,cls,text)=>{const e=document.createElement(tag);if(cls)e.className=cls;e.textContent=text;p.appendChild(e);return e};
- add('h5',null,title+' — '+(c.script||[]).length+' stages / '+(c.obj||[]).length+' replies');
+ add('h5',null,title+' — '+(c.script||[]).length+' stages / '+(c.obj||[]).length+' replies'+((c.mind||[]).length?' / '+(c.mind||[]).length+' mind tiles':''));
+ if(agentName)add('div','ln','Shared by '+agentName);
  (c.script||[]).slice(0,30).forEach((s,i)=>{
   add('h5',null,(i+1)+'. '+(s.short||'')+' — '+(s.title||''));
   (s.blocks||[]).forEach(b=>(b.lines||[]).forEach(l=>{
@@ -6006,37 +6130,69 @@ function exRenderPreview(c,title,versionId){
  (c.obj||[]).slice(0,300).forEach(o=>{
   add('h5',null,(o.em||'')+' '+(o.title||''));
   (o.say||[]).forEach(s=>add('div','ln',s))});
+ /* WO32: prospect mind tiles preview (text-rendered, never executed) */
+ if((c.mind||[]).length){add('h5',null,'PROSPECT MIND / STAGE');
+  c.mind.slice(0,12).forEach(m=>{add('h5',null,'🧠 '+(m.t||''));
+   (m.lines||[]).forEach(l=>{const d=document.createElement('div');d.className='ln';d.textContent=l.t||'';
+    if(l.cue){const c2=document.createElement('span');c2.className='cue';c2.textContent='  ['+l.cue+']';d.appendChild(c2)}
+    p.appendChild(d)})})}
  $('#exPreviewWrap').hidden=false;
  const orig=$('#exOriginal');
- const it=EX.items.find(x=>x.versionId===versionId);
- if(it&&it.pasteUrl){orig.hidden=false;orig.href=it.pasteUrl}else orig.hidden=true;
+ if(orig)orig.hidden=true; /* WO32: no external paste link — content lives on the shared server */
  p.scrollTop=0;p.focus()}
 async function exPreview(versionId){
  try{const j=await exFetch('/api/script?id='+encodeURIComponent(versionId));
   const err=exValidateContent(j.content);if(err){toast('Preview rejected: '+err,'bad');return}
-  EX.preview={versionId,title:j.title,content:j.content};
-  exRenderPreview(j.content,j.title,versionId)}
+  EX.preview={versionId,title:j.title,content:j.content,agentName:j.agentName||null};
+  exRenderPreview(j.content,j.title,versionId,j.agentName)}
  catch(e){toast('Preview unavailable: '+String(e.message||e),'bad')}}
-function exApplyContent(c,attribution){
- /* replaces script/objections ONLY; qualifier answers/company/settings/calendar untouched */
- SCRIPT=c.script.map(s=>({tag:String(s.tag||''),short:String(s.short||''),title:String(s.title||''),next:String(s.next||''),coach:String(s.coach||''),
+/* WO32: selective apply — only the checked parts replace the desk; qualifier answers,
+   company, settings, calendar untouched. Mind is browser-global (WO30 import path) and
+   returns a stash so the caller can offer Undo. parts defaults to all (back-compat). */
+function exApplyContent(c,attribution,parts){
+ parts=parts||{script:true,obj:true,mind:true};
+ const didS=!!(parts.script&&(c.script||[]).length);
+ const didO=!!(parts.obj&&(c.obj||[]).length);
+ const didM=!!(parts.mind&&Array.isArray(c.mind)&&c.mind.length);
+ let mindStash=null;
+ if(didS)SCRIPT=c.script.map(s=>({tag:String(s.tag||''),short:String(s.short||''),title:String(s.title||''),next:String(s.next||''),coach:String(s.coach||''),
   blocks:(s.blocks||[]).map(b=>({title:String(b.title||''),
    lines:(b.lines||[]).map(l=>({t:String(l.t||''),cue:String(l.cue||'')})),
    phrases:(b.phrases||[]).map(String),note:String(b.note||''),
    branches:(b.branches||[]).map(br=>({k:String(br.k||'alt'),label:String(br.label||''),say:(br.say||[]).map(String)}))}))}));
- OBJ=(c.obj||[]).map(o=>({id:uid('o'),cat:String(o.cat||'general'),em:String(o.em||'💬'),title:String(o.title||''),
-  cues:(o.cues||[]).map(String),kw:(o.kw||[]).map(String),say:(o.say||[]).map(String),next:String(o.next||''),
-  branches:(o.branches||[]).map(br=>({k:String(br.k||'alt'),label:String(br.label||''),say:(br.say||[]).map(String)}))}));
- CATS=colorCats(c.cats||{});
- OBJ.forEach(o=>{if(!CATS[o.cat])CATS[o.cat]={em:'📌',name:String(o.cat).toUpperCase(),sub:''}});
- S.stage=0;S.loadedVersion=attribution||null;
+ if(didO){OBJ=(c.obj||[]).map(o=>({id:uid('o'),cat:String(o.cat||'general'),em:String(o.em||'💬'),title:String(o.title||''),
+   cues:(o.cues||[]).map(String),kw:(o.kw||[]).map(String),say:(o.say||[]).map(String),next:String(o.next||''),
+   branches:(o.branches||[]).map(br=>({k:String(br.k||'alt'),label:String(br.label||''),say:(br.say||[]).map(String)}))}));
+  CATS=colorCats(c.cats||{});
+  OBJ.forEach(o=>{if(!CATS[o.cat])CATS[o.cat]={em:'📌',name:String(o.cat).toUpperCase(),sub:''}})}
+ if(didM){mindStash=clone(MIND);MIND_FROM(mindSan(c.mind))}
+ if(didS||didO){S.stage=0;S.loadedVersion=attribution||null}
  persist();renderAll();
- $('#exAttrib').textContent=attribution?('Loaded immutable version '+attribution+' — attribution stays with this version.'):''}
+ $('#exAttrib').textContent=(didS||didO)&&attribution?('Loaded immutable version '+attribution+' — attribution stays with this version.'):'';
+ return{didS,didO,didM,mindStash}}
+/* WO32 1a: the Load checklist popout replaces the old wholesale window.confirm */
 function exConfirmLoad(versionId,content,title){
- const warn=DIRTY?'You have unsaved edits in the current script. ':'';
- if(!window.confirm(warn+'Load "'+title+'" ('+versionId.slice(0,10)+'…)? This replaces the current script and objections. Qualifier answers are preserved.'))return;
- exApplyContent(content,versionId);
- toast('Script loaded — qualifier answers preserved','ok')}
+ EX.pendingLoad={versionId,content,title};
+ const sN=(content.script||[]).length,oN=(content.obj||[]).length,mN=(content.mind||[]).length;
+ $('#exLoadSub').textContent=title+' · '+String(versionId).slice(0,10)+'…';
+ const set=(id,nId,n,unit)=>{const cb=$(id),has=n>0;cb.checked=has;cb.disabled=!has;
+  $(nId).textContent=has?(n+' '+unit):'— not in this version'};
+ set('#exLoadScript','#exLoadScriptN',sN,'stages');
+ set('#exLoadObj','#exLoadObjN',oN,'replies');
+ set('#exLoadMind','#exLoadMindN',mN,'tiles');
+ $('#exLoadWarn').textContent=DIRTY?'You have unsaved edits in the current script — loading replaces the selected parts.':'';
+ $('#exLoadPop').hidden=false;SFX.play('open');setTimeout(()=>$('#exLoadGo').focus(),80)}
+function closeExLoadPop(){$('#exLoadPop').hidden=true;EX.pendingLoad=null}
+function exApplySelected(){
+ const p=EX.pendingLoad;if(!p)return;
+ const parts={script:$('#exLoadScript').checked,obj:$('#exLoadObj').checked,mind:$('#exLoadMind').checked};
+ if(!parts.script&&!parts.obj&&!parts.mind){toast('Select at least one part to load','warn');return}
+ const r=exApplyContent(p.content,p.versionId,parts);
+ if(!r.didS&&!r.didO&&!r.didM){toast('Nothing to load in the selected parts','warn');return}
+ closeExLoadPop();
+ const names=[];if(r.didS)names.push('assembly script');if(r.didO)names.push('objections');if(r.didM)names.push('prospect mind');
+ toast('Loaded '+names.join(' + ')+' — qualifier answers preserved','ok',
+  r.didM?{label:'Undo',fn:()=>{MIND.length=0;r.mindStash.forEach(m=>MIND.push(m));saveMind();renderAll();toast('Prospect tiles restored','warn')}}:undefined)}
 async function exLoad(versionId){
  try{const j=await exFetch('/api/script?id='+encodeURIComponent(versionId));
   const err=exValidateContent(j.content);if(err){toast('Load rejected: '+err,'bad');return}
@@ -6057,6 +6213,8 @@ $('#exNext').onclick=()=>{if(EX.page*10<EX.total){EX.page++;exLoadList()}};
 $('#exPreviewClose').onclick=()=>{$('#exPreviewWrap').hidden=true;EX.preview=null};
 $('#exLoad').onclick=()=>{if(EX.preview)exConfirmLoad(EX.preview.versionId,EX.preview.content,EX.preview.title);
  else if(EX.imported){exConfirmLoad('local-import',EX.imported.content,EX.imported.title)}};
+$('#exLoadGo').onclick=exApplySelected;
+$('#exLoadClose').onclick=closeExLoadPop;
 $('#exToken').addEventListener('change',e=>{const v=e.target.value.trim();
  if(v&&!/^[A-Za-z0-9_-]{16,128}$/.test(v)){toast('Tokens are 16–128 chars [A-Za-z0-9_-]','bad');e.target.value=WO24.token;return}
  WO24.token=v;store.set('wo24Token',v);

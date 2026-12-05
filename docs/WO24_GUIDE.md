@@ -16,7 +16,7 @@
 > The WO24 Pastebin/Turso/Vercel sections below are HISTORICAL; the privacy principles, metric
 > honesty, and booking mapping still apply unchanged.
 
-> **WO33 ADDENDUM (2026-12-06, PR open on `wo33-session-auth`, NOT merged/deployed):** writes can
+> **WO33 ADDENDUM (2026-12-06, merged via PR #7 + auto-deployed):** writes can
 > now authenticate with a **persistent per-browser session** instead of the pasted bearer token —
 > **no code required (open enrollment, user-approved)**. **Turn on once**: open 🧭 Explore Scripts —
 > the **recording card is the first thing on the panel** — press **"🏆 Turn on one-click recording"**.
@@ -41,8 +41,9 @@
 > admin-named identities and keep `AGENT_TOKENS` until migration completes; `sessions` self-ensures
 > or run `schema.sql` once. Open enrollment means anyone can record and identities reset with
 > cookies — counts stay indicative, not for payroll. Force-revoke sessions by deleting `sessions`
-> rows. Real Cloudflare-preview verification is pending (no CF credentials in the WO33 test
-> environment — see CHANGELOG WO33).
+> rows. The real-edge session lifecycle was smoke-tested on production after the merge
+> (login/me/logout, HttpOnly+Secure cookie, sessions self-ensured on prod D1); a real-browser
+> booking→record pass on workers.dev is still pending — see CHANGELOG WO33.
 
 Status: **implemented locally on branch `wo24` (baseline `6e24c6c`), NOT merged/deployed.**
 WO23 (extension) remains ON HOLD and untouched; this branch contains no WO23 code.

@@ -16,6 +16,28 @@
 > The WO24 Pastebin/Turso/Vercel sections below are HISTORICAL; the privacy principles, metric
 > honesty, and booking mapping still apply unchanged.
 
+> **WO33 ADDENDUM (2026-12-06, PR open on `wo33-session-auth`, NOT merged/deployed):** writes can
+> now authenticate with a **persistent per-agent session** instead of the pasted bearer token.
+> **Sign in once**: 🧭 Explore Scripts → Advanced → enter the invite code your admin issued →
+> **Sign in**. The server (`POST /api/auth/login`) checks the code against the server-only
+> `INVITE_CODES` secret (`"agentId:code,..."`), creates a row in the new D1 `sessions` table
+> (SHA-256 of the opaque session id — the raw id lives only in an **HttpOnly, SameSite=Lax**
+> cookie, Secure on https, 30-day server-side expiry) and returns the agent identity + a CSRF
+> token. The frontend keeps the CSRF token **in memory only** (never localStorage/URLs) and
+> echoes it as `x-csrf-token` on every session write (double-submit CSRF; missing/wrong → 403).
+> `GET /api/auth/me` restores identity + CSRF after a reload; **Sign out** (`POST /api/auth/logout`,
+> CSRF-gated) deletes the session and clears the cookie. Signed-in agents record through the
+> existing prechecked **Record to 🏆 leaderboard** consent flow in one click — identity is derived
+> SERVER-SIDE from the session, never from a typed name. The **legacy `AGENT_TOKENS` bearer paste
+> still works** during migration (no cookie → bearer; an invalid cookie never falls back silently).
+> Recording failures (401/403/CSRF/network) show an explicit "NOT recorded" status and never block
+> or reopen the calendar. Public leaderboard/script reads stay open and unauthenticated.
+> Deploy-time setup: set `INVITE_CODES` on the Worker (prod + preview), issue codes, keep
+> `AGENT_TOKENS` until migration completes; `sessions` self-ensures or run `schema.sql` once.
+> Invite codes are reusable until removed from the secret; force-revoke sessions by deleting
+> `sessions` rows. Real Cloudflare-preview verification is pending (no CF credentials in the
+> WO33 test environment — see CHANGELOG WO33).
+
 Status: **implemented locally on branch `wo24` (baseline `6e24c6c`), NOT merged/deployed.**
 WO23 (extension) remains ON HOLD and untouched; this branch contains no WO23 code.
 
@@ -88,11 +110,11 @@ Additional notes: Gate code 4411
 ```bash
 cd <repo root on branch wo24>
 npm install                      # @libsql/client + jsdom (dev)
-# optional env (see .env.example): AGENT_TOKENS, LIBSQL_URL, PASTEBIN_*
-AGENT_TOKENS="dev-agent:devtoken_0123456789abcdef" npm run local
+# optional env (see .env.example): AGENT_TOKENS, INVITE_CODES (WO33), LIBSQL_URL
+AGENT_TOKENS="dev-agent:devtoken_0123456789abcdef" INVITE_CODES="dev-agent:devinvite_0123456789abcdef" npm run local
 # → http://localhost:8000  (bound to 127.0.0.1 only; serves index.html AND /api/*)
 ```
-Migrations run automatically on first API call (or `npm run migrate`). In the desk: 🧭 Explore Scripts → Advanced → paste the agent token to enable handoff credits. Without a token the booking handoff still works; the credit status honestly shows `offline`.
+Migrations run automatically on first API call (or `npm run migrate`). In the desk: 🧭 Explore Scripts → Advanced → **Sign in with your invite code** (WO33, one-click recording thereafter) or paste a legacy agent token to enable handoff credits. Without either, the booking handoff still works; the credit status honestly shows `offline` ("Not signed in … not recorded").
 
 Tests:
 ```bash
@@ -120,6 +142,7 @@ node tests-live/wo24-e2e.mjs [chrome-path] # 13 REAL-browser checks (real server
 - [ ] Explore: leaderboard order, search, pagination, preview, Load with confirmation; qualifier answers survive; attribution shown.
 - [ ] Malicious paste-text import (e.g. `<script>` in a title): rejected or rendered as text, never executed.
 - [ ] No token: handoff opens, status `offline`; wrong token: `failed`, no credit.
+- [ ] WO33: sign in with a valid invite → "Signed in as …"; book → recorded with no token paste; reload → still signed in (me); sign out → session deleted server-side; wrong invite → rejected; CSRF-less write → 403, nothing stored.
 - [ ] Publish (with configured Pastebin): one paste per version; retry does not duplicate; failure leaves handoff credits intact.
 - [ ] Mobile width: bottom bar buttons reachable; preflight fits; drawer scrolls.
 - [ ] Regressions: Agency/Agent 1 decks, hotkeys, campaign export/import, read-only calendar unchanged.

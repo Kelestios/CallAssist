@@ -2,9 +2,9 @@
 
 Detailed per-work-order records moved here from PROJECT_CONTEXT.md (work order 22) so agents can read a compact operating manual first and open this file only when a task touches a specific feature's history. PROJECT_CONTEXT.md keeps the summary table, current implementation, pitfalls and pending work. Newest first. Every entry states what was actually tested (mocked vs real) and its known limits.
 
-### Work order 31 — callback Resched button + AM/PM toggles on every hand-typed time — implemented locally 2026-12-05
+### Work order 31 — callback Resched button + AM/PM toggles on every hand-typed time — merged 2026-12-05
 
-Status: **implemented locally, NOT merged, NOT deployed.** Prepared on top of `main` tip `0a3bfa0` (WO30 merged record; app blob `c24b124b…`). The user authorized "push and merge" in the work order. Diff touches `index.html` + `docs/PROJECT_CONTEXT.md` + `docs/CHANGELOG.md`.
+Status: **merged to `main`** 2026-12-05 by fast-forward push with the user's authorization ("push and merge") — implementation commit `0448ac7`, base `0a3bfa0` (WO30 merged record). Application blob `bdccd658ec06a14ab53725315b43236016464808`, verified on remote via `git ls-tree origin/main index.html`. NOT deployed. Diff touches `index.html` + `docs/PROJECT_CONTEXT.md` + `docs/CHANGELOG.md`.
 
 What changed (only the requested items):
 1. **⏭ Resched button on the callback log.** Every **pending** callback row gains a Resched button beside ✓ Called / 📂 Load / ✎ Edit / 🔔 Re-arm (completed rows keep ↺ Reopen and get no Resched). It opens a small anchored pop (`#reschedPop`) with two options: **Tomorrow · same time** — moves the due to the next calendar day at the *same wall time* in the callback's saved zone (DST-safe via `epochToWall`/`wallToEpoch` + UTC date arithmetic), resets `alerted`/`snoozeUntil`, keeps status pending, stops a ringing alarm, and offers an Undo toast restoring the prior due + alarm state; and **Custom time…** — opens the edit composer prefilled to tomorrow's date (time preserved) so the agent can adjust and save. Esc / outside-click / ✕ close the pop.

@@ -52,10 +52,11 @@ CREATE TABLE IF NOT EXISTS rate_limits (
   count INTEGER NOT NULL
 );
 
--- WO33: invite-only sign-in sessions. id = SHA-256 of the opaque cookie session id
--- (the raw id exists only in the HttpOnly cookie); csrf = double-submit token echoed
--- via x-csrf-token on state-changing requests. Identity is derived from agent_id here,
--- never from a client-supplied name. Invite codes live ONLY in the INVITE_CODES secret.
+-- WO33: one-click recording sessions (open enrollment; optional invite codes map to
+-- admin-chosen identities). id = SHA-256 of the opaque cookie session id (the raw id
+-- exists only in the HttpOnly cookie); csrf = double-submit token echoed via
+-- x-csrf-token on state-changing requests. Identity is derived from agent_id here,
+-- never from a client-supplied name. Optional invite codes live ONLY in INVITE_CODES.
 CREATE TABLE IF NOT EXISTS sessions (
   id TEXT PRIMARY KEY,
   agent_id TEXT NOT NULL,

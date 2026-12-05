@@ -64,17 +64,18 @@ try {
   ok('✕ dismiss keeps honest offline (nothing recorded)', await page.evaluate(() => document.getElementById('recSignPop').hidden && WO24.handoff.status === 'offline'));
   const ev0 = await page.evaluate(() => WO24.handoff.eventId);
 
-  // sign-in card is FIRST on the Explore panel — no Advanced digging
+  // one-click recording card is FIRST on the Explore panel — no code, no Advanced digging
   await page.evaluate(() => document.getElementById('btnExplore').click());
   await wait(400);
-  ok('sign-in card first on panel, not inside Advanced', await page.evaluate(() => { const c = document.getElementById('exAuthCard'); return c && !c.closest('details') && !c.previousElementSibling; }));
-  await page.evaluate(t => { document.getElementById('exInvite').value = t; document.getElementById('exSignIn').click(); }, INVITE);
+  ok('recording card first on panel, not inside Advanced', await page.evaluate(() => { const c = document.getElementById('exAuthCard'); return c && !c.closest('details') && !c.previousElementSibling; }));
+  ok('no code input anywhere', await page.evaluate(() => !document.getElementById('exInvite') && !document.getElementById('recInvite')));
+  await page.evaluate(() => document.getElementById('exSignIn').click());
   await wait(800);
-  ok('signed in via invite; identity from server', await page.evaluate(() => SESS.agentId === 'sess-agent' && /Signed in as sess-agent/.test(document.getElementById('exAuthState').textContent)));
+  ok('one-click on: pseudonymous identity minted SERVER-side', await page.evaluate(() => /^agent-[a-f0-9]{12}$/.test(SESS.agentId || '') && /Recording as agent-/.test(document.getElementById('exAuthState').textContent)));
+  const AGENT = await page.evaluate(() => SESS.agentId);
   ok('session cookie HttpOnly (invisible to JS)', await page.evaluate(() => !document.cookie.includes('ca_session')));
-  ok('invite + csrf never in localStorage', await page.evaluate(inv => { const dump = Object.keys(localStorage).map(k => localStorage.getItem(k)).join(''); return !dump.includes(inv) && !dump.includes(SESS.csrf); }, INVITE));
-  ok('invite input cleared after sign-in', await page.evaluate(() => document.getElementById('exInvite').value === ''));
-  ok('sign-in retried the pending event → recorded via session', await page.evaluate(() => WO24.handoff.status === 'recorded' && !!WO24.handoff.versionId && WO24.token === ''));
+  ok('csrf never in localStorage', await page.evaluate(() => { const dump = Object.keys(localStorage).map(k => localStorage.getItem(k)).join(''); return !dump.includes(SESS.csrf); }));
+  ok('turning on retried the pending event → recorded via session', await page.evaluate(() => WO24.handoff.status === 'recorded' && !!WO24.handoff.versionId && WO24.token === ''));
   ok('same eventId kept (no second credit)', await page.evaluate(ev => WO24.handoff.eventId === ev, ev0));
   await page.evaluate(() => document.querySelector('#exploreDrawer [data-close]').click());
 
@@ -88,7 +89,7 @@ try {
   ok('signed-in reopen: still recorded, no token paste', await page.evaluate(() => WO24.handoff.status === 'recorded' && !!WO24.handoff.versionId && WO24.token === ''));
   const ev1 = await page.evaluate(() => WO24.handoff.eventId);
   const row1 = await db1('SELECT agent_id FROM handoff_events WHERE event_id=?', ev1);
-  ok('DB identity server-derived (sess-agent, not typed name)', row1 && row1.agent_id === 'sess-agent');
+  ok('DB identity = server-minted pseudonym (not typed name)', row1 && row1.agent_id === AGENT);
 
   // duplicate clicks count once (client guard + raw same-eventId replay)
   await page.evaluate(() => document.getElementById('btnBookCal').click());
@@ -142,11 +143,11 @@ try {
   ok('signed-out booking: honest not-recorded status, calendar opened', await page.evaluate(() => WO24.handoff.status === 'offline' && /not recorded/i.test(WO24.handoff.detail)));
   ok('post-booking record prompt shown again', await page.evaluate(() => !document.getElementById('recSignPop').hidden));
 
-  // sign in through the POPUP itself → pending handoff recorded, prompt closes
+  // ONE CLICK in the popup itself → pending handoff recorded, prompt closes
   const evP = await page.evaluate(() => WO24.handoff.eventId);
-  await page.evaluate(t => { document.getElementById('recInvite').value = t; document.getElementById('recSignGo').click(); }, INVITE);
+  await page.evaluate(() => document.getElementById('recSignGo').click());
   await wait(900);
-  ok('popup sign-in records the pending handoff + closes', await page.evaluate(ev => WO24.handoff.status === 'recorded' && WO24.handoff.eventId === ev && document.getElementById('recSignPop').hidden && SESS.agentId === 'sess-agent', evP));
+  ok('popup one-click records the pending handoff + closes', await page.evaluate(ev => WO24.handoff.status === 'recorded' && WO24.handoff.eventId === ev && document.getElementById('recSignPop').hidden && /^agent-/.test(SESS.agentId || ''), evP));
 
   // legacy bearer migration path still works end-to-end (sign out, new lead, token paste)
   await page.evaluate(() => { document.getElementById('btnExplore').click(); });

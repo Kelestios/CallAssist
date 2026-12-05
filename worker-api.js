@@ -4,8 +4,9 @@
      const url = new URL(request.url);
      if (url.pathname.startsWith('/api/')) return apiRouter(request, env);
     Bindings required: D1 database as `DB` (run schema.sql once in the D1 console; the router
-    also self-ensures the schema), secret AGENT_TOKENS="agentId:token,..." (legacy writes),
-    secret INVITE_CODES="agentId:code,..." (WO33 invite-only sign-in -> persistent sessions).
+    also self-ensures the schema), secret AGENT_TOKENS="agentId:token,..." (legacy writes).
+    WO33 sessions: open one-click enrollment needs NO secret; optional INVITE_CODES=
+    "agentId:code,..." maps a code to an admin-chosen identity.
     No Pastebin, no Turso, no external service: content lives in D1 script_versions.content.
 
    PRIVACY (server-side authority): ONLY the allowlisted reusable template parts below are
@@ -153,14 +154,17 @@ export function agentFromAuth(header, env) {
   return { err: 'unauthorized' };
 }
 
-// SECTION: sessions (WO33) — invite-only sign-in, persistent server-side sessions.
-// Invite codes live ONLY in the server secret INVITE_CODES="agentId:code,..." (never in
-// Git, the frontend, URLs or logs). Login mints an opaque random session id delivered as
-// an HttpOnly SameSite=Lax cookie (Secure on https); D1 stores only its SHA-256 hash, so a
-// DB leak cannot replay sessions. Each session carries a CSRF token (double-submit: the
-// client keeps it in JS memory only and echoes it via x-csrf-token on state-changing
-// requests). Identity is ALWAYS derived server-side from the session row. The legacy
-// AGENT_TOKENS bearer path stays accepted during migration (no cookie => bearer fallback).
+// SECTION: sessions (WO33) — one-click recording via persistent server-side sessions.
+// OPEN ENROLLMENT: POST /api/auth/login with no code mints a pseudonymous per-browser
+// agent identity — no secret is ever distributed to agents. An OPTIONAL invite code
+// (server secret INVITE_CODES="agentId:code,...") maps to an admin-chosen stable identity;
+// codes never appear in Git, the frontend, URLs or logs. Login delivers an opaque random
+// session id as an HttpOnly SameSite=Lax cookie (Secure on https); D1 stores only its
+// SHA-256 hash, so a DB leak cannot replay sessions. Each session carries a CSRF token
+// (double-submit: the client keeps it in JS memory only and echoes it via x-csrf-token on
+// state-changing requests). Identity is ALWAYS derived server-side from the session row.
+// The legacy AGENT_TOKENS bearer path stays accepted during migration (no cookie => bearer
+// fallback). Open enrollment means anyone can record — counts stay indicative, not for payroll.
 export const SESSION_COOKIE = 'ca_session';
 export const SESSION_TTL_MS = 30 * 24 * 3600 * 1000; // 30 days, server-side expiry
 
@@ -204,24 +208,29 @@ export function csrfOk(request, auth) {
   return auth.via !== 'session' || request.headers.get('x-csrf-token') === auth.csrf;
 }
 
-/* POST /api/auth/login {code} — invite code -> persistent session. Codes are compared
-   server-side only; failures return an opaque error name, never the code. */
+/* POST /api/auth/login {code?} — open enrollment: no code → pseudonymous per-browser
+   identity; a valid optional invite code → the admin-configured identity. Codes are
+   compared server-side only; failures return an opaque error name, never the code. */
 async function hLogin(request, env) {
   const db = env.DB;
-  const conf = (env && env.INVITE_CODES) || '';
-  if (!conf.trim()) return jsonResp(503, { error: 'auth-unconfigured' });
   const ip = request.headers.get('cf-connecting-ip') || 'local';
   if (!(await rateLimit(db, 'login:' + ip, 10, 60000))) return jsonResp(429, { error: 'rate-limited' });
   let body;
   try { body = await readJson(request, 4096); } catch (e) { return jsonResp(e.code === 413 ? 413 : 400, { error: e.message }); }
   const code = body && typeof body.code === 'string' ? body.code.trim() : '';
-  if (!/^[A-Za-z0-9_-]{8,128}$/.test(code)) return jsonResp(401, { error: 'invalid-invite' });
   let agentId = null;
-  for (const pair of conf.split(',')) {
-    const [id, c] = pair.split(':').map(s => s && s.trim());
-    if (id && c && c === code) { agentId = id.slice(0, 40); break; }
+  if (code) {
+    const conf = (env && env.INVITE_CODES) || '';
+    if (!conf.trim()) return jsonResp(503, { error: 'auth-unconfigured' });
+    if (!/^[A-Za-z0-9_-]{8,128}$/.test(code)) return jsonResp(401, { error: 'invalid-invite' });
+    for (const pair of conf.split(',')) {
+      const [id, c] = pair.split(':').map(s => s && s.trim());
+      if (id && c && c === code) { agentId = id.slice(0, 40); break; }
+    }
+    if (!agentId) return jsonResp(401, { error: 'invalid-invite' });
+  } else {
+    agentId = 'agent-' + randHex(6); // open enrollment: pseudonymous, server-minted
   }
-  if (!agentId) return jsonResp(401, { error: 'invalid-invite' });
   const now = Date.now(), expires = now + SESSION_TTL_MS;
   const sid = randHex(32), csrf = randHex(24);
   await db.prepare('DELETE FROM sessions WHERE expires_at<?').bind(now).run();

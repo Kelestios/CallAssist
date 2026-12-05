@@ -28,7 +28,9 @@ async function call(method, url, body, headers, e = env) {
 }
 const q1 = async (sql, ...args) => await env.DB.prepare(sql).bind(...args).first();
 const sidOf = setCookie => { const m = new RegExp(SESSION_COOKIE + '=([a-f0-9]*)').exec(setCookie); return m ? m[1] : ''; };
+const clearLoginWindow = () => env.DB.prepare('DELETE FROM rate_limits WHERE key=?').bind('login:local').run();
 async function login() {
+  await clearLoginWindow(); // per-IP login window is shared across tests
   const r = await call('POST', '/api/auth/login', { code: INVITE }, { 'content-type': 'application/json' });
   assert.equal(r.statusCode, 200);
   return { sid: sidOf(r.setCookie), csrf: r.json.csrfToken, cookie: SESSION_COOKIE + '=' + sidOf(r.setCookie) };
@@ -77,6 +79,21 @@ test('login: session cookie HttpOnly+SameSite, opaque id; D1 stores only its has
   const row = await q1('SELECT agent_id, csrf FROM sessions WHERE id=?', await sha256Hex(sid));
   assert.equal(row.agent_id, 'sess-agent');
   assert.equal(row.csrf, r.json.csrfToken);
+});
+
+test('open enrollment: no code → pseudonymous session; works with NO INVITE_CODES configured', async () => {
+  await clearLoginWindow();
+  const noInv = { DB: env.DB, AGENT_TOKENS: env.AGENT_TOKENS }; // no INVITE_CODES at all
+  const r = await call('POST', '/api/auth/login', {}, { 'content-type': 'application/json' }, noInv);
+  assert.equal(r.statusCode, 200);
+  assert.match(r.json.agentId, /^agent-[a-f0-9]{12}$/);
+  const s = { cookie: SESSION_COOKIE + '=' + sidOf(r.setCookie), csrf: r.json.csrfToken };
+  const e = ev({ campaignKey: 'custom-open' });
+  const h = await call('POST', '/api/handoff', e, sessHeaders(s));
+  assert.equal(h.json.credited, true);
+  assert.equal((await q1('SELECT agent_id FROM handoff_events WHERE event_id=?', e.eventId)).agent_id, r.json.agentId);
+  const r2 = await call('POST', '/api/auth/login', {}, { 'content-type': 'application/json' }, noInv);
+  assert.notEqual(r2.json.agentId, r.json.agentId); // distinct pseudonym per enrollment
 });
 
 test('me: valid session returns identity+csrf; no/garbage cookie 401', async () => {

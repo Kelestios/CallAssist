@@ -2075,17 +2075,16 @@ body.editing #btnEdit,body.editing #edDone{animation:wob .4s ease-in-out infinit
   </div>
 </div>
 
-<!-- WO33 1a: post-booking record prompt — the calendar already opened; sign in to record
-     the pending handoff (same event ID), or ✕/Esc/backdrop to keep it unrecorded. -->
+<!-- WO33 1a: post-booking record prompt — the calendar already opened; one click records
+     the pending handoff (same event ID), or ✕/Esc/backdrop keeps it unrecorded. -->
 <div id="recSignPop" hidden>
   <div class="inCard" role="dialog" aria-modal="true" aria-labelledby="recSignTitle">
     <div class="inHead"><b id="recSignTitle">🏆 Record this handoff</b>
       <small>The calendar opened — nothing is recorded yet.</small>
       <button class="btn mini" id="recSignClose" style="margin-left:auto">✕ Close</button></div>
-    <p class="sub" style="margin:10px 0 8px">Sign in to add this handoff to the leaderboard with the items you consented to in the preflight. Qualifier answers and customer details are never sent. Dismiss to keep it unrecorded — you can sign in later from 🧭 Explore Scripts and retry.</p>
+    <p class="sub" style="margin:10px 0 8px">One click adds this handoff to the leaderboard with the items you consented to in the preflight — no code needed. Qualifier answers and customer details are never sent. Dismiss to keep it unrecorded — you can turn recording on later from 🧭 Explore Scripts and retry.</p>
     <div class="bookRow" style="margin-top:0">
-      <input type="password" id="recInvite" placeholder="Invite code (from your admin)" autocomplete="off" style="flex:1;font-family:inherit;font-size:11px;padding:5px 7px;border:1px solid var(--line2);border-radius:7px;background:var(--surf);color:var(--ink)">
-      <button class="btn sun" id="recSignGo">Sign in &amp; record</button>
+      <button class="btn sun" id="recSignGo">✓ Record to leaderboard</button>
     </div>
     <p class="sub" id="recSignNote" style="font-size:10.5px;color:var(--mut);margin:8px 0 0"></p>
   </div>
@@ -2184,12 +2183,11 @@ body.editing #btnEdit,body.editing #edDone{animation:wob .4s ease-in-out infinit
 <aside class="drawer" id="exploreDrawer">
   <div class="d-head"><h3>🧭 EXPLORE SCRIPTS</h3><span class="sub">Shared reusable scripts — ranked by booking handoffs</span><button class="btn mini x" data-close>✕</button></div>
   <div class="d-body">
-    <!-- WO33 1: sign-in is the FIRST thing on the panel when Explore opens -->
+    <!-- WO33 1: one-click recording toggle is the FIRST thing on the panel when Explore opens -->
     <div id="exAuthCard">
-      <p class="exNote" id="exAuthState">Not signed in — sign in once with your invite code to record to the leaderboard in one click.</p>
+      <p class="exNote" id="exAuthState">One-click recording is off — turn it on to record your handoffs to the leaderboard. No code needed.</p>
       <div class="bookRow" id="exSignInRow">
-        <input type="password" id="exInvite" placeholder="Invite code (from your admin)" autocomplete="off" style="flex:1;font-family:inherit;font-size:10.5px;padding:4px 6px;border:1px solid var(--line2);border-radius:7px;background:var(--surf);color:var(--ink)">
-        <button class="btn tiny sun" id="exSignIn">Sign in</button>
+        <button class="btn tiny sun" id="exSignIn">🏆 Turn on one-click recording</button>
       </div>
       <button class="btn tiny" id="exSignOut" hidden>Sign out</button>
     </div>
@@ -5961,10 +5959,11 @@ function wo24CampaignKey(){return P.kind==='agency'?'agency':P.kind==='builtin'?
 function wo24SaveHandoff(){store.set('wo24Handoff',WO24.handoff)}
 function wo24HandoffForSession(){return WO24.handoff&&WO24.handoff.leadSessionId===S.leadSession?WO24.handoff:null}
 
-/* WO33: invite-only sign-in session. The session id lives ONLY in an HttpOnly cookie
-   (never readable by JS); the CSRF token is kept in MEMORY only — never localStorage,
-   never URLs. Identity comes from /api/auth/me (server-derived, never a typed name).
-   The legacy wo24Token bearer path stays for migration; the session path never uses it. */
+/* WO33: one-click recording session (open enrollment — no code). The session id lives
+   ONLY in an HttpOnly cookie (never readable by JS); the CSRF token is kept in MEMORY
+   only — never localStorage, never URLs. Identity comes from /api/auth/me (server-minted
+   pseudonym, never a typed name). The legacy wo24Token bearer path stays for migration;
+   the session path never uses it. */
 const SESS={agentId:null,csrf:null};
 async function authMe(){
  try{const r=await fetch('/api/auth/me',{cache:'no-store'});
@@ -5974,41 +5973,39 @@ async function authMe(){
  renderAuthUI()}
 function renderAuthUI(){
  const st=$('#exAuthState');if(!st)return;
- if(SESS.agentId){st.innerHTML='Signed in as <b>'+esc(SESS.agentId)+'</b> — one-click leaderboard recording is on.';
+ if(SESS.agentId){st.innerHTML='Recording as <b>'+esc(SESS.agentId)+'</b> — one-click leaderboard recording is on.';
   $('#exSignInRow').hidden=true;$('#exSignOut').hidden=false}
- else{st.textContent='Not signed in — sign in once with your invite code to record to the leaderboard in one click.';
+ else{st.textContent='One-click recording is off — turn it on to record your handoffs to the leaderboard. No code needed.';
   $('#exSignInRow').hidden=false;$('#exSignOut').hidden=true}}
-async function authSignIn(inp){
- const el=inp||$('#exInvite'),code=el.value.trim();el.value=''; /* never persisted anywhere */
+async function authSignIn(){
  const fail=msg=>{toast(msg,'bad');if(!$('#recSignPop').hidden)$('#recSignNote').textContent=msg};
- if(!code){fail('Enter your invite code');return}
- try{const r=await fetch('/api/auth/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({code})});
+ try{const r=await fetch('/api/auth/login',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'});
   const j=await r.json().catch(()=>null);
   if(r.ok&&j){SESS.agentId=j.agentId;SESS.csrf=j.csrfToken;renderAuthUI();closeRecSignPop();
-   toast('Signed in as '+j.agentId+' — recording is one click now','ok');
+   toast('One-click recording is on ('+j.agentId+')','ok');
    const h=wo24HandoffForSession();if(h&&(h.status==='offline'||h.status==='unknown'||h.status==='failed'))wo24SendHandoff(h,1);
    exLoadList();return}
-  fail(r.status===503?'Sign-in is not configured on the server yet':r.status===429?'Too many attempts — try again in a minute':'Invite code rejected')}
+  fail(r.status===429?'Too many attempts — try again in a minute':'Recording sign-in failed — try again')}
  catch(e){fail('Sign-in request failed — check the connection')}
  renderAuthUI()}
 async function authSignOut(){
  try{await fetch('/api/auth/logout',{method:'POST',headers:{'x-csrf-token':SESS.csrf||''}})}catch(e){}
  SESS.agentId=null;SESS.csrf=null;renderAuthUI();
- toast('Signed out — recording needs sign-in or a legacy token','warn');exLoadList()}
+ toast('Recording turned off — turn it on again from Explore','warn');exLoadList()}
 /* Session first (cookie + in-memory CSRF); legacy bearer only when not signed in. */
 function wo24AuthHeaders(){
  const h={'Content-Type':'application/json'};
  if(SESS.agentId&&SESS.csrf){h['x-csrf-token']=SESS.csrf;return h}
  if(WO24.token)h['Authorization']='Bearer '+WO24.token;
  return h}
-/* WO33 1a: after the calendar opens with no auth, meet the agent with a sign-in prompt.
-   ✕/Esc/backdrop dismiss keeps the honest offline status; signing in retries the SAME
-   pending event (no second credit, calendar never reopened). */
+/* WO33 1a: after the calendar opens with no auth, meet the agent with a one-click record
+   prompt. ✕/Esc/backdrop dismiss keeps the honest offline status; recording retries the
+   SAME pending event (no second credit, calendar never reopened). */
 function showRecSignPop(){
  if(SESS.agentId||WO24.token)return;
- $('#recInvite').value='';$('#recSignNote').textContent='';
- $('#recSignPop').hidden=false;SFX.play('open');setTimeout(()=>$('#recInvite').focus(),80)}
-function closeRecSignPop(){$('#recSignPop').hidden=true;$('#recInvite').value=''}
+ $('#recSignNote').textContent='';
+ $('#recSignPop').hidden=false;SFX.play('open');setTimeout(()=>$('#recSignGo').focus(),80)}
+function closeRecSignPop(){$('#recSignPop').hidden=true}
 
 /* Bounded, idempotent event sync. SAME eventId on every retry; never reopens the
    calendar; never replays the booking action. Statuses: pending/recorded/duplicate/
@@ -6025,8 +6022,8 @@ async function wo24SendHandoff(h,attempt){
    if(resp.ok&&r){h.status=r.credited?'recorded':'duplicate';h.versionId=r.versionId;
     h.detail=r.credited?(r.versionId?'+1 booking handoff recorded (initiation only).':'+1 booking handoff recorded — no content shared.'):'Already counted for this lead session — no extra credit.';wo24SaveHandoff();renderBookCreditNote();
    toast(h.detail,h.credited===false?'warn':'ok');return}
-  if(resp.status===401||resp.status===503){h.status='failed';h.detail='Leaderboard auth '+(resp.status===503?'unconfigured on the server':'rejected — sign in again from Explore → Advanced')+' — handoff opened, NOT recorded.';wo24SaveHandoff();renderBookCreditNote();if(SESS.agentId)authMe();return}
-  if(resp.status===403){h.status='failed';h.detail='Sign-in session rejected (CSRF) — NOT recorded. Sign in again from Explore → Advanced; the calendar stays open.';wo24SaveHandoff();renderBookCreditNote();authMe();return}
+  if(resp.status===401||resp.status===503){h.status='failed';h.detail='Leaderboard auth '+(resp.status===503?'unconfigured on the server':'rejected — turn recording on again from Explore')+' — handoff opened, NOT recorded.';wo24SaveHandoff();renderBookCreditNote();if(SESS.agentId)authMe();return}
+  if(resp.status===403){h.status='failed';h.detail='Recording session rejected (CSRF) — NOT recorded. Turn recording on again from Explore; the calendar stays open.';wo24SaveHandoff();renderBookCreditNote();authMe();return}
   if(resp.status===429){h.status='failed';h.detail='Rate limited — try again later from Explore Scripts.';wo24SaveHandoff();renderBookCreditNote();return}
  }catch(e){r=null}
  if(attempt<3){h.status='pending';wo24SaveHandoff();renderBookCreditNote();setTimeout(()=>wo24SendHandoff(h,attempt+1),attempt*4000);return}
@@ -6290,11 +6287,9 @@ async function exPublish(versionId){
 $('#btnExplore').onclick=()=>{openDrawer('explore');$('#exToken').value=WO24.token;renderAuthUI();authMe();renderBookCreditNote();exLoadList()};
 $('#exSignIn').onclick=()=>authSignIn();
 $('#exSignOut').onclick=authSignOut;
-$('#exInvite').addEventListener('keydown',e=>{if(e.key==='Enter')authSignIn()});
 $('#recSignClose').onclick=closeRecSignPop;
 $('#recSignPop').addEventListener('click',e=>{if(e.target.id==='recSignPop')closeRecSignPop()});
-$('#recSignGo').onclick=()=>authSignIn($('#recInvite'));
-$('#recInvite').addEventListener('keydown',e=>{if(e.key==='Enter')authSignIn($('#recInvite'))});
+$('#recSignGo').onclick=()=>authSignIn();
 $('#exSearchBtn').onclick=()=>{EX.q=$('#exSearch').value.trim().slice(0,80);EX.page=1;exLoadList()};
 $('#exSearch').addEventListener('keydown',e=>{if(e.key==='Enter'){EX.q=e.target.value.trim().slice(0,80);EX.page=1;exLoadList()}});
 $('#exPrev').onclick=()=>{if(EX.page>1){EX.page--;exLoadList()}};

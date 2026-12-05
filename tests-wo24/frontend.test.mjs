@@ -358,23 +358,26 @@ function sessRoutes(extra) {
 }
 async function signIn(w) {
   click(w, '#btnExplore'); await wait(30);
-  w.document.getElementById('exInvite').value = 'invitecode_0123456789abcdef';
   click(w, '#exSignIn'); await wait(40);
 }
 
-test('WO33 sign-in: identity from server, invite never persisted, CSRF memory-only, session write headers', async () => {
+test('WO33 sign-in: identity from server, CSRF memory-only, session write headers, no code input', async () => {
   const w = boot(); mockOpen(w, false);
   mockFetch(w, sessRoutes());
   await signIn(w);
   assert.equal(w.eval('SESS.agentId'), 'sess-agent');
   assert.equal(w.eval('SESS.csrf'), CSRF);
-  assert.ok(w.document.getElementById('exAuthState').textContent.includes('Signed in as sess-agent'));
+  assert.ok(w.document.getElementById('exAuthState').textContent.includes('Recording as sess-agent'));
   assert.equal(w.document.getElementById('exSignInRow').hidden, true);
   assert.equal(w.document.getElementById('exSignOut').hidden, false);
-  assert.equal(w.document.getElementById('exInvite').value, ''); // input cleared
-  // no secret in localStorage: invite code, csrf token never stored
+  assert.equal(w.document.getElementById('exInvite'), null); // no code input anywhere
+  assert.equal(w.document.getElementById('recInvite'), null);
+  // no secret in localStorage: csrf token never stored
   const dump = Object.keys(w.localStorage).map(k => k + '=' + w.localStorage.getItem(k)).join('\n');
-  assert.ok(!dump.includes('invitecode_0123456789abcdef') && !dump.includes(CSRF));
+  assert.ok(!dump.includes(CSRF));
+  // login body carries no code
+  const lf = w.__fetchLog.find(f => f.url === '/api/auth/login');
+  assert.equal(lf.opts.body, '{}');
   // record through the EXISTING prechecked button — session headers, no bearer
   click(w, '#btnBookCal'); click(w, '#bookGo'); await wait(40);
   const hf = w.__fetchLog.find(f => f.url === '/api/handoff');
@@ -442,17 +445,15 @@ test('WO33 UX: sign-in card first on Explore panel; post-booking prompt dismiss 
   click(w, '#recSignClose');
   assert.equal(w.document.getElementById('recSignPop').hidden, true);
   assert.equal(w.eval('WO24.handoff.status'), 'offline');
-  // retry reopens the prompt; sign in through the POPUP → SAME event recorded, pop closes
+  // retry reopens the prompt; ONE CLICK in the popup → SAME event recorded, pop closes
   w.eval('wo24RetryPending()'); await wait(20);
   assert.equal(w.document.getElementById('recSignPop').hidden, false);
   const ev1 = w.eval('WO24.handoff.eventId');
-  w.document.getElementById('recInvite').value = 'invitecode_0123456789abcdef';
   click(w, '#recSignGo'); await wait(40);
   assert.equal(w.eval('SESS.agentId'), 'sess-agent');
   assert.equal(w.document.getElementById('recSignPop').hidden, true);
   assert.equal(w.eval('WO24.handoff.status'), 'recorded');
   assert.equal(w.eval('WO24.handoff.eventId'), ev1); // same event, no second credit
-  assert.equal(w.document.getElementById('recInvite').value, '');
   // Esc dismiss path
   const w2 = boot(); mockOpen(w2, false);
   mockFetch(w2, sessRoutes());
@@ -460,13 +461,12 @@ test('WO33 UX: sign-in card first on Explore panel; post-booking prompt dismiss 
   assert.equal(w2.document.getElementById('recSignPop').hidden, false);
   w2.document.dispatchEvent(new w2.KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
   assert.equal(w2.document.getElementById('recSignPop').hidden, true);
-  // rejected invite inside the popup: honest note, stays open, still offline
+  // server failure inside the popup: honest note, stays open, still offline
   const w3 = boot(); mockOpen(w3, false);
-  mockFetch(w3, sessRoutes({ '/api/auth/login': { status: 401, body: { error: 'invalid-invite' } } }));
+  mockFetch(w3, sessRoutes({ '/api/auth/login': { status: 429, body: { error: 'rate-limited' } } }));
   click(w3, '#btnBookCal'); click(w3, '#bookGo'); await wait(30);
-  w3.document.getElementById('recInvite').value = 'wrongcode_0123456789';
   click(w3, '#recSignGo'); await wait(40);
-  assert.match(w3.document.getElementById('recSignNote').textContent, /rejected/i);
+  assert.match(w3.document.getElementById('recSignNote').textContent, /Too many attempts/i);
   assert.equal(w3.document.getElementById('recSignPop').hidden, false);
   assert.equal(w3.eval('WO24.handoff.status'), 'offline');
 });

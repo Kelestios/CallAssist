@@ -13,3 +13,5 @@ run_worker_first = ["/api/*"]
 binding = "DB"
 database_name = "callassist-db"
 database_id = "1f9a3fb1-0152-405f-8f80-382683ae9421"
+
+[previews]

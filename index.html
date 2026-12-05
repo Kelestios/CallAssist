@@ -1261,6 +1261,21 @@ body.ai-live #timerMini,body.ai-live #verdictMini{display:inline-flex}
 .hotkeyPop{position:fixed;left:14px;bottom:42px;z-index:355;width:min(340px,92vw);
   background:var(--bg1);border:1px solid var(--line2);border-radius:14px;box-shadow:var(--shadow2);padding:12px 14px}
 .hotkeyPop[hidden]{display:none}
+/* ── WO31: Resched pop + AM/PM toggles + 12-hour composer time widget ── */
+.reschedPop{position:fixed;z-index:356;width:min(280px,92vw);background:var(--bg1);border:1px solid var(--line2);border-radius:14px;box-shadow:var(--shadow2);padding:12px 14px}
+.reschedPop[hidden]{display:none}
+.reschedPop .rsOpts{display:flex;flex-direction:column;gap:6px}
+.reschedPop .rsOpts .btn{width:100%;justify-content:flex-start}
+.reschedPop .rsNote{margin-top:8px;font-size:10px;color:var(--mut);line-height:1.4}
+.ampm{display:inline-flex;border:1px solid var(--line2);border-radius:9px;overflow:hidden;flex:0 0 auto;vertical-align:middle}
+.ampm button{border:0;background:var(--surf);color:var(--mut);font-family:inherit;font-size:10.5px;font-weight:700;letter-spacing:.04em;padding:5px 9px;cursor:pointer;line-height:1}
+.ampm button.on{background:var(--honey);color:var(--on-accent)}
+.ampm button:focus-visible{outline:2px solid var(--honey);outline-offset:-2px}
+.cbTimeRow{display:flex;align-items:center;gap:6px}
+.cbTnum{width:46px;text-align:center}
+.cbColon{color:var(--mut);font-weight:700}
+.calAmpm{margin-left:6px}
+.pkMan .ampm{margin-left:6px}
 /* ── WO24: booking handoff preflight + Explore Scripts leaderboard ── */
 #bookPop{position:fixed;inset:0;z-index:380;display:flex;align-items:center;justify-content:center;background:rgba(10,14,12,.45);padding:18px}
 #bookPop[hidden]{display:none}
@@ -1833,6 +1848,15 @@ body.editing #btnEdit,body.editing #edDone{animation:wob .4s ease-in-out infinit
   <div class="spTotal">drag ⇄ resizes panels · Esc closes menus<button class="btn tiny ghost" id="hkReset" style="margin-left:8px">↺ Defaults</button></div>
 </div>
 
+<div id="reschedPop" class="reschedPop" hidden role="dialog" aria-label="Reschedule callback">
+  <div class="spHead"><b>⏭ RESCHED</b><button class="btn tiny ghost" id="reschedPopClose" aria-label="Close">✕</button></div>
+  <div class="rsOpts">
+    <button class="btn mini sun" id="rsTomorrow">⏭ Tomorrow · same time</button>
+    <button class="btn mini" id="rsCustom">🕐 Custom time…</button>
+  </div>
+  <div class="rsNote" id="rsNote"></div>
+</div>
+
 <div id="bookPop" hidden role="dialog" aria-modal="true" aria-labelledby="bookTitle">
   <div class="bookCard">
     <h3 id="bookTitle">📅 Book Calendar — review the handoff</h3>
@@ -1982,7 +2006,18 @@ body.editing #btnEdit,body.editing #edDone{animation:wob .4s ease-in-out infinit
         <div><span class="lbl">PHONE</span><input type="tel" id="cbPhone"></div>
         <div class="full"><span class="lbl">ADDRESS</span><input type="text" id="cbAddress"></div>
         <div><span class="lbl">CALLBACK DATE *</span><input type="date" id="cbDate"></div>
-        <div><span class="lbl">CALLBACK TIME *</span><input type="time" id="cbTime"></div>
+        <div><span class="lbl">CALLBACK TIME *</span>
+          <div class="cbTimeRow">
+            <input type="hidden" id="cbTime">
+            <input type="text" id="cbHour" class="cbTnum" inputmode="numeric" maxlength="2" placeholder="hh" aria-label="Callback hour (1–12)">
+            <span class="cbColon" aria-hidden="true">:</span>
+            <input type="text" id="cbMin" class="cbTnum" inputmode="numeric" maxlength="2" placeholder="mm" aria-label="Callback minutes">
+            <span class="ampm" id="cbAmpm" role="group" aria-label="AM or PM">
+              <button type="button" data-cbampm="AM" class="on" aria-pressed="true">AM</button>
+              <button type="button" data-cbampm="PM" aria-pressed="false">PM</button>
+            </span>
+          </div>
+        </div>
         <div class="full"><span class="lbl">TIMES ENTERED IN</span><select id="cbZoneLocal"><option value="ET">ET</option><option value="CT">CT</option><option value="MT">MT</option><option value="PT">PT</option><option value="local">Your local time</option></select></div>
         <div class="full cb-quick">
           <button class="cbq" data-cbq="60">＋1 hour</button><button class="cbq" data-cbq="120">＋2 hours</button>
@@ -3427,7 +3462,7 @@ function calDateCell(){const v=calVerified();
    'aria-label="Appointment date" title="'+esc(tip)+'"></span>'}
 function calTimeCell(){const k=calSelKey(),list=calSlots(k),cur=S.lead.time||'';
   if(!calVerified())return'<span class="calQ"><input type="text" id="qf_time" data-q="time" spellcheck="false" value="'+esc(cur)+
-   '" placeholder="6:30 PM" aria-label="Appointment time" title="Manual entry \u2014 not checked against live availability. Type it, or connect a source. Times use the Appointment TZ set in the Calendar panel."></span>';
+   '" placeholder="6:30 PM" aria-label="Appointment time" title="Manual entry \u2014 not checked against live availability. Type it, or connect a source. Times use the Appointment TZ set in the Calendar panel.">'+ampmHTML('qf_time',cur)+'</span>';
   const have=list.some(x=>x.label===cur);
   const tip=cur&&!have?'Typed time \u2014 manual / unverified':list.length?'Available when checked \u2014 not reserved':'Nothing open that day';
   return'<span class="calQ"><select id="qf_time" data-q="time" aria-label="Appointment time" title="'+esc(tip+' \u00b7 '+calTzTag())+'">'+
@@ -3463,7 +3498,7 @@ function calPopHTML(){const selK=calSelKey(),sp=calParts(selK)||calParts(calToda
    '<div class="pkList">'+(ver?(list.length?list.map(x=>'<button type="button" class="pkT'+(x.label===cur?' cur':'')+'" data-pktime="'+esc(x.label)+'">'+esc(x.label)+'</button>').join(''):
     '<span class="pkNone">Nothing open that day \u2014 try another date.</span>'):'<span class="pkNone">No verified times \u2014 connect availability, or type below.</span>')+'</div></div>'+
   '<div class="pkMan"><input type="text" id="pkDateTxt" class="pkTxt" value="'+esc(S.lead.date||'')+'" placeholder="Date, typed: Tue Nov 24" spellcheck="false">'+
-   '<input type="text" id="pkTimeTxt" class="pkTxt" value="'+esc(cur||'')+'" placeholder="Time, typed: 6:30 PM" spellcheck="false">'+
+   '<input type="text" id="pkTimeTxt" class="pkTxt" value="'+esc(cur||'')+'" placeholder="Time, typed: 6:30 PM" spellcheck="false">'+ampmHTML('pkTimeTxt',cur)+
    '<button type="button" class="btn mini" id="pkFill">Fill by hand</button></div>'+
   '<div class="pkFoot">Available when checked \u2014 not reserved. Choosing a day or time only fills the qualifiers.</div></div>'}
 function calPopOpen(){const el=$('#calPop');if(!el)return;CALST.pick=calParseText(S.lead.date);
@@ -4034,6 +4069,7 @@ function renderCbs(){cbBadge();const p=pending(),n=Date.now();
    '<div class="cb-acts">'+(c.status==='pending'?'<button class="btn mini sun" data-cbdone="'+c.id+'">✓ Called</button>':'<button class="btn mini" data-cbreopen="'+c.id+'">↺ Reopen</button>')+
    '<button class="btn mini" data-cbload="'+c.id+'">📂 Load</button><button class="btn mini" data-cbedit="'+c.id+'">✎ Edit</button>'+
    (c.alerted&&c.status==='pending'?'<button class="btn mini warn" data-cbrearm="'+c.id+'">🔔 Re-arm</button>':'')+
+   (c.status==='pending'?'<button class="btn mini" data-cbresched="'+c.id+'" title="Push to tomorrow same time, or pick a custom time">⏭ Resched</button>':'')+
    '<button class="btn mini bad" data-cbdel="'+c.id+'" style="margin-left:auto">Delete</button></div></div>'}).join('')
   :'<div class="empty">No callbacks here.</div>';
  $('#cbSelCount').textContent=U.cbSel.size+' selected';
@@ -4047,17 +4083,50 @@ function openComposer(fromCall,editId){U.cbEdit=editId||null;U.cbLead=null;U.cbC
  if(editId){const c=CBS.find(x=>x.id===editId);if(!c)return;
   $('#cbTitle').innerHTML='EDIT CALLBACK<button class="btn mini ghost" id="btnCbCancel">✕ Cancel</button>';
   $('#cbName').value=c.name||'';$('#cbPhone').value=c.phone||'';$('#cbAddress').value=c.address||'';$('#cbNotes').value=c.notes||'';
-  const zz=c.zone||z;$('#cbZoneLocal').value=zz;const w=epochToWall(c.due,zz);$('#cbDate').value=w.date;$('#cbTime').value=w.time;
+  const zz=c.zone||z;$('#cbZoneLocal').value=zz;const w=epochToWall(c.due,zz);$('#cbDate').value=w.date;setCbTime(w.time);
   U.cbLead=c.lead;U.cbCtx=c.ctx}
  else{$('#cbTitle').innerHTML=(fromCall?'LOG THIS CALL':'NEW CALLBACK')+'<button class="btn mini ghost" id="btnCbCancel">✕ Cancel</button>';
   $('#cbName').value=fromCall?(S.lead.name||''):'';$('#cbPhone').value=fromCall?(S.lead.phone||''):'';
   $('#cbAddress').value=fromCall?(S.lead.address||''):'';
   $('#cbNotes').value=fromCall?[S.lead.notes,S.concerns.join('; ')].filter(Boolean).join(' · '):'';
   if(fromCall){U.cbLead=clone(S.lead);U.cbCtx=clone(S.ctx)}
-  const w=epochToWall(Date.now()+36e5,z);$('#cbDate').value=w.date;$('#cbTime').value=w.time}
+  const w=epochToWall(Date.now()+36e5,z);$('#cbDate').value=w.date;setCbTime(w.time)}
  $('#cbCompose').classList.add('open');const b=$('#btnCbCancel');if(b)b.onclick=closeComposer;previewCb();
  $('#cbCompose').scrollIntoView({block:'nearest',behavior:'smooth'})}
 function closeComposer(){$('#cbCompose').classList.remove('open');U.cbEdit=null}
+/* ── WO31: AM/PM is a toggle everywhere a time is entered by hand ──
+   parseAmpm reads the meridiem of a typed time (AM when absent). setAmpmText rewrites it.
+   ampmHTML renders the two-state switch beside a text field (qualifiers + picker). */
+function parseAmpm(v){const m=String(v||'').match(/(am|pm)\s*$/i);return m&&m[1].toUpperCase()==='PM'?'PM':'AM'}
+function setAmpmText(v,side){v=String(v||'').trim();if(!v)return '';
+ const m=v.match(/^(.*?)\s*(am|pm)\s*$/i);return (m?m[1].trim():v)+' '+side}
+function ampmHTML(forId,cur){const ap=parseAmpm(cur);
+ return '<span class="ampm calAmpm" data-ampmfor="'+forId+'">'+
+  '<button type="button" data-ampm="AM" class="'+(ap==='AM'?'on':'')+'" aria-pressed="'+(ap==='AM')+'">AM</button>'+
+  '<button type="button" data-ampm="PM" class="'+(ap==='PM'?'on':'')+'" aria-pressed="'+(ap==='PM')+'">PM</button></span>'}
+function ampmMark(wrap,side){wrap.querySelectorAll('button').forEach(b=>{const on=b.dataset.ampm===side;
+ b.classList.toggle('on',on);b.setAttribute('aria-pressed',String(on))})}
+/* Composer 12-hour widget: #cbTime stays the canonical "HH:MM" (24h) value every existing
+   reader uses (composerEpoch / wallToEpoch). setCbTime drives the widget from that value;
+   cbWidgetRead writes it back from hour + minute + the AM/PM switch. */
+function cbAmpmSet(ap){$$('#cbAmpm button').forEach(b=>{const on=b.dataset.cbampm===ap;
+ b.classList.toggle('on',on);b.setAttribute('aria-pressed',String(on))})}
+function setCbTime(hhmm){$('#cbTime').value=hhmm||'';
+ const m=String(hhmm||'').match(/^(\d{1,2}):(\d{2})$/);
+ if(!m){$('#cbHour').value='';$('#cbMin').value='';cbAmpmSet('AM');return}
+ const h=+m[1],ap=h>=12?'PM':'AM';let h12=h%12;if(h12===0)h12=12;
+ $('#cbHour').value=String(h12);$('#cbMin').value=m[2];cbAmpmSet(ap)}
+function cbWidgetRead(){const hRaw=$('#cbHour').value.trim(),mRaw=$('#cbMin').value.trim();
+ const on=$('#cbAmpm button.on'),ap=on?on.dataset.cbampm:'AM';
+ const h=parseInt(hRaw,10);
+ if(hRaw===''||isNaN(h)||h<1||h>12){$('#cbTime').value='';previewCb();return}
+ let m=parseInt(mRaw,10);if(isNaN(m)||m<0)m=0;if(m>59)m=59;
+ let h24=h%12;if(ap==='PM')h24+=12;
+ $('#cbTime').value=pad(h24)+':'+pad(m);previewCb()}
+function cbWidgetNormalize(){const h=parseInt($('#cbHour').value,10);
+ if(!isNaN(h))$('#cbHour').value=String(Math.max(1,Math.min(12,h)));
+ const m=parseInt($('#cbMin').value,10);$('#cbMin').value=isNaN(m)?'00':pad(Math.max(0,Math.min(59,m)));
+ cbWidgetRead()}
 const composerEpoch=()=>wallToEpoch($('#cbDate').value,$('#cbTime').value,$('#cbZoneLocal').value);
 function previewCb(){const ms=composerEpoch(),el=$('#cbPreview');
  if(!ms){el.innerHTML='Pick a date and time — the alarm preview appears here.';return}
@@ -4080,6 +4149,29 @@ function loadCb(id){const c=CBS.find(x=>x.id===id);if(!c)return;
  saveLead();saveCtx();renderQual();renderStage();closeDrawer();
  if(!U.rightOpen){U.rightOpen=true;applyLayout()}U.qualOpen=true;applyPanels();
  toast('Callback loaded — '+(c.name||'lead'),'ok')}
+/* ── WO31: Resched — push a pending callback to tomorrow (same wall time) or a custom time ── */
+function reschedNextDay(ds){const d=new Date(ds+'T00:00:00Z');d.setUTCDate(d.getUTCDate()+1);return d.toISOString().slice(0,10)}
+function openResched(id,anchor){const c=CBS.find(x=>x.id===id);if(!c)return;
+ U.reschedId=id;const pop=$('#reschedPop'),dl=dueLine(c.due,c.zone||SET.cbZone);
+ $('#rsNote').textContent='Now: '+dl.camp+' '+dl.zone+' · '+(c.name||'(no name)');
+ pop.hidden=false;
+ const r=anchor&&anchor.getBoundingClientRect?anchor.getBoundingClientRect():{left:innerWidth/2,top:innerHeight/2,bottom:innerHeight/2};
+ const pw=pop.offsetWidth,ph=pop.offsetHeight;
+ pop.style.left=Math.min(Math.max(8,r.left),Math.max(8,innerWidth-pw-8))+'px';
+ let top=r.bottom+6;if(top+ph>innerHeight-8)top=Math.max(8,r.top-ph-6);
+ pop.style.top=top+'px';SFX.play('open')}
+function closeResched(){const pop=$('#reschedPop');if(pop)pop.hidden=true;U.reschedId=null}
+function reschedTomorrow(id){const c=CBS.find(x=>x.id===id);if(!c)return;
+ const z=c.zone||SET.cbZone,w=epochToWall(c.due,z),ms=wallToEpoch(reschedNextDay(w.date),w.time,z);
+ if(!ms){toast('Could not reschedule that callback','bad');return}
+ const prev={due:c.due,alerted:c.alerted,snoozeUntil:c.snoozeUntil,status:c.status};
+ c.due=ms;c.alerted=false;c.snoozeUntil=null;c.status='pending';
+ if(Alarm.ringing===c.id)Alarm.stop();
+ saveCbs();renderCbs();closeResched();const dl=dueLine(ms,z);
+ toast('Rescheduled — '+dl.camp+' '+dl.zone,'ok',{label:'Undo',fn:()=>{Object.assign(c,prev);saveCbs();renderCbs();toast('Resched undone','warn')}})}
+function reschedCustom(){const id=U.reschedId;closeResched();if(!id)return;
+ openComposer(false,id);const c=CBS.find(x=>x.id===id);
+ if(c){const w=epochToWall(c.due,c.zone||SET.cbZone);$('#cbDate').value=reschedNextDay(w.date);previewCb()}}
 
 const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
 const aiReady=()=>SET.ai&&(SET.source==='browser'?!!SR:!!BRAIN.sttBase);
@@ -4945,10 +5037,10 @@ document.addEventListener('pointerdown',e=>{
 },true);
 const HIT='button,a,input,select,textarea,summary,[role="button"],[role="checkbox"],[data-copy],[data-openobj],[data-nav-cat],[data-nav-home],[data-nav-back],[data-stage],[data-nav],[data-gate],[data-yn],[data-check-q],[data-focus],[data-focus-q],[data-region],[data-cocopy],[data-sfx],[data-spiel],[data-pin],[data-unpin],[data-clearpins],[data-pindone],[data-concern],[data-cbq],[data-cbsel],[data-cbdone],[data-cbreopen],[data-cbload],[data-cbedit],[data-cbrearm],[data-cbdel],[data-view],[data-delview],[data-delconcern],[data-tc],[data-close],[data-qual-jump],[data-hfield],[data-hrevert],[data-pfactivate],[data-msedit],[data-flddel],[data-addline],[data-delline],[data-addcue],[data-addcueblk],[data-oaddcue],[data-addbranch],[data-delbranch],[data-addsay],[data-delsay],[data-addblock],[data-delblock],[data-addstage],[data-delstage],[data-addphrase],[data-objdone],[data-addobj],[data-oaddsay],[data-odelsay],[data-odelobj],.sline,.osay,.branch-head,.obr-h,.padtile,.orow,.rchip,.pivot,.bankchip,.qcheck,.grow,.deck-rail,.viewchip,.ctxchip,.conchip,.sfxc,.cbq,.tgl,.gpath,.gdrop,.glink,.gbtn,#divider,#qualDivider,#qualHead,#profPill,#themeSelect2,#objHeadHit,#objTotal3,#liveHeadHit,[data-expandpin],.fld-grip';
 const BADSEL='.btn.bad,[data-cbdel],[data-msdel],[data-delconcern],[data-delview],[data-hrevert],[data-delline],[data-delbranch],[data-delsay],[data-delblock],[data-delstage],[data-odelsay],[data-odelobj],[data-flddel],#btnClearQual,#btnCbDelSel,#btnCbClearDone,#btnCbClearSamples,#btnStopAlarm,#abStop,#btnPfDel,#edRevert';
-const CANCELSEL='[data-close],#btnDeckClose,#btnDeckCollapse,#btnLiveClose,#btnLiveCollapse,#btnCoClose,#btnPfClose,#btnCbCancel,#btnQualClose,[data-spiel="dismiss"],#btnCfgHide,#back1,#back2,#gSkip,#objHeadHit,#objTotal3,#liveHeadHit';
-const OKSEL='.btn.sun,.btn.grid,.btn.honey,.gbig,#btnCbSave,#btnViewOk,[data-cbdone],[data-spiel="done"],#abDone,#btnConfirmFilled,#btnTestAlarm,#rawApply,#edDone,#btnFieldsReset,#btnSystemAudio,#btnGateSystem';
+const CANCELSEL='[data-close],#btnDeckClose,#btnDeckCollapse,#btnLiveClose,#btnLiveCollapse,#btnCoClose,#btnPfClose,#btnCbCancel,#btnQualClose,[data-spiel="dismiss"],#btnCfgHide,#back1,#back2,#gSkip,#objHeadHit,#objTotal3,#liveHeadHit,#reschedPopClose';
+const OKSEL='.btn.sun,.btn.grid,.btn.honey,.gbig,#btnCbSave,#btnViewOk,[data-cbdone],[data-spiel="done"],#abDone,#btnConfirmFilled,#btnTestAlarm,#rawApply,#edDone,#btnFieldsReset,#btnSystemAudio,#btnGateSystem,#rsTomorrow';
 const NAVSEL='[data-stage],[data-nav],[data-nav-cat],[data-openobj],.padtile,.orow,.pivot,.rchip,[data-nav-home],[data-nav-back],#toStep2';
-const TOGSEL='[data-yn],[data-gate],[data-check-q],.tgl,[data-region],.grow,.qcheck,#btnTbToggle,[data-minpin],[data-expandpin]';
+const TOGSEL='[data-yn],[data-gate],[data-check-q],.tgl,[data-region],.grow,.qcheck,#btnTbToggle,[data-minpin],[data-expandpin],[data-ampm],[data-cbampm]';
 function onPointer(e){if(e.button!=null&&e.button!==0)return;const t=e.target;if(!t||!t.closest)return;SFX.resume();
  const el=t.closest(HIT);
  if(!el){SFX.play('field');ripple(e.clientX,e.clientY,'var(--line3)');return}
@@ -4957,7 +5049,7 @@ function onPointer(e){if(e.button!=null&&e.button!==0)return;const t=e.target;if
  if(t.closest(BADSEL)){SFX.play('buzz');ripple(e.clientX,e.clientY,'var(--terra)');return}
  if(t.closest(CANCELSEL)){SFX.play('cancel');ripple(e.clientX,e.clientY,'var(--violet)');return}
  if(t.closest(OKSEL)){SFX.play('confirm');ripple(e.clientX,e.clientY,'var(--leaf)');return}
- if(t.closest('#objRail,#btnDeck,#btnDeckHalf,#btnDeckFocus,#liveRail,#btnLive,#btnLiveHalf,#btnLiveFocus,.gpath')){SFX.play('open');ripple(e.clientX,e.clientY,'var(--honey)');return}
+ if(t.closest('#objRail,#btnDeck,#btnDeckHalf,#btnDeckFocus,#liveRail,#btnLive,#btnLiveHalf,#btnLiveFocus,.gpath,[data-cbresched],#rsCustom')){SFX.play('open');ripple(e.clientX,e.clientY,'var(--honey)');return}
  if(t.closest(TOGSEL)){ripple(e.clientX,e.clientY,'var(--teal)');
   requestAnimationFrame(()=>{const g=t.closest('.grow,.qcheck,[data-yn],[data-gate],[data-check-q]');let on=true;
    if(g){const row=g.closest('.qrow');on=g.classList.contains('on')||(row&&row.classList.contains('confirmed'))}
@@ -5194,7 +5286,10 @@ function bind(){const s=SET;
  $('#cbSearch').addEventListener('input',e=>{U.cbQ=e.target.value;renderCbs()});
  $('#cbFilter').addEventListener('change',e=>{U.cbFilter=e.target.value;renderCbs()});
  $('#cbSort').addEventListener('change',e=>{U.cbSort=e.target.value;renderCbs()});
- ['cbDate','cbTime'].forEach(id=>$('#'+id).addEventListener('input',previewCb));
+ $('#cbDate').addEventListener('input',previewCb);
+ /* WO31: the 12-hour widget drives the canonical hidden #cbTime; normalize on blur */
+ ['cbHour','cbMin'].forEach(id=>{const el=$('#'+id);
+  el.addEventListener('input',cbWidgetRead);el.addEventListener('blur',cbWidgetNormalize)});
  $('#cbSelAll').addEventListener('change',e=>{cbRows().forEach(c=>e.target.checked?U.cbSel.add(c.id):U.cbSel.delete(c.id));renderCbs()});
  $('#btnCbDelSel').onclick=()=>{if(!U.cbSel.size){toast('Select callbacks first','warn');return}
   const ids=Array.from(U.cbSel),st=CBS.slice();if(ids.includes(Alarm.ringing))Alarm.stop();
@@ -5296,6 +5391,14 @@ function bind(){const s=SET;
    pfRenameCommit(pfi.dataset.pfname,pfi.value,!!inList);return}
   if(q&&q.dataset&&q.dataset.saddr!==undefined){CO.sites[+q.dataset.saddr].v=q.value;saveCo();debouncedTokens();return}
   if(q&&q.dataset&&q.dataset.slabel!==undefined){CO.sites[+q.dataset.slabel].l=q.value.trim()||('Site '+((+q.dataset.slabel)+1));saveCo();renderCoChips();return}
+  /* WO31: a meridiem chosen on an empty time field is applied once a bare time is typed */
+  const amf=q&&q.closest&&q.closest('#qf_time,#pkTimeTxt');
+  if(amf){const wrap=document.querySelector('.ampm[data-ampmfor="'+amf.id+'"]');
+   if(wrap&&wrap.dataset.pending&&amf.value.trim()&&!/(am|pm)\s*$/i.test(amf.value)){
+    amf.value=setAmpmText(amf.value,wrap.dataset.pending);delete wrap.dataset.pending;
+    ampmMark(wrap,parseAmpm(amf.value));
+    if(amf.id==='qf_time')amf.dispatchEvent(new Event('input',{bubbles:true}))}
+   return}
   /* WO28: prospect line blur — same trailing {{CUE}} normalization as script lines.
      If focus moved to a card button (✓ Done / ✕ / ＋), skip the repaint so that click
      still lands on a live node (same race as the WO25 profile rename). */
@@ -5320,6 +5423,7 @@ function bind(){const s=SET;
   if(!$('#shiftPop').hidden&&T.closest&&!T.closest('#shiftPop')&&!T.closest('#btnShift'))closeShiftPop();
   if(!$('#breakPop').hidden&&T.closest&&!T.closest('#breakPop')&&!T.closest('#btnBreak')){$('#breakPop').hidden=true;$('#btnBreak').setAttribute('aria-expanded','false')}
   if(!$('#hotkeyPop').hidden&&T.closest&&!T.closest('#hotkeyPop')&&!T.closest('#btnHotkeys')){$('#hotkeyPop').hidden=true;$('#btnHotkeys').setAttribute('aria-expanded','false')}
+  if(!$('#reschedPop').hidden&&T.closest&&!T.closest('#reschedPop')&&!T.closest('[data-cbresched]'))closeResched();
   const hc=T.closest('[data-hkcap]');if(hc){keyCapStart(hc.dataset.hkcap);return}
   const sf=T.closest('[data-sfx]');if(sf){SFX.play(sf.dataset.sfx);return}
   const pa=T.closest('[data-pfactivate]');if(pa){activate(pa.dataset.pfactivate);setPf(false);return}
@@ -5494,7 +5598,7 @@ function bind(){const s=SET;
   const cqk=T.closest('[data-cbq]');if(cqk){const k=cqk.dataset.cbq,z=$('#cbZoneLocal').value;let ms;
    if(k==='60'||k==='120')ms=Date.now()+ +k*6e4;
    else{const hr=k==='tom9'?9:k==='tom13'?13:18,w=epochToWall(Date.now()+864e5,z);ms=wallToEpoch(w.date,pad(hr)+':00',z)}
-   const w=epochToWall(ms,z);$('#cbDate').value=w.date;$('#cbTime').value=w.time;previewCb();return}
+   const w=epochToWall(ms,z);$('#cbDate').value=w.date;setCbTime(w.time);previewCb();return}
   const cs=T.closest('[data-cbsel]');if(cs){const id=cs.dataset.cbsel;cs.checked?U.cbSel.add(id):U.cbSel.delete(id);
    $('#cbSelCount').textContent=U.cbSel.size+' selected';return}
   const cd=T.closest('[data-cbdone]');if(cd){const c=CBS.find(x=>x.id===cd.dataset.cbdone);
@@ -5505,6 +5609,20 @@ function bind(){const s=SET;
   const ce=T.closest('[data-cbedit]');if(ce){openComposer(false,ce.dataset.cbedit);return}
   const ca=T.closest('[data-cbrearm]');if(ca){const c=CBS.find(x=>x.id===ca.dataset.cbrearm);
    if(c){c.alerted=false;c.snoozeUntil=null;saveCbs();renderCbs();toast('Alarm re-armed','ok')}return}
+  /* WO31: Resched pop + its two options */
+  const crs=T.closest('[data-cbresched]');if(crs){openResched(crs.dataset.cbresched,crs);return}
+  if(T.closest('#rsTomorrow')){reschedTomorrow(U.reschedId);return}
+  if(T.closest('#rsCustom')){reschedCustom();return}
+  if(T.closest('#reschedPopClose')){closeResched();return}
+  /* WO31: composer AM/PM switch */
+  const cba=T.closest('[data-cbampm]');if(cba){cbAmpmSet(cba.dataset.cbampm);cbWidgetRead();return}
+  /* WO31: qualifier / picker typed-time AM/PM toggle */
+  const am=T.closest('[data-ampm]');if(am){const wrap=am.closest('.ampm'),f=document.getElementById(wrap.dataset.ampmfor);
+   if(!f)return;const side=am.dataset.ampm;
+   if(f.value.trim()){f.value=setAmpmText(f.value,side);delete wrap.dataset.pending;
+    if(f.id==='qf_time')f.dispatchEvent(new Event('input',{bubbles:true}));ampmMark(wrap,side)}
+   else{wrap.dataset.pending=side;ampmMark(wrap,side)}
+   return}
   const cdn=T.closest('[data-cbdel]');if(cdn){const id=cdn.dataset.cbdel,i=CBS.findIndex(x=>x.id===id);if(i<0)return;
    const st2=CBS[i];if(Alarm.ringing===id)Alarm.stop();CBS.splice(i,1);saveCbs();renderCbs();
    toast('Callback deleted','warn',{label:'Undo',fn:()=>{CBS.splice(i,0,st2);saveCbs();renderCbs()}});return}
@@ -5544,6 +5662,7 @@ function bind(){const s=SET;
   if(!$('#intro').hidden){if(e.key==='Escape'){e.preventDefault();SFX.play('cancel');hideIntro(true)}return}
   if(comboMatch(e,SET.shiftKey)){e.preventDefault();SFX.play('confirm');shiftToggle();return}
   if(e.key==='Escape'){if(!$('#shiftPop').hidden){closeShiftPop();return}if(!$('#breakPop').hidden){$('#breakPop').hidden=true;$('#btnBreak').setAttribute('aria-expanded','false');return}
+   if(!$('#reschedPop').hidden){closeResched();return}
    if(!$('#hotkeyPop').hidden){$('#hotkeyPop').hidden=true;$('#btnHotkeys').setAttribute('aria-expanded','false');return}}
   if(keyMatch(e,SET.keys.newcall)){e.preventDefault();SFX.play('confirm');newCall();return}
   if(e.key==='Escape'){if(!$('#themePick').hidden){themePickDone();return}if(!$('#bookPop').hidden){closeBookPop();return}if(U.msView!=null){msCloseCard();return}if(U.drawer){closeDrawer();return}if(U.pfOpen){setPf(false);return}if(U.coOpen){setCo(false);return}}

@@ -2033,7 +2033,7 @@ body.editing #btnEdit,body.editing #edDone{animation:wob .4s ease-in-out infinit
       </ul></div>
       <div class="inCol"><h4>🚫 What is never collected</h4><ul>
         <li><b>Qualifier answers and customer data</b> — names, phones, addresses, emails, bills, credit scores, notes — never leave this browser toward the shared-scripts server.</li>
-        <li>Company details, settings, calendar links, campaign files and your agent token are <b>not published</b>. The token authenticates writes; it is never stored in shared records.</li>
+        <li>Company details, settings, calendar links and campaign files are <b>not published</b>. Your sign-in session (or legacy agent token) authenticates writes; it is never stored in shared records.</li>
         <li>Booking URLs go <b>only to the booking destination you configured</b> (visible there, as the preflight lists). Nothing is sold or shared with advertisers.</li>
       </ul></div>
       <div class="inCol"><h4>🏆 How it is used</h4><ul>
@@ -2173,8 +2173,15 @@ body.editing #btnEdit,body.editing #edDone{animation:wob .4s ease-in-out infinit
       <p class="exNote">Loading replaces the current script/objections after confirmation. Your qualifier answers, company, settings and calendar are preserved. Attribution stays with the immutable version you loaded.</p>
     </div>
     <details style="margin-top:10px;font-size:10px;color:var(--mut)"><summary>Advanced — leaderboard access</summary>
-      <p class="exNote">Shared writes need a server-issued agent token (a typed Setter Name is not authentication). Paste the token your admin provides; it stays in this browser only.</p>
-      <input type="password" id="exToken" placeholder="Agent token (server-issued)" autocomplete="off" style="width:100%;font-family:inherit;font-size:10.5px;padding:4px 6px;border:1px solid var(--line2);border-radius:7px;background:var(--surf);color:var(--ink)">
+      <!-- WO33: invite-only sign-in once → persistent session → one-click recording -->
+      <p class="exNote" id="exAuthState">Not signed in — sign in once with your invite code to record to the leaderboard in one click.</p>
+      <div class="bookRow" id="exSignInRow">
+        <input type="password" id="exInvite" placeholder="Invite code (from your admin)" autocomplete="off" style="flex:1;font-family:inherit;font-size:10.5px;padding:4px 6px;border:1px solid var(--line2);border-radius:7px;background:var(--surf);color:var(--ink)">
+        <button class="btn tiny sun" id="exSignIn">Sign in</button>
+      </div>
+      <button class="btn tiny" id="exSignOut" hidden>Sign out</button>
+      <p class="exNote">Legacy migration path: a server-issued agent token also enables shared writes (a typed Setter Name is not authentication). The token stays in this browser only; the sign-in session never uses it.</p>
+      <input type="password" id="exToken" placeholder="Agent token (legacy, server-issued)" autocomplete="off" style="width:100%;font-family:inherit;font-size:10.5px;padding:4px 6px;border:1px solid var(--line2);border-radius:7px;background:var(--surf);color:var(--ink)">
       <p class="exNote" id="exHandoffStatus"></p>
       <button class="btn tiny" id="exRetryHandoff" title="Retry the pending handoff event with the same ID — never reopens the calendar">↺ Retry handoff event</button>
       <details style="margin-top:6px"><summary>Import paste text (safe fallback)</summary>
@@ -5929,22 +5936,63 @@ function wo24CampaignKey(){return P.kind==='agency'?'agency':P.kind==='builtin'?
 function wo24SaveHandoff(){store.set('wo24Handoff',WO24.handoff)}
 function wo24HandoffForSession(){return WO24.handoff&&WO24.handoff.leadSessionId===S.leadSession?WO24.handoff:null}
 
+/* WO33: invite-only sign-in session. The session id lives ONLY in an HttpOnly cookie
+   (never readable by JS); the CSRF token is kept in MEMORY only — never localStorage,
+   never URLs. Identity comes from /api/auth/me (server-derived, never a typed name).
+   The legacy wo24Token bearer path stays for migration; the session path never uses it. */
+const SESS={agentId:null,csrf:null};
+async function authMe(){
+ try{const r=await fetch('/api/auth/me',{cache:'no-store'});
+  if(r.ok){const j=await r.json();SESS.agentId=j.agentId;SESS.csrf=j.csrfToken}
+  else{SESS.agentId=null;SESS.csrf=null}}
+ catch(e){/* offline: keep current in-memory state */}
+ renderAuthUI()}
+function renderAuthUI(){
+ const st=$('#exAuthState');if(!st)return;
+ if(SESS.agentId){st.innerHTML='Signed in as <b>'+esc(SESS.agentId)+'</b> — one-click leaderboard recording is on.';
+  $('#exSignInRow').hidden=true;$('#exSignOut').hidden=false}
+ else{st.textContent='Not signed in — sign in once with your invite code to record to the leaderboard in one click.';
+  $('#exSignInRow').hidden=false;$('#exSignOut').hidden=true}}
+async function authSignIn(){
+ const inp=$('#exInvite'),code=inp.value.trim();inp.value=''; /* never persisted anywhere */
+ if(!code){toast('Enter your invite code','warn');return}
+ try{const r=await fetch('/api/auth/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({code})});
+  const j=await r.json().catch(()=>null);
+  if(r.ok&&j){SESS.agentId=j.agentId;SESS.csrf=j.csrfToken;renderAuthUI();
+   toast('Signed in as '+j.agentId+' — recording is one click now','ok');
+   const h=wo24HandoffForSession();if(h&&(h.status==='offline'||h.status==='unknown'||h.status==='failed'))wo24SendHandoff(h,1);
+   exLoadList();return}
+  toast(r.status===503?'Sign-in is not configured on the server yet':r.status===429?'Too many attempts — try again in a minute':'Invite code rejected','bad')}
+ catch(e){toast('Sign-in request failed — check the connection','bad')}
+ renderAuthUI()}
+async function authSignOut(){
+ try{await fetch('/api/auth/logout',{method:'POST',headers:{'x-csrf-token':SESS.csrf||''}})}catch(e){}
+ SESS.agentId=null;SESS.csrf=null;renderAuthUI();
+ toast('Signed out — recording needs sign-in or a legacy token','warn');exLoadList()}
+/* Session first (cookie + in-memory CSRF); legacy bearer only when not signed in. */
+function wo24AuthHeaders(){
+ const h={'Content-Type':'application/json'};
+ if(SESS.agentId&&SESS.csrf){h['x-csrf-token']=SESS.csrf;return h}
+ if(WO24.token)h['Authorization']='Bearer '+WO24.token;
+ return h}
+
 /* Bounded, idempotent event sync. SAME eventId on every retry; never reopens the
    calendar; never replays the booking action. Statuses: pending/recorded/duplicate/
    failed/unknown/offline. No +1 is shown as final before server acceptance. */
 async function wo24SendHandoff(h,attempt){
  attempt=attempt||1;
- if(!WO24.token){h.status='offline';h.detail='No agent token — handoff opened, leaderboard credit not recorded.';wo24SaveHandoff();renderBookCreditNote();return}
+ if(!SESS.agentId&&!WO24.token){h.status='offline';h.detail='Not signed in — handoff opened, leaderboard credit not recorded.';wo24SaveHandoff();renderBookCreditNote();return}
  h.status='pending';h.attempts=attempt;wo24SaveHandoff();renderBookCreditNote();
  let r=null;
  try{
-   const resp=await fetch('/api/handoff',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+WO24.token},
+   const resp=await fetch('/api/handoff',{method:'POST',headers:wo24AuthHeaders(),
     body:JSON.stringify({eventId:h.eventId,leadSessionId:h.leadSessionId,campaignKey:h.campaignKey,campaignName:P.name,title:P.name,content:h.payload})});
    r=await resp.json().catch(()=>null);
    if(resp.ok&&r){h.status=r.credited?'recorded':'duplicate';h.versionId=r.versionId;
     h.detail=r.credited?(r.versionId?'+1 booking handoff recorded (initiation only).':'+1 booking handoff recorded — no content shared.'):'Already counted for this lead session — no extra credit.';wo24SaveHandoff();renderBookCreditNote();
    toast(h.detail,h.credited===false?'warn':'ok');return}
-  if(resp.status===401||resp.status===503){h.status='failed';h.detail='Leaderboard auth '+(resp.status===503?'unconfigured on the server':'rejected')+' — handoff opened, no credit recorded.';wo24SaveHandoff();renderBookCreditNote();return}
+  if(resp.status===401||resp.status===503){h.status='failed';h.detail='Leaderboard auth '+(resp.status===503?'unconfigured on the server':'rejected — sign in again from Explore → Advanced')+' — handoff opened, NOT recorded.';wo24SaveHandoff();renderBookCreditNote();if(SESS.agentId)authMe();return}
+  if(resp.status===403){h.status='failed';h.detail='Sign-in session rejected (CSRF) — NOT recorded. Sign in again from Explore → Advanced; the calendar stays open.';wo24SaveHandoff();renderBookCreditNote();authMe();return}
   if(resp.status===429){h.status='failed';h.detail='Rate limited — try again later from Explore Scripts.';wo24SaveHandoff();renderBookCreditNote();return}
  }catch(e){r=null}
  if(attempt<3){h.status='pending';wo24SaveHandoff();renderBookCreditNote();setTimeout(()=>wo24SendHandoff(h,attempt+1),attempt*4000);return}
@@ -6082,7 +6130,7 @@ function exRender(){
   row.innerHTML='<div class="t"><span>'+esc(it.title)+'</span><span class="cnt">'+it.handoffs+' handoff'+(it.handoffs===1?'':'s')+'</span></div>'+
    '<div class="pv">'+esc(it.preview||'')+'</div>'+
    '<div class="meta"><span>'+it.stageCount+' stages · '+it.objCount+' replies'+(it.mindCount?' · '+it.mindCount+' mind':'')+'</span><span class="exBadge '+esc(it.publication)+'">'+esc(it.publication)+'</span>'+(it.piiFlag?'<span class="exBadge review-required">needs review</span>':'')+(it.agentName?'<span>by '+esc(it.agentName)+'</span>':'')+'<span>'+esc(it.versionId.slice(0,10))+'…</span></div>'+
-   '<div class="acts"><button class="btn tiny" data-expreview="'+esc(it.versionId)+'">👁 Preview</button><button class="btn tiny sun" data-exload="'+esc(it.versionId)+'">⬇ Load…</button>'+(WO24.token?'<button class="btn tiny" data-expublish="'+esc(it.versionId)+'">📤 Share</button>':'')+'</div>';
+    '<div class="acts"><button class="btn tiny" data-expreview="'+esc(it.versionId)+'">👁 Preview</button><button class="btn tiny sun" data-exload="'+esc(it.versionId)+'">⬇ Load…</button>'+((SESS.agentId||WO24.token)?'<button class="btn tiny" data-expublish="'+esc(it.versionId)+'">📤 Share</button>':'')+'</div>';
   box.appendChild(row)});
  $('#exPage').textContent=EX.page+' / '+Math.max(1,Math.ceil(EX.total/10));
  $('#exPrev').disabled=EX.page<=1;$('#exNext').disabled=EX.page*10>=EX.total}
@@ -6199,13 +6247,16 @@ async function exLoad(versionId){
   exConfirmLoad(versionId,j.content,j.title)}
  catch(e){toast('Load unavailable: '+String(e.message||e),'bad')}}
 async function exPublish(versionId){
- if(!WO24.token){toast('Agent token required (Advanced)','warn');return}
- try{const r=await fetch('/api/publish',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+WO24.token},body:JSON.stringify({versionId})});
+ if(!SESS.agentId&&!WO24.token){toast('Sign in (Advanced) to share','warn');return}
+ try{const r=await fetch('/api/publish',{method:'POST',headers:wo24AuthHeaders(),body:JSON.stringify({versionId})});
   const j=await r.json().catch(()=>null);
   toast('Publication: '+((j&&j.status)||('http-'+r.status))+(j&&j.detail?' — '+j.detail:''),j&&j.status==='published'?'ok':'warn')}
  catch(e){toast('Publication request failed — the booking handoff is unaffected','warn')}
  exLoadList()}
-$('#btnExplore').onclick=()=>{openDrawer('explore');$('#exToken').value=WO24.token;renderBookCreditNote();exLoadList()};
+$('#btnExplore').onclick=()=>{openDrawer('explore');$('#exToken').value=WO24.token;renderAuthUI();authMe();renderBookCreditNote();exLoadList()};
+$('#exSignIn').onclick=authSignIn;
+$('#exSignOut').onclick=authSignOut;
+$('#exInvite').addEventListener('keydown',e=>{if(e.key==='Enter')authSignIn()});
 $('#exSearchBtn').onclick=()=>{EX.q=$('#exSearch').value.trim().slice(0,80);EX.page=1;exLoadList()};
 $('#exSearch').addEventListener('keydown',e=>{if(e.key==='Enter'){EX.q=e.target.value.trim().slice(0,80);EX.page=1;exLoadList()}});
 $('#exPrev').onclick=()=>{if(EX.page>1){EX.page--;exLoadList()}};
@@ -6288,6 +6339,7 @@ recolorCats();renderSfxGrid();applySetUI();bind();renderCo();renderProfiles();re
 renderCbs();renderTimer();rebuildTranscript();renderLive();applyLayout();applyPanels();objCount();tickClock();renderShift();renderBreak();
 $('#rawTabScript').classList.add('on');
 setInterval(heartbeat,1000);
+authMe(); /* WO33: silent session check — signed-in agents record in one click */
 if(store.get('gateSeen',false)){
  $('#gate').hidden=true;$('#app').classList.add('on');renderAll();setActive(S.active||'obj',true);measure();armWorkTracking();calInit();maybeThemePick();
  if(leadHasData())toast('Draft checklist restored','ok');

@@ -5,6 +5,8 @@
 -- script_versions gains `shared` (publish marks shareable) + `agent_name` (consented
 -- display name), handoff_events.version_id is NULLABLE (consent unchecked = opaque
 -- credit with no content). No customer data in any table.
+-- WO33 adds `sessions` (invite-only sign-in; see below). Statements here are kept
+-- identical to worker-api.js SCHEMA_SQL.
 
 CREATE TABLE IF NOT EXISTS campaigns (
   key TEXT PRIMARY KEY,
@@ -50,5 +52,18 @@ CREATE TABLE IF NOT EXISTS rate_limits (
   count INTEGER NOT NULL
 );
 
+-- WO33: invite-only sign-in sessions. id = SHA-256 of the opaque cookie session id
+-- (the raw id exists only in the HttpOnly cookie); csrf = double-submit token echoed
+-- via x-csrf-token on state-changing requests. Identity is derived from agent_id here,
+-- never from a client-supplied name. Invite codes live ONLY in the INVITE_CODES secret.
+CREATE TABLE IF NOT EXISTS sessions (
+  id TEXT PRIMARY KEY,
+  agent_id TEXT NOT NULL,
+  csrf TEXT NOT NULL,
+  created_at INTEGER NOT NULL,
+  expires_at INTEGER NOT NULL
+);
+
 CREATE INDEX IF NOT EXISTS idx_events_version ON handoff_events(version_id);
 CREATE INDEX IF NOT EXISTS idx_versions_campaign ON script_versions(campaign_key);
+CREATE INDEX IF NOT EXISTS idx_sessions_expiry ON sessions(expires_at);

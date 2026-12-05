@@ -3,9 +3,10 @@
    then at the TOP of its fetch handler, before the static fallback, add:
      const url = new URL(request.url);
      if (url.pathname.startsWith('/api/')) return apiRouter(request, env);
-   Bindings required: D1 database as `DB` (run schema.sql once in the D1 console; the router
-   also self-ensures the schema), secret AGENT_TOKENS="agentId:token,..." (writes only).
-   No Pastebin, no Turso, no external service: content lives in D1 script_versions.content.
+    Bindings required: D1 database as `DB` (run schema.sql once in the D1 console; the router
+    also self-ensures the schema), secret AGENT_TOKENS="agentId:token,..." (legacy writes),
+    secret INVITE_CODES="agentId:code,..." (WO33 invite-only sign-in -> persistent sessions).
+    No Pastebin, no Turso, no external service: content lives in D1 script_versions.content.
 
    PRIVACY (server-side authority): ONLY the allowlisted reusable template parts below are
    ever stored — assembly script, objections+categories, prospect mind tiles, and (with
@@ -76,9 +77,17 @@ export function canonicalJSON(v) {
 }
 
 /* Web Crypto SHA-256 (Workers-native; replaces node:crypto). */
-export async function contentHash(content) {
-  const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(canonicalJSON(content)));
+export async function sha256Hex(text) {
+  const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text));
   return [...new Uint8Array(buf)].map(b => b.toString(16).padStart(2, '0')).join('');
+}
+export async function contentHash(content) { return sha256Hex(canonicalJSON(content)); }
+
+/* Cryptographically random opaque hex (Workers-native). */
+export function randHex(bytes) {
+  const a = new Uint8Array(bytes);
+  crypto.getRandomValues(a);
+  return [...a].map(b => b.toString(16).padStart(2, '0')).join('');
 }
 
 /* PII heuristics — a REVIEW FLAG, not a guarantee. Flags: emails, long digit runs (phones),
@@ -113,8 +122,12 @@ export const SCHEMA_SQL = [
      agent_id TEXT NOT NULL, status TEXT NOT NULL CHECK (status IN ('recorded')),
      created_at INTEGER NOT NULL, UNIQUE (lead_session_id, campaign_key))`,
   `CREATE TABLE IF NOT EXISTS rate_limits (key TEXT PRIMARY KEY, window_start INTEGER NOT NULL, count INTEGER NOT NULL)`,
+  `CREATE TABLE IF NOT EXISTS sessions (
+     id TEXT PRIMARY KEY, agent_id TEXT NOT NULL, csrf TEXT NOT NULL,
+     created_at INTEGER NOT NULL, expires_at INTEGER NOT NULL)`,
   `CREATE INDEX IF NOT EXISTS idx_events_version ON handoff_events(version_id)`,
-  `CREATE INDEX IF NOT EXISTS idx_versions_campaign ON script_versions(campaign_key)`
+  `CREATE INDEX IF NOT EXISTS idx_versions_campaign ON script_versions(campaign_key)`,
+  `CREATE INDEX IF NOT EXISTS idx_sessions_expiry ON sessions(expires_at)`
 ];
 let schemaReady = false;
 export async function ensureSchema(db) {
@@ -138,6 +151,107 @@ export function agentFromAuth(header, env) {
     if (id && token && token === m[1]) return { agentId: id.slice(0, 40) };
   }
   return { err: 'unauthorized' };
+}
+
+// SECTION: sessions (WO33) — invite-only sign-in, persistent server-side sessions.
+// Invite codes live ONLY in the server secret INVITE_CODES="agentId:code,..." (never in
+// Git, the frontend, URLs or logs). Login mints an opaque random session id delivered as
+// an HttpOnly SameSite=Lax cookie (Secure on https); D1 stores only its SHA-256 hash, so a
+// DB leak cannot replay sessions. Each session carries a CSRF token (double-submit: the
+// client keeps it in JS memory only and echoes it via x-csrf-token on state-changing
+// requests). Identity is ALWAYS derived server-side from the session row. The legacy
+// AGENT_TOKENS bearer path stays accepted during migration (no cookie => bearer fallback).
+export const SESSION_COOKIE = 'ca_session';
+export const SESSION_TTL_MS = 30 * 24 * 3600 * 1000; // 30 days, server-side expiry
+
+export function cookieVal(request, name) {
+  const h = request.headers.get('cookie') || '';
+  for (const part of h.split(';')) {
+    const i = part.indexOf('=');
+    if (i > 0 && part.slice(0, i).trim() === name) return part.slice(i + 1).trim();
+  }
+  return '';
+}
+function sessionSetCookie(sid, maxAgeSec, request) {
+  const secure = new URL(request.url).protocol === 'https:' ? '; Secure' : '';
+  return SESSION_COOKIE + '=' + sid + '; HttpOnly; SameSite=Lax; Path=/' + secure + '; Max-Age=' + maxAgeSec;
+}
+async function sessionRow(db, sid) {
+  if (!/^[a-f0-9]{64}$/.test(sid)) return null;
+  const hash = await sha256Hex(sid);
+  const row = await db.prepare('SELECT agent_id, csrf, expires_at FROM sessions WHERE id=?').bind(hash).first();
+  if (!row) return null;
+  if (Number(row.expires_at) <= Date.now()) {
+    await db.prepare('DELETE FROM sessions WHERE id=?').bind(hash).run();
+    return null;
+  }
+  return row;
+}
+/* Session first (cookie present => session authority, invalid/expired => 401, never a
+   silent bearer fallback); no cookie => legacy bearer. CSRF is enforced by the caller
+   for session-authenticated state-changing requests. */
+export async function resolveAuth(request, env) {
+  const sid = cookieVal(request, SESSION_COOKIE);
+  if (sid) {
+    const s = await sessionRow(env.DB, sid);
+    if (!s) return { err: 'session-invalid' };
+    return { agentId: s.agent_id, csrf: s.csrf, via: 'session' };
+  }
+  const a = agentFromAuth(request.headers.get('authorization'), env);
+  return a.err ? a : { agentId: a.agentId, via: 'bearer' };
+}
+export function csrfOk(request, auth) {
+  return auth.via !== 'session' || request.headers.get('x-csrf-token') === auth.csrf;
+}
+
+/* POST /api/auth/login {code} — invite code -> persistent session. Codes are compared
+   server-side only; failures return an opaque error name, never the code. */
+async function hLogin(request, env) {
+  const db = env.DB;
+  const conf = (env && env.INVITE_CODES) || '';
+  if (!conf.trim()) return jsonResp(503, { error: 'auth-unconfigured' });
+  const ip = request.headers.get('cf-connecting-ip') || 'local';
+  if (!(await rateLimit(db, 'login:' + ip, 10, 60000))) return jsonResp(429, { error: 'rate-limited' });
+  let body;
+  try { body = await readJson(request, 4096); } catch (e) { return jsonResp(e.code === 413 ? 413 : 400, { error: e.message }); }
+  const code = body && typeof body.code === 'string' ? body.code.trim() : '';
+  if (!/^[A-Za-z0-9_-]{8,128}$/.test(code)) return jsonResp(401, { error: 'invalid-invite' });
+  let agentId = null;
+  for (const pair of conf.split(',')) {
+    const [id, c] = pair.split(':').map(s => s && s.trim());
+    if (id && c && c === code) { agentId = id.slice(0, 40); break; }
+  }
+  if (!agentId) return jsonResp(401, { error: 'invalid-invite' });
+  const now = Date.now(), expires = now + SESSION_TTL_MS;
+  const sid = randHex(32), csrf = randHex(24);
+  await db.prepare('DELETE FROM sessions WHERE expires_at<?').bind(now).run();
+  try {
+    await db.prepare('INSERT INTO sessions(id,agent_id,csrf,created_at,expires_at) VALUES(?,?,?,?,?)')
+      .bind(await sha256Hex(sid), agentId, csrf, now, expires).run();
+  } catch (e) { return jsonResp(500, { error: 'write-failed' }); }
+  const resp = jsonResp(200, { agentId, csrfToken: csrf, expiresAt: expires });
+  resp.headers.append('Set-Cookie', sessionSetCookie(sid, Math.floor(SESSION_TTL_MS / 1000), request));
+  return resp;
+}
+
+/* POST /api/auth/logout — session + CSRF required; deletes the row, clears the cookie. */
+async function hLogout(request, env) {
+  const sid = cookieVal(request, SESSION_COOKIE);
+  const s = sid ? await sessionRow(env.DB, sid) : null;
+  if (!s) return jsonResp(401, { error: 'no-session' });
+  if (request.headers.get('x-csrf-token') !== s.csrf) return jsonResp(403, { error: 'csrf-rejected' });
+  await env.DB.prepare('DELETE FROM sessions WHERE id=?').bind(await sha256Hex(sid)).run();
+  const resp = jsonResp(200, { status: 'signed-out' });
+  resp.headers.append('Set-Cookie', sessionSetCookie('', 0, request));
+  return resp;
+}
+
+/* GET /api/auth/me — current session identity + CSRF token (memory-only on the client). */
+async function hMe(request, env) {
+  const sid = cookieVal(request, SESSION_COOKIE);
+  const s = sid ? await sessionRow(env.DB, sid) : null;
+  if (!s) return jsonResp(401, { error: 'no-session' });
+  return jsonResp(200, { agentId: s.agent_id, csrfToken: s.csrf, expiresAt: Number(s.expires_at) });
 }
 
 export async function rateLimit(db, key, max, windowMs) {
@@ -182,8 +296,9 @@ async function readJson(request, maxBytes = 220 * 1024) {
    attribution. */
 async function hHandoff(request, env) {
   const db = env.DB;
-  const auth = agentFromAuth(request.headers.get('authorization'), env);
+  const auth = await resolveAuth(request, env);
   if (auth.err) return jsonResp(auth.err === 'auth-unconfigured' ? 503 : 401, { error: auth.err });
+  if (!csrfOk(request, auth)) return jsonResp(403, { error: 'csrf-rejected' });
   if (!(await rateLimit(db, 'handoff:' + auth.agentId, 30, 60000))) return jsonResp(429, { error: 'rate-limited' });
   let body;
   try { body = await readJson(request); } catch (e) { return jsonResp(e.code === 413 ? 413 : 400, { error: e.message }); }
@@ -289,8 +404,9 @@ async function hScript(request, env) {
    PII-flagged versions are blocked pending review. Idempotent; never touches credits. */
 async function hPublish(request, env) {
   const db = env.DB;
-  const auth = agentFromAuth(request.headers.get('authorization'), env);
+  const auth = await resolveAuth(request, env);
   if (auth.err) return jsonResp(auth.err === 'auth-unconfigured' ? 503 : 401, { error: auth.err });
+  if (!csrfOk(request, auth)) return jsonResp(403, { error: 'csrf-rejected' });
   if (!(await rateLimit(db, 'publish:' + auth.agentId, 10, 60000))) return jsonResp(429, { error: 'rate-limited' });
   let body;
   try { body = await readJson(request, 4096); } catch (e) { return jsonResp(400, { error: e.message }); }
@@ -313,6 +429,9 @@ export async function apiRouter(request, env) {
     if (path === '/api/leaderboard') return allow('GET', hLeaderboard);
     if (path === '/api/script') return allow('GET', hScript);
     if (path === '/api/publish') return allow('POST', hPublish);
+    if (path === '/api/auth/login') return allow('POST', hLogin);
+    if (path === '/api/auth/logout') return allow('POST', hLogout);
+    if (path === '/api/auth/me') return allow('GET', hMe);
     return jsonResp(404, { error: 'not-found' });
   } catch (e) {
     return jsonResp(500, { error: 'internal' }); // opaque: never leak bodies or internals

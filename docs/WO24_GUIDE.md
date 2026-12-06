@@ -1,6 +1,6 @@
 # WO24 guide — booking handoff, leaderboard, Pastebin: behavior, privacy, setup, acceptance
 
-> **WO35 ADDENDUM (2026-12-06, PR open — NOT merged):**
+> **WO35 ADDENDUM (2026-12-06, PR #9 open — NOT merged):**
 > every day's first visit now runs a **name → theme → intro** sequence: a premium **"👤 Who's on
 > the desk today?"** popup asks the Agent Name (prefilled from the persisted `SET.agent`,
 > editable; ✓ That's me / Enter persists browser-locally, Esc / Keep stored name keeps it).

@@ -1615,7 +1615,9 @@ body.editing #btnEdit,body.editing #edDone{animation:wob .4s ease-in-out infinit
             <select id="thSelect"><option value="150">$150 — standard</option><option value="120">$120</option><option value="100">$100</option><option value="80">$80 — Utah</option><option value="0">No threshold</option></select></div>
           <div class="fld"><span class="lbl">CAMPAIGN TIME ZONE</span>
             <select id="campZone"><option value="ET">ET — Eastern</option><option value="CT">CT — Central</option><option value="MT">MT — Mountain</option><option value="PT" selected>PT — Pacific</option></select></div>
-          <div class="fld"><span class="lbl">AGENT NAME USED ON CALLS</span><input type="text" id="agentName" placeholder="Joe"></div>
+          <div class="fld"><span class="lbl">AGENT NAME USED ON CALLS (PRIVATE)</span><input type="text" id="agentName" placeholder="Joe"></div>
+          <!-- WO36: the public leaderboard identity is an ALIAS — never the real name above -->
+          <div class="fld"><span class="lbl">AGENT ALIAS — PUBLIC LEADERBOARD ONLY</span><input type="text" id="agentAlias" maxlength="48" placeholder="e.g. SolarSam — never your real name"></div>
           <div><span class="lbl">HARD DISQUALIFIERS — APPLY TO THIS PROFILE</span>
             <label class="tgl"><input type="checkbox" id="rSingle"><span></span>Single-family only</label>
             <label class="tgl"><input type="checkbox" id="rFlat"><span></span>Flat roof disqualifies</label>
@@ -1929,25 +1931,26 @@ body.editing #btnEdit,body.editing #edDone{animation:wob .4s ease-in-out infinit
     <div class="bookRec">
       <div class="recHead">
         <label class="bookOpt"><input type="checkbox" id="bookRecord" checked> Record to 🏆 leaderboard</label>
-        <!-- WO35 2b: the ONE Record-as field sits beside the master box (WO34 kept it inside
-             the items). Agent mode = first-name key (editable, required, implies name consent);
-             File mode = the profile/file name (read-only — the server keys the entry by it). -->
+        <!-- WO35 2b / WO36: the ONE Record-as field sits beside the master box (WO34 kept it
+             inside the items). Agent mode = ALIAS key (editable, required, implies alias consent;
+             never the real name); File mode = the profile/file name (read-only — the server keys
+             the entry by it). -->
         <div class="bookRecId" id="bookRecId">
           <span class="recAsLbl">Record as</span>
-          <input type="text" id="bookRecFirst" placeholder="Agent first name" maxlength="48" autocomplete="off" aria-label="Record as — agent first name">
+          <input type="text" id="bookRecFirst" placeholder="Agent alias" maxlength="48" autocomplete="off" aria-label="Record as — agent alias">
           <div class="recAs" role="group" aria-label="Record as">
-            <button class="recAsBtn on" id="bookRecAsAgent" data-recas="agent" aria-pressed="true">Agent name</button>
+            <button class="recAsBtn on" id="bookRecAsAgent" data-recas="agent" aria-pressed="true">Alias</button>
             <button class="recAsBtn" id="bookRecAsFile" data-recas="file" aria-pressed="false">File name</button>
           </div>
         </div>
         <button class="btn tiny ghost" id="bookRecToggle" aria-expanded="false" aria-controls="bookRecItems" title="Choose exactly what is recorded">▾ items</button>
       </div>
       <div class="bookRecItems" id="bookRecItems" hidden>
-        <label class="bookOpt"><input type="checkbox" id="bookRecName" checked> User's name <small>— never the customer's</small></label>
+        <label class="bookOpt"><input type="checkbox" id="bookRecName" checked> Your alias <small>— never your real name or the customer's</small></label>
         <label class="bookOpt"><input type="checkbox" id="bookRecScript" checked> Assembly script</label>
         <label class="bookOpt"><input type="checkbox" id="bookRecObj" checked> Objections</label>
         <label class="bookOpt"><input type="checkbox" id="bookRecMind" checked> Prospect Mind / Stage</label>
-        <p class="bookRecNote">Only the checked items are sent to the shared-scripts server when the calendar opens. Qualifier answers and customer details are never sent. Your board entry is keyed by the <b>Record as</b> field beside the master box — Agent name uses your first name, File name uses the profile name. Recording again under the same name adds <b>+1</b> and updates your entry on this week's board (Fri–Thu). Uncheck the master to record nothing (the handoff credit still works). See 📄 Terms.</p>
+        <p class="bookRecNote">Only the checked items are sent to the shared-scripts server when the calendar opens. Qualifier answers, customer details and your real agent name are never sent. Your board entry is keyed by the <b>Record as</b> field beside the master box — <b>Alias</b> uses your agent alias, <b>File name</b> uses the profile name. Recording again under the same alias / file name adds <b>+1</b> and updates your entry on this week's board (Fri–Thu). Uncheck the master to record nothing (the handoff credit still works). See 📄 Terms.</p>
       </div>
     </div>
     <div class="bookFallback" id="bookFallback" hidden>Popup blocked — <a id="bookFallbackLink" target="_blank" rel="noopener">open the booking calendar manually</a>. The handoff is counted only when this link is used.</div>
@@ -1955,20 +1958,21 @@ body.editing #btnEdit,body.editing #edDone{animation:wob .4s ease-in-out infinit
   </div>
 </div>
 
-<!-- WO35 1: daily Agent Name step — first thing after gate entry, BEFORE the theme picker
-     and the quick intro. Display identity only (never authentication, never a secret):
-     confirm persists SET.agent browser-locally; Esc/skip keeps the stored name. -->
+<!-- WO35 1 / WO36: daily Agent ALIAS step — first thing after gate entry, BEFORE the theme
+     picker and the quick intro. Public display identity ONLY (never authentication, never a
+     secret, never the real name): confirm persists SET.alias browser-locally; Esc/skip keeps
+     the stored alias. The private call name (SET.agent) is a separate Settings value. -->
 <div id="agentNamePop" hidden>
   <div class="inCard" role="dialog" aria-modal="true" aria-labelledby="anTitle">
     <div class="inHead"><b id="anTitle">👤 Who's on the desk today?</b>
-      <small>Once a day — confirm your agent name.</small></div>
+      <small>Once a day — confirm your agent alias.</small></div>
     <div class="anBody">
-      <label class="lbl" for="anName">AGENT NAME</label>
-      <input type="text" id="anName" maxlength="48" autocomplete="off" placeholder="Your name">
-      <p class="anNote">Display identity only — not a sign-in, never a secret. It prefills the booking preflight and your 🏆 leaderboard entry. <kbd>Esc</kbd> keeps the stored name; change it anytime in ⚙ Settings → Agent name.</p>
+      <label class="lbl" for="anName">AGENT ALIAS</label>
+      <input type="text" id="anName" maxlength="48" autocomplete="off" placeholder="e.g. SolarSam">
+      <p class="anNote"><b>Alias only — never your real name.</b> This is the only name shown on the public 🏆 leaderboard. Your real agent name stays private in ⚙ Settings for calls. Not a sign-in, never a secret. <kbd>Esc</kbd> keeps the stored alias.</p>
     </div>
-    <div class="inFoot"><button class="btn sun" id="anGo">✓ That's me</button>
-      <button class="btn ghost" id="anSkip">Keep stored name</button></div>
+    <div class="inFoot"><button class="btn sun" id="anGo">✓ Use this alias</button>
+      <button class="btn ghost" id="anSkip">Keep stored alias</button></div>
   </div>
 </div>
 
@@ -2088,17 +2092,17 @@ body.editing #btnEdit,body.editing #edDone{animation:wob .4s ease-in-out infinit
       <button class="btn mini" id="termsClose" style="margin-left:auto">✕ Close</button></div>
     <div class="inGrid">
       <div class="inCol"><h4>📦 What is collected</h4><ul>
-        <li>The tool collects <b>only these four things</b>, and only if you leave them checked: <b>your (agent) first name</b> (the <b>Record as</b> field beside the master box, prefilled from your daily Agent name / Settings), your <b>Assembly script</b>, your <b>Objections</b>, and your <b>Prospect Mind / Stage</b> tiles.</li>
-        <li>Collection happens <b>when you press 📅 Book Calendar and then ✓ Open booking calendar</b>, with the <b>Record to 🏆 leaderboard</b> checklist in the preflight. The master box is prechecked; the <b>Record as</b> field + <b>Agent name / File name</b> switch sit beside it, and <b>▾ items</b> expands to choose exactly which of the four are sent.</li>
-        <li>Your name means <b>your agent name</b> (the daily name step / Settings → Agent name) — <b>never the customer's name</b> or any lead detail. In <b>File name</b> mode the board entry is keyed by the profile/file name instead (the field shows it read-only); the optional name item still sends only your agent first name.</li>
+        <li>The tool collects <b>only these four things</b>, and only if you leave them checked: <b>your agent alias</b> (the <b>Record as</b> field beside the master box, prefilled from your daily alias / Settings → Agent alias), your <b>Assembly script</b>, your <b>Objections</b>, and your <b>Prospect Mind / Stage</b> tiles.</li>
+        <li>Collection happens <b>when you press 📅 Book Calendar and then ✓ Open booking calendar</b>, with the <b>Record to 🏆 leaderboard</b> checklist in the preflight. The master box is prechecked; the <b>Record as</b> field + <b>Alias / File name</b> switch sit beside it, and <b>▾ items</b> expands to choose exactly which of the four are sent.</li>
+        <li>The public identity is <b>your alias only — never your real name</b>. Your real agent name (Settings → Agent name used on calls) stays private: it is used on calls and in the booking destination's Setter field, and is <b>never sent to the shared-scripts server</b>. In <b>File name</b> mode the board entry is keyed by the profile/file name instead (the field shows it read-only); the optional alias item still sends only your alias.</li>
       </ul></div>
       <div class="inCol"><h4>🚫 What is never collected</h4><ul>
-        <li><b>Qualifier answers and customer data</b> — names, phones, addresses, emails, bills, credit scores, notes — never leave this browser toward the shared-scripts server.</li>
+        <li><b>Qualifier answers and customer data</b> — names, phones, addresses, emails, bills, credit scores, notes — and <b>your real agent name</b> never leave this browser toward the shared-scripts server.</li>
         <li>Company details, settings, calendar links and campaign files are <b>not published</b>. Your sign-in session (or legacy agent token) authenticates writes; it is never stored in shared records.</li>
         <li>Booking URLs go <b>only to the booking destination you configured</b> (visible there, as the preflight lists). Nothing is sold or shared with advertisers.</li>
       </ul></div>
       <div class="inCol"><h4>🏆 How it is used</h4><ul>
-        <li>Consented content is stored on the shared-scripts server so other agents can <b>explore and load</b> it (🧭 Explore Scripts), ranked by <b>Booking handoffs</b>. The board is <b>weekly (Friday–Thursday)</b>; recording again under the same Agent name / File name updates your entry and adds +1. The last 4 weeks stay available via 🗓 Weeks.</li>
+        <li>Consented content is stored on the shared-scripts server so other agents can <b>explore and load</b> it (🧭 Explore Scripts), ranked by <b>Booking handoffs</b>. The board is <b>weekly (Friday–Thursday)</b>; recording again under the same Alias / File name updates your entry and adds +1. The last 4 weeks stay available via 🗓 Weeks.</li>
         <li>A handoff is a <b>calendar-open initiation, not a confirmed booking</b> or sale. Counts are client-reported and can be fabricated by a token holder — indicative, <b>not for payroll</b>.</li>
         <li>Content flagged as possibly containing personal info is <b>blocked from sharing</b> pending review.</li>
       </ul></div>
@@ -2430,7 +2434,7 @@ function flashSfx(n){const el=$('#sfxLast');if(!el)return;const m=SFXLIST.find(s
 function ripple(x,y,c){if(!SET.ripple)return;const d=document.createElement('div');d.className='ripple';
  d.style.left=x+'px';d.style.top=y+'px';d.style.setProperty('--rc',c);document.body.appendChild(d);setTimeout(()=>d.remove(),520)}
 
-const SETDEF={theme:'solar',threshold:150,campZone:'PT',clockZone:'PT',agent:'Joe',alarmOn:true,alarmLead:10,alarmVol:70,cbZone:'PT',
+const SETDEF={theme:'solar',threshold:150,campZone:'PT',clockZone:'PT',agent:'Joe',alias:'',alarmOn:true,alarmLead:10,alarmVol:70,cbZone:'PT',
  sfx:true,sfxVol:65,sfxPack:'default',hoverSfx:false,typeSfx:true,ripple:true,ai:false,source:'browser',channel:'customer',lang:'en-US',
  sens:.45,cooldown:2.5,autoSpiel:true,autoFill:true,sticky:true,brainOn:false,readSize:17,spacing:'comfortable',
  deck:50,coach:true,tapLog:true,autoLog:true,shiftKey:'Ctrl+`',
@@ -4696,18 +4700,20 @@ function markDirty(k){if(DIRTY)return;if(['profiles','set','co','lead','ctx','ga
 function clearDirty(){DIRTY=false;workBadge()}
 function armWorkTracking(){BOOTED=true;clearDirty()}
 function maybeIntro(){if(!store.get('introSeen',false))showIntro()}
-/* WO35 1: daily Agent Name step — sequenced BEFORE the theme picker (name → theme → intro).
-   Display identity only, never authentication: confirm persists SET.agent browser-locally
-   (the ONE value behind Settings, the preflight first-name prefill and the Record-as field);
-   Esc/skip keeps the stored name. store 'agentNameDay' marks the day done, like themePickDay. */
+/* WO35 1 / WO36: daily Agent ALIAS step — sequenced BEFORE the theme picker (alias → theme →
+   intro). Public display identity only, never authentication and never the real name: confirm
+   persists SET.alias browser-locally (the ONE value behind the Settings alias field, the
+   preflight Record-as prefill and the leaderboard entry); Esc/skip keeps the stored alias.
+   The private call name SET.agent is separate and never prefills anything public.
+   store 'agentNameDay' marks the day done, like themePickDay. */
 function maybeAgentName(){if(store.get('agentNameDay','')!==dayKey())showAgentName();else maybeThemePick()}
 function showAgentName(){const o=$('#agentNamePop');if(!o||!o.hidden)return;
  o.hidden=false;SFX.play('open');
- $('#anName').value=String(SET.agent||'').trim();
+ $('#anName').value=String(SET.alias||'').trim();
  setTimeout(()=>{const i=$('#anName');i.focus();i.select()},80)}
 function agentNameDone(save){const o=$('#agentNamePop');if(!o||o.hidden)return;
  if(save){const v=$('#anName').value.trim().slice(0,48);
-  if(v&&v!==SET.agent){SET.agent=v;saveSet();$('#agentName').value=v;debouncedTokens()}}
+  if(v&&v!==SET.alias){SET.alias=v;saveSet();$('#agentAlias').value=v}}
  o.hidden=true;store.set('agentNameDay',dayKey());
  maybeThemePick()}
 /* WO28 item 5: once-per-day theme picker, sequenced BEFORE the intro. The desk is already
@@ -4969,7 +4975,7 @@ function fullProfile(altName){return{type:'gceleste-profile',version:1,exported:
   pivPins:clone(P.pivPins||[]),pivHide:clone(P.pivHide||[]),pivOrd:clone(P.pivOrd||[]),
   pins:S.pins.map(p=>p.o.id),
  company:{name:CO.name,email:CO.email,phone:CO.phone,region:CO.region,sites:clone(CO.sites)},
- settings:{theme:SET.theme,threshold:SET.threshold,agent:SET.agent,campZone:SET.campZone,clockZone:SET.clockZone,cbZone:SET.cbZone,
+  settings:{theme:SET.theme,threshold:SET.threshold,agent:SET.agent,alias:SET.alias,campZone:SET.campZone,clockZone:SET.clockZone,cbZone:SET.cbZone,
   alarmOn:SET.alarmOn,alarmLead:SET.alarmLead,alarmVol:SET.alarmVol,sfx:SET.sfx,sfxVol:SET.sfxVol,sfxPack:SET.sfxPack,
   hoverSfx:SET.hoverSfx,typeSfx:SET.typeSfx,ripple:SET.ripple,deck:SET.deck,coach:SET.coach,tapLog:SET.tapLog,autoLog:SET.autoLog,
   readSize:SET.readSize,spacing:SET.spacing,autoSpiel:SET.autoSpiel,autoFill:SET.autoFill,sticky:SET.sticky,shiftKey:SET.shiftKey,keys:clone(SET.keys)},
@@ -5048,6 +5054,8 @@ function SET_FROM(s){if(!s)return;
  N.forEach(k=>{if(s[k]!==undefined&&isFinite(+s[k]))SET[k]=+s[k]});
  B.forEach(k=>{if(s[k]!==undefined)SET[k]=!!s[k]});
  ['agent','campZone','clockZone','cbZone','source','channel','lang','spacing','shiftKey'].forEach(k=>{if(typeof s[k]==='string'&&s[k])SET[k]=s[k]});
+ /* WO36: alias imports even when empty (an explicit empty alias clears it); absent keeps local */
+ if(typeof s.alias==='string')SET.alias=s.alias.trim().slice(0,48);
  if(s.keys&&typeof s.keys==='object'){const kk={};Object.keys(SETDEF.keys).forEach(k=>{if(typeof s.keys[k]==='string'&&s.keys[k])kk[k]=s.keys[k]});
   SET.keys=Object.assign({},SETDEF.keys,kk)}
  if(s.theme&&THEMES[s.theme])SET.theme=s.theme;
@@ -5103,7 +5111,7 @@ function wireFile(zoneId,inputId,onText){const z=$(zoneId),inp=$(inputId);
 
 function applySetUI(){const s=SET;
  $('#thSelect').value=String(s.threshold);$('#thLabel').textContent=s.threshold?'$'+s.threshold:'none';
- $('#campZone').value=s.campZone;$('#clockZone').value=s.clockZone;$('#agentName').value=s.agent||'Joe';
+ $('#campZone').value=s.campZone;$('#clockZone').value=s.clockZone;$('#agentName').value=s.agent||'Joe';$('#agentAlias').value=s.alias||'';
  $('#tAlarm').checked=s.alarmOn;$('#alarmLead').value=String(s.alarmLead);
  $('#shiftKeyCap').textContent=s.shiftKey;if(!$('#hotkeyPop').hidden)renderHotkeys();
  $('#alarmVol').value=s.alarmVol;$('#alarmVolVal').textContent=s.alarmVol+'%';$('#cbZone').value=s.cbZone;
@@ -5297,6 +5305,9 @@ function bind(){const s=SET;
  $('#thSelect').addEventListener('change',e=>{s.threshold=+e.target.value;$('#thLabel').textContent=s.threshold?'$'+s.threshold:'none';
   saveSet();renderStage();renderQual();renderVerdict()});
  $('#agentName').addEventListener('input',e=>{s.agent=e.target.value.trim()||'Joe';saveSet();debouncedTokens()});
+ /* WO36: public alias — separate from the private call name; empty is allowed (agent-mode
+    recording then asks for it in the preflight). Never used for tokens or the Setter prefill. */
+ $('#agentAlias').addEventListener('input',e=>{s.alias=e.target.value.trim().slice(0,48);saveSet()});
  $('#alarmLead').addEventListener('change',e=>{s.alarmLead=+e.target.value;saveSet();alarmSt();renderCbs();previewCb()});
  $('#alarmVol').addEventListener('input',e=>{s.alarmVol=+e.target.value;$('#alarmVolVal').textContent=s.alarmVol+'%';saveSet()});
  $('#cbZone').addEventListener('change',e=>{s.cbZone=e.target.value;$('#cbZoneLocal').value=e.target.value;saveSet();previewCb()});
@@ -6098,13 +6109,13 @@ function recSignClaimText(h){
  const p=h.payload||{};
  if(!h.recordAs)return 'Nothing will be shared — this records only an opaque +1 handoff count: no name, no script content, no board entry.';
  const parts=[];
- if(p.agentName)parts.push('your first name ('+p.agentName+')');
+ if(p.agentName)parts.push('your alias ('+p.agentName+')');
  if(p.script)parts.push('Assembly script');
  if(p.obj||p.cats)parts.push('Objections');
  if(p.mind)parts.push('Prospect Mind/Stage tiles');
- const key=h.recordAs==='agent'?('Agent name “'+(h.firstName||p.agentName||'')+'”'):('File name “'+P.name+'”');
+ const key=h.recordAs==='agent'?('Agent alias “'+(h.firstName||p.agentName||'')+'”'):('File name “'+P.name+'”');
  if(!parts.length)return 'Only your '+key+' identity is recorded — no script content is shared.';
- return 'Only '+parts.join(', ')+' '+(parts.length===1?'is':'are')+' recorded, keyed as '+key+' — never qualifier answers or customer details.';
+ return 'Only '+parts.join(', ')+' '+(parts.length===1?'is':'are')+' recorded, keyed as '+key+' — never your real name, qualifier answers or customer details.';
 }
 function showRecSignPop(){
  if(SESS.agentId||WO24.token)return;
@@ -6163,13 +6174,15 @@ function renderBookPreflight(){
    empty on fresh/incognito browsers and on the shipped default profiles). No link → no
    navigation, no fallback link, no handoff event; the user is prompted to link first. */
 const calBookLinked=()=>!!(CAL.url&&String(CAL.url).trim());
-/* WO34 1a / WO35 2b: leaderboard identity — ONE Record-as field on the master row.
-   Agent mode: editable first name (prefilled from the daily name step / SET.agent),
-   required, implies name consent. File mode: the profile/file name, read-only — the
-   server keys the entry by the campaign title, so the field must not drift from it. */
+/* WO34 1a / WO35 2b / WO36: leaderboard identity — ONE Record-as field on the master row.
+   Agent mode: editable ALIAS (prefilled from the daily alias step / SET.alias — never the
+   real call name SET.agent), required, implies alias consent. File mode: the profile/file
+   name, read-only — the server keys the entry by the campaign title, so the field must not
+   drift from it. The wire keys stay recordAs/firstName (server unchanged); firstName carries
+   the alias in agent mode. */
 let REC_AS='agent';
-let REC_FIRST_MEM=''; // typed agent-name value kept across a file-mode round trip
-const recFirstName=()=>String(SET.agent||'').trim().split(/\s+/)[0]||'';
+let REC_FIRST_MEM=''; // typed alias value kept across a file-mode round trip
+const recAlias=()=>String(SET.alias||'').trim().slice(0,48);
 function setRecAs(mode){
  const prev=REC_AS;
  REC_AS=mode==='file'?'file':'agent';
@@ -6184,12 +6197,12 @@ function setRecAs(mode){
   f.title='File mode keys the board entry by the profile name';
   f.setAttribute('aria-label','Record as — file name (from the profile name)');
  }else{
-  f.value=(prev==='file'&&REC_FIRST_MEM)?REC_FIRST_MEM:recFirstName();
-  f.readOnly=false;f.placeholder='Agent first name';f.title='';
-  f.setAttribute('aria-label','Record as — agent first name');
+  f.value=(prev==='file'&&REC_FIRST_MEM)?REC_FIRST_MEM:recAlias();
+  f.readOnly=false;f.placeholder='Agent alias';f.title='';
+  f.setAttribute('aria-label','Record as — agent alias');
  }
  const n=$('#bookRecName');
- if(REC_AS==='agent'){n.checked=true;n.disabled=true;n.title='Recording as your agent name includes your first name'}
+ if(REC_AS==='agent'){n.checked=true;n.disabled=true;n.title='Recording as your alias includes your alias'}
  else{n.disabled=false;n.title=''}
 }
 function openBookPreflight(){
@@ -6197,11 +6210,11 @@ function openBookPreflight(){
  /* WO32 1c: consent resets to prechecked on every open; items collapsed */
  $('#bookRecord').checked=true;['#bookRecName','#bookRecScript','#bookRecObj','#bookRecMind'].forEach(id=>$(id).checked=true);
  $('#bookRecItems').hidden=true;$('#bookRecItems').classList.remove('off');$('#bookRecToggle').setAttribute('aria-expanded','false');
- /* WO34/WO35: ask the first name every time (prefilled from the persisted agent name);
-    keep the identity choice; the field lives on the master row */
+ /* WO34/WO35/WO36: ask the alias every time (prefilled from the persisted alias — never the
+    real call name); keep the identity choice; the field lives on the master row */
  REC_FIRST_MEM='';
  $('#bookRecId').classList.remove('off');
- $('#bookRecFirst').value=recFirstName();
+ $('#bookRecFirst').value=recAlias();
  setRecAs(REC_AS);
  $('#bookFallback').hidden=true;WO24.busy=false;
  renderBookPreflight();
@@ -6258,7 +6271,8 @@ function bookCreditInitiated(){
      → empty content = opaque credit, no version, nothing shared.
     WO34: recordAs + firstName key the weekly board entry (same name = overwrite +1).
     WO35: the Record-as field holds the FILE name in file mode — firstName is sent only
-    in agent mode; the optional name item always means the agent's first name. */
+    in agent mode. WO36: the identity is the ALIAS — the real call name (SET.agent) is
+    never uploaded; the optional alias item always means SET.alias. */
  const payload={};
  let recordAs=null,firstName='';
  if($('#bookRecord').checked){
@@ -6267,7 +6281,7 @@ function bookCreditInitiated(){
   if($('#bookRecScript').checked)payload.script=clone(SCRIPT);
   if($('#bookRecObj').checked){payload.obj=clone(OBJ);payload.cats=clone(CATS)}
   if($('#bookRecMind').checked)payload.mind=clone(MIND);
-  if($('#bookRecName').checked)payload.agentName=firstName||recFirstName();
+  if($('#bookRecName').checked)payload.agentName=firstName||recAlias();
  }
  const h={eventId:wo24Id(),leadSessionId:S.leadSession,campaignKey:wo24CampaignKey(),status:'pending',attempts:0,
   recordAs,firstName,payload};
@@ -6286,10 +6300,10 @@ $('#bookRecord').addEventListener('change',e=>{const off=!e.target.checked;$('#b
 $('#bookGo').onclick=()=>{if(WO24.busy)return;
  /* WO29: unlinked campaign → nothing opens, prompt to link instead. */
  if(!calBookLinked()){toast('Link Campaign Calendar to Route — save your booking link in Qualifiers ▸ Calendar','warn');return}
- /* WO34/WO35: recording as the agent name needs a first name before anything opens.
+ /* WO34/WO35/WO36: recording as the alias needs a non-empty alias before anything opens.
     The field sits on the master row now — focus it directly (no items expansion). */
  if($('#bookRecord').checked&&REC_AS==='agent'&&!$('#bookRecFirst').value.trim()){
-  toast('Enter your first name to record as Agent name (or switch to File name)','warn');$('#bookRecFirst').focus();return}
+  toast('Enter your alias to record as Alias (or switch to File name)','warn');$('#bookRecFirst').focus();return}
  WO24.busy=true;
  const plan=renderBookPreflight();
  if(!bookNavigate(plan.url))WO24.busy=false;};
@@ -6330,7 +6344,7 @@ function exRender(){
   const row=document.createElement('div');row.className='exRow';
   row.innerHTML='<div class="t"><span>'+medal+esc(it.label||it.title)+'</span><span class="cnt">'+it.handoffs+' handoff'+(it.handoffs===1?'':'s')+' · edited '+esc(exAgo(it.updatedAt))+'</span></div>'+
    '<div class="pv">'+esc(it.preview||'')+'</div>'+
-   '<div class="meta"><span>'+it.stageCount+' stages · '+it.objCount+' replies'+(it.mindCount?' · '+it.mindCount+' mind':'')+'</span><span class="exBadge '+esc(it.publication)+'">'+esc(it.publication)+'</span>'+(it.piiFlag?'<span class="exBadge review-required">needs review</span>':'')+(it.agentName?'<span>by '+esc(it.agentName)+'</span>':'')+'<span>'+((it.entryKey||'').indexOf('agent:')===0?'agent name':'file name')+'</span>'+(has?'<span>'+esc(it.versionId.slice(0,10))+'…</span>':'<span>no content shared</span>')+'</div>'+
+   '<div class="meta"><span>'+it.stageCount+' stages · '+it.objCount+' replies'+(it.mindCount?' · '+it.mindCount+' mind':'')+'</span><span class="exBadge '+esc(it.publication)+'">'+esc(it.publication)+'</span>'+(it.piiFlag?'<span class="exBadge review-required">needs review</span>':'')+(it.agentName?'<span>by '+esc(it.agentName)+'</span>':'')+'<span>'+((it.entryKey||'').indexOf('agent:')===0?'alias':'file name')+'</span>'+(has?'<span>'+esc(it.versionId.slice(0,10))+'…</span>':'<span>no content shared</span>')+'</div>'+
    '<div class="acts">'+(has
     ?'<button class="btn tiny" data-expreview="'+esc(it.versionId)+'">👁 Preview</button><button class="btn tiny sun" data-exload="'+esc(it.versionId)+'">⬇ Load…</button>'+((SESS.agentId||WO24.token)?'<button class="btn tiny" data-expublish="'+esc(it.versionId)+'">📤 Share</button>':'')
     :'<span class="exNote">Opaque credit — nothing to preview or load.</span>')+'</div>';

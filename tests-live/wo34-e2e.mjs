@@ -41,9 +41,9 @@ try {
   page.on('console', m => { if (m.type() === 'error' && !/AudioContext|autoplay|Failed to load resource/i.test(m.text())) errors.push(m.text()); });
   await page.goto('http://localhost:8000/', { waitUntil: 'load' });
   await wait(500);
-  await page.evaluate(() => { store.set('introSeen', true); store.set('themePickDay', dayKey()); store.set('agentNameDay', dayKey()); document.getElementById('gSkip').click(); CAL.url = 'https://booking.example.com/widget/bookings/test-campaign'; saveCal(); });
+  await page.evaluate(() => { store.set('introSeen', true); store.set('themePickDay', dayKey()); store.set('agentNameDay', dayKey()); SET.alias='E2E'; saveSet(); document.getElementById('gSkip').click(); CAL.url = 'https://booking.example.com/widget/bookings/test-campaign'; saveCal(); });
   await wait(1400);
-  await page.evaluate(() => { const i = document.getElementById('intro'); if (i) i.hidden = true; activate('builtin'); SET.agent = 'Maria Agent'; saveSet(); });
+  await page.evaluate(() => { const i = document.getElementById('intro'); if (i) i.hidden = true; activate('builtin'); SET.agent = 'Maria Agent'; SET.alias = 'Maria'; saveSet(); });
 
   // one-click recording on (no code), then book as agent 'Maria'
   await page.evaluate(() => { document.getElementById('btnExplore').click(); });
@@ -53,7 +53,7 @@ try {
   await page.evaluate(() => document.querySelector('#exploreDrawer [data-close]').click());
   await page.evaluate(() => document.getElementById('btnBookCal').click());
   await wait(250);
-  ok('first name prefilled from Settings (first word)', await page.evaluate(() => document.getElementById('bookRecFirst').value === 'Maria'));
+  ok('alias prefilled from Settings (WO36)', await page.evaluate(() => document.getElementById('bookRecFirst').value === 'Maria'));
   ok('record-as defaults to Agent name; name consent forced', await page.evaluate(() => REC_AS === 'agent' && document.getElementById('bookRecName').checked && document.getElementById('bookRecName').disabled));
   await page.evaluate(() => document.getElementById('bookCancel').click());
   await book(ctx, page);
@@ -97,7 +97,7 @@ try {
   const t = await page.evaluate(() => document.getElementById('exList').textContent);
   ok('medals render in rank order', t.includes('🥇') && t.includes('🥈') && t.indexOf('🥇') < t.indexOf('🥈'));
   ok('top row is Maria with 2 handoffs + edited time', /🥇\s*Maria/.test(t) && t.includes('2 handoffs') && /edited /.test(t));
-  ok('identity kind badges', t.includes('agent name') && t.includes('file name'));
+  ok('identity kind badges', t.includes('alias') && t.includes('file name'));
   ok('weekly header shows This week + range', await page.evaluate(() => /This week · \w+ \d+ – \w+ \d+/.test(document.getElementById('exWeekLabel').textContent)));
 
   // past-weeks popout: 5 options; last week is empty; back to this week restores

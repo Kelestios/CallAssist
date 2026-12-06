@@ -24,7 +24,9 @@ function boot(seedDaily = true) {
   const w = dom.window;
   // WO35: seed the daily keys (name step + theme picker) and introSeen so long-running
   // tests are deterministic; boot(false) exercises the first-visit daily sequence.
-  if (seedDaily) w.eval("store.set('introSeen',true);store.set('themePickDay',dayKey());store.set('agentNameDay',dayKey())");
+  // WO36: seed a public alias so default-consent booking flows can record (agent mode
+  // requires a non-empty alias; the real call name never prefills it).
+  if (seedDaily) w.eval("store.set('introSeen',true);store.set('themePickDay',dayKey());store.set('agentNameDay',dayKey());SET.alias='Joe';saveSet()");
   w.document.getElementById('gSkip').dispatchEvent(new w.MouseEvent('click', { bubbles: true }));
   // WO29: booking navigation is gated on a saved calendar link — seed one for the flow tests.
   w.eval('CAL.url="https://booking.example.com/widget/bookings/test-campaign";saveCal()');
@@ -477,9 +479,9 @@ test('WO33 UX: sign-in card first on Explore panel; post-booking prompt dismiss 
 });
 /* ── WO34: identity consent + weekly medal board ── */
 
-test('WO34 consent identity: first-name prefill, Agent/File toggle, name required in agent mode', async () => {
+test('WO34 consent identity: alias prefill, Agent/File toggle, alias required in agent mode', async () => {
   const w = boot(); mockOpen(w, false);
-  w.eval(`SET.agent='Joe Agent';WO24.token='testtoken_0123456789abcdef'`);
+  w.eval(`SET.agent='Joe Agent';SET.alias='Joe';WO24.token='testtoken_0123456789abcdef'`);
   mockFetch(w, sessRoutes());
   click(w, '#btnBookCal');
   assert.equal(w.document.getElementById('bookRecFirst').value, 'Joe'); // prefilled first word
@@ -520,7 +522,7 @@ test('WO34 board: medals, count + last-edited, weekly header + past-weeks popout
   const t = w.document.getElementById('exList').textContent;
   assert.ok(t.includes('🥇') && t.includes('🥈') && t.includes('🥉'));
   assert.ok(t.includes('Maria') && t.includes('5 handoffs') && t.includes('1h ago'));
-  assert.ok(t.includes('agent name') && t.includes('file name'));
+  assert.ok(t.includes('alias') && t.includes('file name'));
   assert.ok(t.includes('no content shared')); // opaque entry
   assert.equal(w.document.querySelectorAll('[data-expreview]').length, 2); // opaque has no preview/load
   assert.match(w.document.getElementById('exStatus').textContent, /this week/);
@@ -542,49 +544,54 @@ test('WO34 board: medals, count + last-edited, weekly header + past-weeks popout
 
 /* ── WO35: daily Agent Name step + recording surfaces ── */
 
-test('WO35 daily sequence: name step once/day, prefill, persist, Esc/skip, chain name -> theme -> intro', async () => {
+test('WO35/WO36 daily sequence: alias step once/day, prefill, persist, Esc/skip, chain alias -> theme -> intro', async () => {
   const w = boot(false);
   await wait(950); // enterDesk reveals the desk after 820ms
   const d = w.document;
   assert.equal(d.getElementById('agentNamePop').hidden, false);
   assert.equal(d.getElementById('themePick').hidden, true);
   assert.equal(d.getElementById('intro').hidden, true);
-  assert.equal(d.getElementById('anName').value, 'Joe'); // prefilled from the persisted value (SETDEF)
-  // confirm persists browser-locally, syncs Settings, chains to the theme picker
-  d.getElementById('anName').value = 'Maria Agent';
+  // WO36: asks the ALIAS only — empty on first visit (never prefilled from the real name)
+  assert.equal(d.getElementById('anName').value, '');
+  assert.ok(d.querySelector('#agentNamePop .lbl').textContent.includes('ALIAS'));
+  assert.ok(d.getElementById('agentNamePop').textContent.includes('never your real name'));
+  // confirm persists the alias browser-locally, syncs Settings, leaves the real name alone
+  d.getElementById('anName').value = 'SolarSam';
   click(w, '#anGo');
-  assert.equal(w.eval('SET.agent'), 'Maria Agent');
-  assert.equal(JSON.parse(w.localStorage.getItem('gceleste.v24.set')).agent, 'Maria Agent');
-  assert.equal(d.getElementById('agentName').value, 'Maria Agent'); // one value, no drift
+  assert.equal(w.eval('SET.alias'), 'SolarSam');
+  assert.equal(w.eval('SET.agent'), 'Joe'); // private call name untouched
+  assert.equal(JSON.parse(w.localStorage.getItem('gceleste.v24.set')).alias, 'SolarSam');
+  assert.equal(d.getElementById('agentAlias').value, 'SolarSam'); // one value, no drift
   assert.equal(JSON.parse(w.localStorage.getItem('gceleste.v24.agentNameDay')), w.eval('dayKey()'));
   assert.equal(d.getElementById('agentNamePop').hidden, true);
-  assert.equal(d.getElementById('themePick').hidden, false); // name -> theme
+  assert.equal(d.getElementById('themePick').hidden, false); // alias -> theme
   click(w, '#tpSkip');
   assert.equal(d.getElementById('intro').hidden, false); // theme -> intro for first-timers
   click(w, '#inDismiss');
-  // once per day: re-running the chain does not reopen the name step
+  // once per day: re-running the chain does not reopen the alias step
   w.eval('maybeAgentName()');
   assert.equal(d.getElementById('agentNamePop').hidden, true);
-  // returning visitor: prefilled from the persisted name; Esc keeps it
+  // returning visitor: prefilled from the persisted alias; Esc keeps it
   const w2 = boot(false);
-  w2.eval("SET.agent='Keep Me'");
+  w2.eval("SET.alias='KeepMe';SET.agent='Real Person'");
   await wait(950);
   const d2 = w2.document;
-  assert.equal(d2.getElementById('anName').value, 'Keep Me');
+  assert.equal(d2.getElementById('anName').value, 'KeepMe');
   d2.dispatchEvent(new w2.KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
   assert.equal(d2.getElementById('agentNamePop').hidden, true);
-  assert.equal(w2.eval('SET.agent'), 'Keep Me');
+  assert.equal(w2.eval('SET.alias'), 'KeepMe');
+  assert.equal(w2.eval('SET.agent'), 'Real Person');
   assert.equal(JSON.parse(w2.localStorage.getItem('gceleste.v24.agentNameDay')), w2.eval('dayKey()'));
   assert.equal(d2.getElementById('themePick').hidden, false);
-  // empty confirm keeps the stored name; Enter confirms
+  // empty confirm keeps the stored alias; Enter confirms
   w2.eval("store.set('agentNameDay','');showAgentName()");
   d2.getElementById('anName').value = '';
   click(w2, '#anGo');
-  assert.equal(w2.eval('SET.agent'), 'Keep Me');
+  assert.equal(w2.eval('SET.alias'), 'KeepMe');
   w2.eval("store.set('agentNameDay','');showAgentName()");
-  d2.getElementById('anName').value = 'Enter Name';
+  d2.getElementById('anName').value = 'EnterAlias';
   d2.getElementById('anName').dispatchEvent(new w2.KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
-  assert.equal(w2.eval('SET.agent'), 'Enter Name');
+  assert.equal(w2.eval('SET.alias'), 'EnterAlias');
   assert.equal(d2.getElementById('agentNamePop').hidden, true);
 });
 
@@ -594,10 +601,10 @@ test('WO35 recSignPop claim: exact consented parts; opaque + contentless honesty
   click(w, '#btnBookCal'); click(w, '#bookGo'); await wait(30);
   assert.equal(w.document.getElementById('recSignPop').hidden, false);
   const claim = w.document.getElementById('recSignClaim').textContent;
-  assert.ok(claim.includes('your first name (Joe)'));
+  assert.ok(claim.includes('your alias (Joe)'));
   assert.ok(claim.includes('Assembly script') && claim.includes('Objections') && claim.includes('Prospect Mind/Stage tiles'));
-  assert.ok(claim.includes('Agent name \u201cJoe\u201d'));
-  assert.ok(/never qualifier answers or customer details/i.test(claim));
+  assert.ok(claim.includes('Agent alias \u201cJoe\u201d'));
+  assert.ok(/never your real name, qualifier answers or customer details/i.test(claim));
   // only consented parts listed: uncheck objections + mind
   w.eval('newCall()');
   click(w, '#btnBookCal');
@@ -605,7 +612,7 @@ test('WO35 recSignPop claim: exact consented parts; opaque + contentless honesty
   w.document.getElementById('bookRecMind').checked = false;
   click(w, '#bookGo'); await wait(30);
   const c2 = w.document.getElementById('recSignClaim').textContent;
-  assert.ok(c2.includes('Assembly script') && c2.includes('your first name (Joe)'));
+  assert.ok(c2.includes('Assembly script') && c2.includes('your alias (Joe)'));
   assert.ok(!c2.includes('Objections') && !c2.includes('Mind/Stage'));
   // master unchecked -> opaque credit, honestly no content / no entry
   w.eval('newCall()');
@@ -626,14 +633,14 @@ test('WO35 recSignPop claim: exact consented parts; opaque + contentless honesty
   assert.ok(/no script content is shared/.test(c4));
 });
 
-test('WO35 Record-as: master-row field, single source with toggle, file mode read-only + wire payload', async () => {
+test('WO35/WO36 Record-as: master-row alias field, single source with toggle, file mode read-only + wire payload', async () => {
   const w = boot(); mockOpen(w, false);
-  w.eval(`SET.agent='Maria Agent';WO24.token='testtoken_0123456789abcdef'`);
+  w.eval(`SET.agent='Maria Realname';SET.alias='Maria';WO24.token='testtoken_0123456789abcdef'`);
   mockFetch(w, sessRoutes());
   click(w, '#btnBookCal');
   const f = w.document.getElementById('bookRecFirst');
   assert.ok(f.closest('.recHead')); // next to the master checkbox
-  assert.equal(f.value, 'Maria'); // prefilled first word of the persisted agent name
+  assert.equal(f.value, 'Maria'); // prefilled from the persisted ALIAS (not the real name)
   assert.equal(f.readOnly, false);
   // a typed value survives a file-mode round trip (one source of truth)
   f.value = 'Bob';
@@ -643,7 +650,7 @@ test('WO35 Record-as: master-row field, single source with toggle, file mode rea
   click(w, '#bookRecAsAgent');
   assert.equal(f.value, 'Bob');
   assert.equal(f.readOnly, false);
-  // file mode: firstName is NOT sent; the name item still means the agent first name
+  // file mode: firstName is NOT sent; the alias item still means the persisted alias
   click(w, '#bookRecAsFile');
   click(w, '#bookGo'); await wait(40);
   const hf = w.__fetchLog.find(x => x.url === '/api/handoff');
@@ -651,6 +658,7 @@ test('WO35 Record-as: master-row field, single source with toggle, file mode rea
   assert.equal(body.recordAs, 'file');
   assert.equal(body.firstName, undefined);
   assert.equal(body.content.agentName, 'Maria');
+  assert.ok(!JSON.stringify(body).includes('Maria Realname')); // real name never uploaded
   assert.equal(w.eval('WO24.handoff.firstName'), '');
   // master unchecked dims the identity row as well as the items
   w.eval('newCall()');
@@ -664,4 +672,53 @@ test('WO35 Record-as: master-row field, single source with toggle, file mode rea
   click(w, '#bookCancel');
   click(w, '#btnBookCal');
   assert.ok(!w.document.getElementById('bookRecId').classList.contains('off'));
+});
+
+/* ── WO36: Agent Alias only — the public leaderboard never carries the real name ── */
+
+test('WO36 alias separation: no real-name prefill, Setter keeps real name, export/import, Settings sync', async () => {
+  const w = boot(); mockOpen(w, false);
+  w.eval(`SET.agent='Real Person';SET.alias='';WO24.token='testtoken_0123456789abcdef'`);
+  mockFetch(w, sessRoutes());
+  // empty alias: the preflight NEVER prefills from the real call name
+  click(w, '#btnBookCal');
+  assert.equal(w.document.getElementById('bookRecFirst').value, '');
+  // agent-mode recording blocked without an alias; file mode still works
+  click(w, '#bookGo'); await wait(20);
+  assert.equal(w.__opened.length, 0);
+  assert.equal(w.document.activeElement, w.document.getElementById('bookRecFirst'));
+  // the HighLevel Setter Name prefill still uses the PRIVATE real name
+  const plan = JSON.parse(w.eval('JSON.stringify(buildBookingPlan({}))'));
+  assert.equal(new URL(plan.url).searchParams.get('single_line_35lsp'), 'Real Person');
+  // Settings alias input commits the alias (input event rides the delegated handler)
+  const al = w.document.getElementById('agentAlias');
+  al.value = 'SolarSam';
+  al.dispatchEvent(new w.Event('input', { bubbles: true }));
+  assert.equal(w.eval('SET.alias'), 'SolarSam');
+  assert.equal(w.eval('SET.agent'), 'Real Person');
+  // reopen: prefill now comes from the alias; recording sends alias only
+  click(w, '#bookCancel');
+  click(w, '#btnBookCal');
+  assert.equal(w.document.getElementById('bookRecFirst').value, 'SolarSam');
+  click(w, '#bookGo'); await wait(40);
+  const hf = w.__fetchLog.find(x => x.url === '/api/handoff');
+  const body = JSON.parse(hf.opts.body);
+  assert.equal(body.firstName, 'SolarSam');
+  assert.equal(body.content.agentName, 'SolarSam');
+  assert.ok(!JSON.stringify(body).includes('Real Person'));
+  // export carries settings.alias; SET_FROM applies it (and only a string; empty clears)
+  const exp = JSON.parse(w.eval('JSON.stringify(fullProfile())'));
+  assert.equal(exp.settings.alias, 'SolarSam');
+  assert.equal(exp.settings.agent, 'Real Person');
+  w.eval("SET_FROM({alias:'ImportedAlias'})");
+  assert.equal(w.eval('SET.alias'), 'ImportedAlias');
+  w.eval("SET_FROM({alias:123})");
+  assert.equal(w.eval('SET.alias'), 'ImportedAlias'); // non-string ignored
+  w.eval("SET_FROM({alias:''})");
+  assert.equal(w.eval('SET.alias'), ''); // explicit empty clears
+  w.eval("SET_FROM({})");
+  assert.equal(w.eval('SET.alias'), ''); // absent keeps local
+  // the daily popup prefills the alias, never the real name
+  w.eval("SET.alias='DailyAlias';store.set('agentNameDay','');showAgentName()");
+  assert.equal(w.document.getElementById('anName').value, 'DailyAlias');
 });

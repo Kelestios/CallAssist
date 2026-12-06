@@ -34,9 +34,9 @@ try {
   page.on('console', m => { if (m.type() === 'error' && !/AudioContext|autoplay|Failed to load resource/i.test(m.text())) errors.push(m.text()); });
   await page.goto('http://localhost:8000/', { waitUntil: 'load' });
   await wait(500);
-  await page.evaluate(() => { store.set('introSeen', true); store.set('themePickDay', dayKey()); store.set('agentNameDay', dayKey()); document.getElementById('gSkip').click(); CAL.url = 'https://booking.example.com/widget/bookings/test-campaign'; saveCal(); });
+  await page.evaluate(() => { store.set('introSeen', true); store.set('themePickDay', dayKey()); store.set('agentNameDay', dayKey()); SET.alias='E2E'; saveSet(); document.getElementById('gSkip').click(); CAL.url = 'https://booking.example.com/widget/bookings/test-campaign'; saveCal(); });
   await wait(1400);
-  await page.evaluate(() => { const i = document.getElementById('intro'); if (i) i.hidden = true; activate('builtin'); SET.agent = 'E2E Agent'; saveSet(); MIND[0].t = 'SHARED TILE'; saveMind(); renderMind(); });
+  await page.evaluate(() => { const i = document.getElementById('intro'); if (i) i.hidden = true; activate('builtin'); SET.agent = 'E2E Agent'; SET.alias = 'E2E'; saveSet(); MIND[0].t = 'SHARED TILE'; saveMind(); renderMind(); });
 
   // token through the real Explore input
   await page.evaluate(() => document.getElementById('btnExplore').click());

@@ -39,20 +39,20 @@ try {
   page.on('pageerror', e => errors.push(e.message));
   page.on('console', m => { if (m.type() === 'error' && !/AudioContext|autoplay|Failed to load resource/i.test(m.text())) errors.push(m.text()); });
 
-  // FIRST VISIT: no seeds — the daily sequence must run name -> theme -> intro
+  // FIRST VISIT: no seeds — the daily sequence must run alias -> theme -> intro
   await page.goto('http://localhost:8000/', { waitUntil: 'load' });
   await wait(500);
   await page.evaluate(() => { CAL.url = 'https://booking.example.com/widget/bookings/test-campaign'; saveCal(); document.getElementById('gSkip').click(); });
   await wait(1400);
   ok('name step shows first (theme + intro still hidden)', await page.evaluate(() => !document.getElementById('agentNamePop').hidden && document.getElementById('themePick').hidden && document.getElementById('intro').hidden));
-  ok('name prefilled from the persisted value (Joe)', await page.evaluate(() => document.getElementById('anName').value === 'Joe'));
+  ok('alias empty on first visit (never prefilled from the real name)', await page.evaluate(() => document.getElementById('anName').value === ''));
   ok('name input focused for real typing', await page.evaluate(() => document.activeElement === document.getElementById('anName')));
-  // REAL keyboard: select-all + type a new name, then confirm
+  // REAL keyboard: select-all + type an alias, then confirm
   await page.keyboard.press('Control+a');
-  await page.keyboard.type('Maria Agent');
+  await page.keyboard.type('Maria');
   await page.evaluate(() => document.getElementById('anGo').click());
   await wait(250);
-  ok('confirm persists SET.agent + Settings stays in sync', await page.evaluate(() => SET.agent === 'Maria Agent' && document.getElementById('agentName').value === 'Maria Agent' && JSON.parse(localStorage.getItem('gceleste.v24.set')).agent === 'Maria Agent'));
+  ok('confirm persists SET.alias + Settings sync; real name untouched', await page.evaluate(() => SET.alias === 'Maria' && SET.agent === 'Joe' && document.getElementById('agentAlias').value === 'Maria' && JSON.parse(localStorage.getItem('gceleste.v24.set')).alias === 'Maria'));
   ok('chain: theme picker follows the name step', await page.evaluate(() => document.getElementById('agentNamePop').hidden && !document.getElementById('themePick').hidden));
   await page.evaluate(() => document.getElementById('tpSkip').click());
   await wait(250);
@@ -60,29 +60,29 @@ try {
   await page.evaluate(() => document.getElementById('inDismiss').click());
   ok('agentNameDay marked done', await page.evaluate(() => JSON.parse(localStorage.getItem('gceleste.v24.agentNameDay')) === dayKey()));
 
-  // RELOAD: once/day — no name step, no theme picker; the name survives
+  // RELOAD: once/day — no name step, no theme picker; the alias survives
   await page.reload({ waitUntil: 'load' });
   await wait(1500);
   ok('reload: daily steps stay dismissed', await page.evaluate(() => document.getElementById('agentNamePop').hidden && document.getElementById('themePick').hidden && document.getElementById('gate').hidden));
-  ok('reload: persisted name survives', await page.evaluate(() => SET.agent === 'Maria Agent'));
+  ok('reload: persisted alias survives', await page.evaluate(() => SET.alias === 'Maria'));
 
-  // NEW DAY (simulated): returning visitor gets the step PREFILLED; Esc keeps the name
+  // NEW DAY (simulated): returning visitor gets the step PREFILLED; Esc keeps the alias
   await page.evaluate(() => store.set('agentNameDay', '2000-01-01'));
   await page.reload({ waitUntil: 'load' });
   await wait(1500);
-  ok('new day: step returns prefilled with the stored name', await page.evaluate(() => !document.getElementById('agentNamePop').hidden && document.getElementById('anName').value === 'Maria Agent'));
+  ok('new day: step returns prefilled with the stored alias', await page.evaluate(() => !document.getElementById('agentNamePop').hidden && document.getElementById('anName').value === 'Maria'));
   await page.keyboard.press('Escape');
   await wait(250);
-  ok('Esc keeps the stored name + marks the day done', await page.evaluate(() => document.getElementById('agentNamePop').hidden && SET.agent === 'Maria Agent' && JSON.parse(localStorage.getItem('gceleste.v24.agentNameDay')) === dayKey()));
+  ok('Esc keeps the stored alias + marks the day done', await page.evaluate(() => document.getElementById('agentNamePop').hidden && SET.alias === 'Maria' && JSON.parse(localStorage.getItem('gceleste.v24.agentNameDay')) === dayKey()));
   await page.evaluate(() => { const t = document.getElementById('themePick'); if (!t.hidden) document.getElementById('tpSkip').click(); });
   await wait(200);
   await page.evaluate(() => { activate('builtin'); });
 
-  // RECORD-AS field on the master row, prefilled from the daily name (first word)
+  // RECORD-AS field on the master row, prefilled from the daily alias
   await page.evaluate(() => document.getElementById('btnBookCal').click());
   await wait(250);
   ok('Record-as field sits next to the master checkbox', await page.evaluate(() => !!document.getElementById('bookRecFirst').closest('.recHead') && !!document.getElementById('bookRecord').closest('.recHead')));
-  ok('prefilled Maria (first word of the persisted name)', await page.evaluate(() => document.getElementById('bookRecFirst').value === 'Maria'));
+  ok('prefilled Maria (the persisted alias)', await page.evaluate(() => document.getElementById('bookRecFirst').value === 'Maria'));
   await page.evaluate(() => document.getElementById('bookRecAsFile').click());
   ok('file mode: field shows the file name, read-only', await page.evaluate(() => document.getElementById('bookRecFirst').value === 'Agent 1' && document.getElementById('bookRecFirst').readOnly));
   await page.evaluate(() => document.getElementById('bookRecAsAgent').click());
@@ -110,8 +110,8 @@ try {
   await book(ctx, page);
   ok('signed-out: popup shows with the exact claim', await page.evaluate(() => !document.getElementById('recSignPop').hidden && WO24.handoff.status === 'offline'));
   const claim = await page.evaluate(() => document.getElementById('recSignClaim').textContent);
-  ok('claim lists exactly the consented parts + identity', claim.includes('your first name (Maria)') && claim.includes('Assembly script') && claim.includes('Objections') && claim.includes('Prospect Mind/Stage tiles') && claim.includes('Agent name \u201cMaria\u201d'));
-  ok('claim: never qualifier answers or customer details', /never qualifier answers or customer details/i.test(claim));
+  ok('claim lists exactly the consented parts + identity', claim.includes('your alias (Maria)') && claim.includes('Assembly script') && claim.includes('Objections') && claim.includes('Prospect Mind/Stage tiles') && claim.includes('Agent alias \u201cMaria\u201d'));
+  ok('claim: never real name, qualifier answers or customer details', /never your real name, qualifier answers or customer details/i.test(claim));
   await page.keyboard.press('Escape'); await wait(200);
   ok('Esc dismiss keeps the honest offline status', await page.evaluate(() => document.getElementById('recSignPop').hidden && WO24.handoff.status === 'offline'));
 
@@ -139,7 +139,7 @@ try {
   await wait(250);
   await page.evaluate(() => { document.getElementById('bookRecFirst').value = ''; document.getElementById('bookGo').click(); });
   await wait(300);
-  ok('empty agent name blocks the calendar + focuses the field', ctx.pages().length === 1 && await page.evaluate(() => document.activeElement === document.getElementById('bookRecFirst')));
+  ok('empty alias blocks the calendar + focuses the field', ctx.pages().length === 1 && await page.evaluate(() => document.activeElement === document.getElementById('bookRecFirst')));
   await page.evaluate(() => document.getElementById('bookCancel').click());
 
   // §3 regression

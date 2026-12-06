@@ -10,7 +10,7 @@ import { spawn } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import { createClient } from '@libsql/client';
 
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -19,11 +19,11 @@ const dbFile = path.join(os.tmpdir(), 'wo37-e2e-' + Date.now() + '.db');
 let pass = 0, fail = 0; const fails = [];
 const ok = (n, c) => { if (c) { pass++; console.log('PASS ' + n); } else { fail++; fails.push(n); console.log('FAIL ' + n); } };
 const wait = ms => new Promise(r => setTimeout(r, ms));
-const api = async p => (await fetch('http://localhost:8000' + p)).json();
-const db = createClient({ url: 'file:' + dbFile });
+const api = async p => (await fetch('http://localhost:8037' + p)).json();
+const db = createClient({ url: pathToFileURL(dbFile).href });
 const db1 = async (sql, ...args) => (await db.execute({ sql, args })).rows[0] || null;
 
-const server = spawn('node', ['server/local.mjs'], { cwd: root, env: { ...process.env, PORT: '8000', LIBSQL_URL: 'file:' + dbFile }, stdio: 'ignore' });
+const server = spawn('node', ['server/local.mjs'], { cwd: root, env: { ...process.env, PORT: '8037', LIBSQL_URL: pathToFileURL(dbFile).href }, stdio: 'ignore' });
 await wait(1200);
 const browser = await chromium.launch({ headless: true, executablePath: EXE, args: ['--no-sandbox'] });
 const FIXTURE = '<html><body><h1>BOOKING FIXTURE (no submission)</h1></body></html>';
@@ -34,7 +34,7 @@ async function newDevice(ctx) {
   const errors = [];
   page.on('pageerror', e => errors.push(e.message));
   page.on('console', m => { if (m.type() === 'error' && !/AudioContext|autoplay|Failed to load resource/i.test(m.text())) errors.push(m.text()); });
-  await page.goto('http://localhost:8000/', { waitUntil: 'load' });
+  await page.goto('http://localhost:8037/', { waitUntil: 'load' });
   await wait(500);
   await page.evaluate(s => { eval('(' + s + ')()'); document.getElementById('gSkip').click(); }, seed.toString());
   await wait(1400);
@@ -65,9 +65,9 @@ try {
   await page.evaluate(() => document.getElementById('btnScore').click());
   await wait(500);
   ok('claim form shows the privacy explanation', await page.evaluate(() => /never your real name/i.test(document.getElementById('sbAuthCard').textContent) && /not.*booked appointment/i.test(document.getElementById('sbAuthCard').textContent)));
-  // REAL keyboard claim
+  // Exact input target; keyboard-only Enter claim is covered on device C
   await page.evaluate(() => document.getElementById('sbUser').focus());
-  await page.keyboard.type('E2E_Alice');
+  await page.locator('#sbUser').fill('E2E_Alice');
   await page.evaluate(() => document.getElementById('sbClaimBtn').click());
   await wait(700);
   const code = await page.evaluate(() => document.getElementById('sbCodeVal').textContent);
@@ -137,7 +137,7 @@ try {
   await page.evaluate(() => document.getElementById('btnScore').click());
   await wait(400);
   await page.evaluate(() => document.getElementById('sbSignUser').focus());
-  await page.keyboard.type('E2E_Alice');
+  await page.locator('#sbSignUser').fill('E2E_Alice');
   await page.evaluate(() => document.getElementById('sbSignCode').focus());
   await page.keyboard.type(code);
   await page.keyboard.press('Enter'); // keyboard-friendly sign-in
@@ -216,7 +216,7 @@ try {
   /* ── mobile UX ── */
   const mob = await ctxC.newPage();
   await mob.setViewportSize({ width: 390, height: 844 });
-  await mob.goto('http://localhost:8000/', { waitUntil: 'load' });
+  await mob.goto('http://localhost:8037/', { waitUntil: 'load' });
   await wait(500);
   await mob.evaluate(s => { eval('(' + s + ')()'); document.getElementById('gSkip').click(); }, seed.toString());
   await wait(1400);
@@ -242,7 +242,7 @@ try {
   const rawCode = code.replace(/-/g, '');
   ok('raw recovery code never stored', !dump.includes(rawCode));
   for (const p of ['/api/handoff', '/api/leaderboard?campaign=agent1', '/api/script?id=vx', '/api/publish', '/api/auth/me']) {
-    const r = await fetch('http://localhost:8000' + p, { method: p.includes('handoff') || p.includes('publish') ? 'POST' : 'GET' });
+    const r = await fetch('http://localhost:8037' + p, { method: p.includes('handoff') || p.includes('publish') ? 'POST' : 'GET' });
     ok('retired: ' + p + ' → 410', r.status === 410);
   }
   ok('legacy tables untouched (no writes, no deletes)', Number((await db1('SELECT COUNT(*) c FROM script_versions')).c) === 0 && Number((await db1('SELECT COUNT(*) c FROM leaderboard_entries')).c) === 0);

@@ -37,6 +37,8 @@ CallAssist/
 
 ## 2. Current implementation (feature inventory)
 
+**WO38 feature branch (not merged):** opt-in versioned team pitches, explicit share-only review, owner-only replace/unshare, operator-approved nickname membership, subset loads into isolated local drafts. Public WO37 board/scoring stays unchanged. Production flag defaults off. See [WO38_OPERATIONS.md](WO38_OPERATIONS.md) for exact field contract, migrations, preview blockers and approval gates.
+
 Desk & layout
 - Desktop call desk: stage rail + script card, objections desk, qualifiers panel, live panel, settings panel, callback log, onboarding gate, Quick intro / ✨ Features popups (shared premium rule set: 90vh card, centered bold titles, hover emboss, `popRip` water-ripple border).
 - Collapsible everything: objection-desk title/badge click collapses; live-panel title click collapses; topbar nine-button group collapses via ▶️/🫲 (expanded on every load, not persisted); Settings collapses to an amber vertical rail; Qualifiers width drag-resizable (`#qualDivider`, persisted). The 📜 Scripts & Profiles pill sits **first in the topbar button group, immediately before ✎ Edit script** (WO26) and stays visible when the group collapses (collapse hides `.btn` only).
@@ -110,6 +112,8 @@ Standard regression suite for ANY change (cheap, catches most breakage):
 
 ## 4. Pitfalls, challenges and bottlenecks (learned the expensive way — read before coding)
 
+- WO38: never treat a production version URL or repository preview binding as isolation proof; verify the actual preview DB name AND ID before writes. Pitch tables require explicit migration, never HTTP initialization. Unknown nested fields are rejected. Screening is fallible; exact manual copy review is required. Unsharing cannot recall saved drafts. Legacy CREATE statements still recreate retired tables; no cleanup drops yet.
+
 App architecture traps:
 1. **Duplicate `@keyframes` names silently replace each other.** WO16 found two `rip` definitions degrading the click ripple (renamed `ripClick`). Grep `@keyframes <name>` before adding any animation.
 2. **ID-level CSS out-specifies class rules.** The left field drawer stayed off-screen because `#fieldDrawer`'s closed transform beat `.drawer.open`; it needs an explicit `#fieldDrawer.open` override. Same class of bug: the generic `.empty` rule leaked onto `.tok.empty` chips (WO7a) — restate properties at higher specificity.
@@ -135,6 +139,8 @@ App architecture traps:
 22. **Daily alias step + claimed username (WO35/36/37).** The daily sequence is `maybeAgentName` → `maybeThemePick` → `maybeIntro`; **real-browser harnesses must seed `store 'agentNameDay'`** (like `introSeen`/`themePickDay`) or the alias modal swallows real mouse input. `SET.alias` is a LOCAL display alias (never the real call name `SET.agent`, which drives tokens + the Setter prefill and never uploads); the PUBLIC identity is the username claimed on the scoreboard — the alias prefills the claim only if it fits `[A-Za-z0-9_-]{3,24}`. Booking-flow harnesses no longer need an alias seed: signed-out opens work (they just award no point); scoreboard harnesses claim/sign in through the UI or API.
 
 ## 5. Testing — recipes and harness pitfalls (saves the most credits)
+
+- WO38: `npm test` also runs `tests-wo38/` API + mocked-DOM cases. `node tests-live/wo38-e2e.mjs [chrome-executable]` uses local port 8038, temporary D1 shim, synthetic approved accounts and fake calendar. Existing browser suites use 8037/8024. Windows temp paths need `pathToFileURL`; auth inputs use exact field locators. No Cloudflare proof is inferred from these tests.
 
 Two layers, always distinguished in the change log: **mocked jsdom checks** (logic/model/DOM) and **REAL Chromium checks** (layout, computed styles, real keyboard/mouse/drags/downloads/reloads). jsdom proves nothing about animation, geometry, microphone or network. Harnesses live in ephemeral sandboxes (`/tmp/...`) and do not survive between sessions — recreate them from these recipes instead of searching for old files.
 
@@ -178,6 +184,8 @@ HTML / localhost / Cloudflare: the core desk needs no server; a local HTTP origi
 
 ## 7. Pending work and known limits (NOT a backlog to implement unprompted)
 
+- WO38 staged only: Wrangler authentication, production aggregate SELECT baseline, actual preview binding proof/migration/remote acceptance pending. No merge/prod migration/enablement without approval. Team approval is operator SQL after out-of-band nickname verification; no public self-enrollment. Editor is share-only JSON; local draft cap 30, directory cap 1000. Legacy cleanup is a separate approval process, not included in WO38.
+
 - **WO37 (merged + deployed via PR #11):** calendar-opens scoreboard revamp — live on prod; `score_*` self-ensured (additive); no secrets needed; legacy `AGENT_TOKENS`/`INVITE_CODES` now unused (removal optional, post-review). Rollback = revert the merge (legacy API returns; `score_*` tables remain unused; no destructive step). **Legacy-data cleanup is a SEPARATE reviewed step** (export then DROP legacy tables + remove their schema statements) — until then legacy rows stay in prod D1, unread/unwritten by the API. Usernames fixed in v1; lost code + lost sessions = no recovery; counts client-reported (not for payroll); no pruning job; top-100 board rows. Real-browser booking→count on the edge / live HighLevel / mic / touch unverified (post-merge read-only probes only).
 
 - **WO36/WO35 (merged + deployed, SUPERSEDED by WO37 once approved):** daily alias step + alias-only leaderboard identity. WO37 keeps the daily step as a LOCAL display alias and replaces the public identity with the claimed username; the Record-as/consent/claim surfaces are removed.
@@ -211,6 +219,7 @@ A separate Windows setup was previously tested: Whisper STT at `http://localhost
 
 | WO | Merged | Commit | One-line summary |
 | --- | --- | --- | --- |
+| 38 | **Not merged** | feature branch | Try this pitch: versioned opt-in team library, approved membership, exact copy review, subset local drafts; production disabled; local tests and rollout/cleanup gates in WO38_OPERATIONS.md |
 | 37 | 2026-12-07 | `de758d8` (PR #11 merge; impl `172998d`, base `dfad5ec`) | Leaderboard revamp: ONE calendar-opens scoreboard (claimed unique usernames + one-time recovery codes, score sessions/CSRF, idempotent opens, Manila Monday weeks, This Week/All Time + top3 + Your Rank); legacy Explore script-sharing + handoff/consent retired (routes 410, tables untouched); strict allowlists + privacy audits; 36 Node + 43 WO37 + 11 WO24 real-browser checks (local D1-emulated); auto-deployed |
 | 36 | 2026-12-06 | `52a0146` (PR #10 merge; impl `608caf3`, base `129e067`) | Agent ALIAS only: daily popup asks a public alias (`SET.alias`, never prefilled from the real name); leaderboard/consent/claim/badge carry the alias; private `SET.agent` keeps calls + Setter prefill and never uploads; `settings.alias` export/import; 55 Node + 20 WO36 + 29 WO35 + 23 WO34 + 31 WO33 + 18 WO32 + 13 WO24 real-browser checks (local D1-emulated); auto-deployed |
 | 35 | 2026-12-06 | `3e26c35` (PR #9 merge; impl `29786c5`, base `f889737`) | Daily Agent Name step (name → theme → intro, prefilled/persisted browser-locally, Esc keeps stored name) · recSignPop claims exactly what the pending handoff records (opaque/contentless honest) · ONE Record-as field + Agent/File toggle next to the consent master (file mode read-only = profile name); 54 Node + 29 WO35 + 23 WO34 + 31 WO33 + 18 WO32 + 13 WO24 real-browser checks (local D1-emulated); auto-deployed |

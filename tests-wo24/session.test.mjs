@@ -7,12 +7,12 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import { apiRouter, _resetSchemaFlag, ensureSchema, SCHEMA_SQL, sha256Hex, SCORE_COOKIE, normCode } from '../worker-api.js';
 import { d1Shim } from '../server/d1-shim.mjs';
 
 const dbFile = path.join(os.tmpdir(), 'wo37-sess-' + Date.now() + '.db');
-const env = { DB: d1Shim('file:' + dbFile) };
+const env = { DB: d1Shim(pathToFileURL(dbFile).href) };
 
 async function call(method, url, body, headers, origin = 'http://localhost') {
   const request = new Request(origin + url, {

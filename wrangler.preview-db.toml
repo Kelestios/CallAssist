@@ -1,0 +1,8 @@
+# WO38 migration target ONLY. Never use this file to deploy a Worker.
+# Verify actual preview deployment binding independently before any remote writes.
+name = "callassist-wo38-preview-migrations"
+compatibility_date = "2026-12-05"
+[[d1_databases]]
+binding = "DB"
+database_name = "callassist-preview-db"
+database_id = "a232af4f-6fb7-4aae-9d18-057a20133aca"

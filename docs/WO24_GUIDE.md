@@ -1,5 +1,21 @@
 # WO24 guide — booking handoff, leaderboard, Pastebin: behavior, privacy, setup, acceptance
 
+> **WO36 ADDENDUM (2026-12-06, PR open — NOT merged):**
+> the public leaderboard identity is now an **AGENT ALIAS — never the real name**. The daily
+> popup ("👤 Who's on the desk today?") asks **AGENT ALIAS** only (new browser-global `SET.alias`,
+> default empty — a first visit is never prefilled from the real call name; ✓ Use this alias /
+> Enter persists, Esc / Keep stored alias keeps it). Settings gains **"AGENT ALIAS — PUBLIC
+> LEADERBOARD ONLY"** beside the (now labeled PRIVATE) call-name field. The Record-as agent mode,
+> the consented "Your alias" item, the entry label, the popup claim ("your alias (X) … keyed as
+> Agent alias … — never your real name, qualifier answers or customer details") and the board
+> badge ("alias") all draw from the alias. The private `SET.agent` still drives on-call tokens,
+> the call sheet and the HighLevel **Setter Name** prefill — it is **never sent to the
+> shared-scripts server and never prefills anything public**. `settings.alias` exports/imports
+> with the campaign file. Wire keys (`recordAs`/`firstName`) + server validation unchanged;
+> file mode unchanged. An alias is self-chosen display identity (structural separation, not
+> content moderation). The prod board was empty at change time — no public real-name entries
+> existed to scrub. No server changes, no migrations, no new secrets.
+
 > **WO35 ADDENDUM (2026-12-06, merged via PR #9 + auto-deployed):**
 > every day's first visit now runs a **name → theme → intro** sequence: a premium **"👤 Who's on
 > the desk today?"** popup asks the Agent Name (prefilled from the persisted `SET.agent`,

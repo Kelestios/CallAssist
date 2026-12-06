@@ -1,6 +1,6 @@
 # WO24 guide — booking handoff, leaderboard, Pastebin: behavior, privacy, setup, acceptance
 
-> **WO37 ADDENDUM (2026-12-07, LOCAL branch `wo37-scoreboard` — NOT pushed/merged/deployed; STOP FOR REVIEW):**
+> **WO37 ADDENDUM (2026-12-07, merged via PR #11 + auto-deployed):**
 > the leaderboard is now ONE global **calendar-opens scoreboard** — the script-sharing directory
 > (Explore preview/Load/Share/publish/paste-import), the handoff-content consent flow and the
 > open-enrollment/bearer auth are **RETIRED** (their routes answer 410; legacy D1 tables are kept

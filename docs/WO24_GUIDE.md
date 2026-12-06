@@ -1,5 +1,25 @@
 # WO24 guide — booking handoff, leaderboard, Pastebin: behavior, privacy, setup, acceptance
 
+> **WO37 ADDENDUM (2026-12-07, LOCAL branch `wo37-scoreboard` — NOT pushed/merged/deployed; STOP FOR REVIEW):**
+> the leaderboard is now ONE global **calendar-opens scoreboard** — the script-sharing directory
+> (Explore preview/Load/Share/publish/paste-import), the handoff-content consent flow and the
+> open-enrollment/bearer auth are **RETIRED** (their routes answer 410; legacy D1 tables are kept
+> untouched, neither read nor written; a separate reviewed cleanup plan lives in CHANGELOG WO37).
+> **Identity:** claim a unique public username (`[A-Za-z0-9_-]{3,24}`, case-insensitive, no emails —
+> a nickname, not a real name); a high-entropy **recovery code is shown ONCE** (only its hash is
+> stored). A new device needs username + code; typing a claimed username alone never signs in or
+> scores. Persistent revocable HttpOnly/SameSite session cookie + CSRF + rate limits; the scoring
+> account comes from the session only. **Counting:** +1 per deliberate calendar launch (cancel /
+> missing link / blocked popup / refresh never count; double-clicks guarded; retries reuse one
+> random event id; a later deliberate reopen counts again). Signed out or scoring failure → the
+> calendar still opens, honestly "point not recorded"; no backfill; opens ≠ booked appointments.
+> **Board:** This Week / All Time tabs, top-three panel, ranked list (alias + rank + opens only),
+> Your Rank, one global cutoff **Monday 00:00 Asia/Manila**, stable tie rule. The scoreboard stores
+> ONLY alias + counts + auth verifiers + minimal event ids/timestamps — never real names, emails,
+> calendar URLs, campaign/profile names, customer data, scripts or transcripts. The WO24 booking
+> prefill/mapping below STILL APPLIES (the private handoff to the provider is preserved); the
+> WO32–WO36 addenda below are HISTORICAL (superseded once WO37 is approved + deployed).
+
 > **WO36 ADDENDUM (2026-12-06, merged via PR #10 + auto-deployed):**
 > the public leaderboard identity is now an **AGENT ALIAS — never the real name**. The daily
 > popup ("👤 Who's on the desk today?") asks **AGENT ALIAS** only (new browser-global `SET.alias`,

@@ -86,3 +86,40 @@ CREATE INDEX IF NOT EXISTS idx_events_version ON handoff_events(version_id);
 CREATE INDEX IF NOT EXISTS idx_versions_campaign ON script_versions(campaign_key);
 CREATE INDEX IF NOT EXISTS idx_sessions_expiry ON sessions(expires_at);
 CREATE INDEX IF NOT EXISTS idx_entries_week ON leaderboard_entries(campaign_key, week_start);
+
+-- WO37: CALENDAR-OPENS scoreboard (fresh tables — nothing links to legacy rows; the
+-- legacy tables above are RETIRED: kept for review/cleanup, never read or written by
+-- the API, and no production data is deleted by this change).
+-- score_accounts: opaque internal id + chosen public username (case-insensitive
+-- uniqueness via username_key) + SHA-256 verifier of the one-time recovery code.
+-- No real names, emails, calendar URLs, campaign/profile names or customer data.
+CREATE TABLE IF NOT EXISTS score_accounts (
+  id TEXT PRIMARY KEY,
+  username TEXT NOT NULL,
+  username_key TEXT NOT NULL UNIQUE,
+  code_hash TEXT NOT NULL,
+  created_at INTEGER NOT NULL
+);
+
+-- WO37: persistent revocable sessions. id = SHA-256 of the opaque HttpOnly cookie id;
+-- csrf = double-submit token; server-side expiry. Account derived from the row only.
+CREATE TABLE IF NOT EXISTS score_sessions (
+  id TEXT PRIMARY KEY,
+  account_id TEXT NOT NULL,
+  csrf TEXT NOT NULL,
+  created_at INTEGER NOT NULL,
+  expires_at INTEGER NOT NULL
+);
+
+-- WO37: one row per deliberate calendar launch. event_id PK = atomic idempotency
+-- (retries with the same id never increment). week_start = Monday 00:00 Asia/Manila.
+CREATE TABLE IF NOT EXISTS score_events (
+  event_id TEXT PRIMARY KEY,
+  account_id TEXT NOT NULL,
+  week_start INTEGER NOT NULL,
+  created_at INTEGER NOT NULL
+);
+
+CREATE INDEX IF NOT EXISTS idx_score_events_week ON score_events(week_start, account_id);
+CREATE INDEX IF NOT EXISTS idx_score_events_account ON score_events(account_id);
+CREATE INDEX IF NOT EXISTS idx_score_sessions_expiry ON score_sessions(expires_at);

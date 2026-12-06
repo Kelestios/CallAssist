@@ -1,5 +1,26 @@
 # WO24 guide — booking handoff, leaderboard, Pastebin: behavior, privacy, setup, acceptance
 
+> **WO35 ADDENDUM (2026-12-06, PR open — NOT merged):**
+> every day's first visit now runs a **name → theme → intro** sequence: a premium **"👤 Who's on
+> the desk today?"** popup asks the Agent Name (prefilled from the persisted `SET.agent`,
+> editable; ✓ That's me / Enter persists browser-locally, Esc / Keep stored name keeps it).
+> The name is **display identity only — never authentication, never a secret**; it is the ONE
+> value behind Settings → Agent name, the preflight first-name prefill and the Record-as field.
+> In the booking preflight the **Record as field + Agent name / File name switch moved UP next
+> to the "Record to 🏆 leaderboard" master checkbox** (one field, no drifting copies): agent mode
+> = editable first name (required, implies name consent); file mode = the profile/file name,
+> **read-only** (the server keys the entry by the campaign title, so the field cannot drift from
+> server truth). `firstName` is sent only in agent mode; the optional "User's name" item always
+> means the agent's first name (from `SET.agent` in file mode). Wire payload + server validation
+> unchanged. The post-booking **"🏆 Record this handoff"** popup now claims EXACTLY what this
+> pending handoff records — derived from the stored payload + recordAs/firstName (e.g. "Only your
+> first name (Maria), Assembly script, Objections, Prospect Mind/Stage tiles are recorded, keyed
+> as Agent name “Maria” — never qualifier answers or customer details"); opaque records say
+> "no name, no script content, no board entry", contentless consented records say identity-only.
+> One-click Record / ✕ / Esc / backdrop / retry-same-event semantics unchanged. Terms updated.
+> New browser-local store key `agentNameDay` (daily gate, like `themePickDay`) — real-browser
+> harnesses must seed it. No server changes, no migrations, no new secrets.
+
 > **WO34 ADDENDUM (2026-12-06, merged via PR #8 + auto-deployed):**
 > the leaderboard is now **weekly (Friday 00:00 → Thursday 24:00, America/Los_Angeles)** and
 > **identity-keyed**: the booking consent asks the **Agent first name** (prefilled from Settings)

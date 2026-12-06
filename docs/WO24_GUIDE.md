@@ -1,6 +1,6 @@
 # WO24 guide — booking handoff, leaderboard, Pastebin: behavior, privacy, setup, acceptance
 
-> **WO36 ADDENDUM (2026-12-06, PR #10 open — NOT merged):**
+> **WO36 ADDENDUM (2026-12-06, merged via PR #10 + auto-deployed):**
 > the public leaderboard identity is now an **AGENT ALIAS — never the real name**. The daily
 > popup ("👤 Who's on the desk today?") asks **AGENT ALIAS** only (new browser-global `SET.alias`,
 > default empty — a first visit is never prefilled from the real call name; ✓ Use this alias /

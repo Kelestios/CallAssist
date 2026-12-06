@@ -1,6 +1,6 @@
 # WO38 — Try this pitch: review and operations
 
-Status: feature branch only; NOT merged or production-enabled. Production gate defaults to `PITCH_SHARING_ENABLED="false"`. No production migration, membership change, secret removal, export, or table drop has been performed.
+Status: [draft PR #12](https://github.com/Kelestios/CallAssist/pull/12), feature branch `feat/wo38-try-this-pitch`; NOT merged or production-enabled. Production gate defaults to `PITCH_SHARING_ENABLED="false"`. No production migration, membership change, secret removal, export, or table drop has been performed.
 
 ## What is stored and who can read it
 
@@ -23,7 +23,7 @@ Viewers select any subset and save a separate browser-local `pitchDrafts` entry 
 
 Cloudflare's authenticated dashboard showed active production version `638d364a`, 100% Ready, linked build revision `17ba6ff8dfa96ab51702dee6bb2f551b5ad096a8` (current main at start). Production DB binding confirmed as `callassist-db`, ID `1f9a3fb1-0152-405f-8f80-382683ae9421`.
 
-The repository preview target is `callassist-preview-db`, ID `a232af4f-6fb7-4aae-9d18-057a20133aca`. Dashboard Previews Base showed **No connected bindings**. Repository configuration alone is NOT proof of isolation. Before any remote test write, inspect the actual branch preview's DB binding and require that exact name AND ID. Stop remote tests if absent, ambiguous or production-bound.
+The repository preview target is `callassist-preview-db`, ID `a232af4f-6fb7-4aae-9d18-057a20133aca`. Previews Base initially showed no bindings, but the ACTUAL branch preview settings/overview subsequently confirmed `DB -> callassist-preview-db` with that exact ID and `PITCH_SHARING_ENABLED=true`. This proof preceded every remote test write. Repository configuration alone is not isolation proof. Stop remote tests if the actual binding is absent, ambiguous or production-bound.
 
 Wrangler 4.171.0 `whoami` reported unauthenticated; neither Cloudflare environment variable was present. Required production `--remote` SELECT aggregate audit is therefore pending. Existing browser access does not authenticate Wrangler. Smallest setup: local `npx wrangler login`; do not paste credentials into chat. No production API smoke route was called: WO37 runs `ensureSchema` before every API route and the board writes rate limits, so even GET/retired route probes are not read-only. Static `/` was fetched without executing JavaScript: HTTP 200, WO37 marker present, body matches main index.html ignoring line endings.
 
@@ -35,6 +35,8 @@ Wrangler 4.171.0 `whoami` reported unauthenticated; neither Cloudflare environme
    This file targets only the preview DB. Do not use it to deploy. Never use the production binding to test migrations.
 3. Use synthetic scoreboard nicknames, separate sessions, two teams plus unapproved account. Insert membership only in verified preview. Test publish, exact version replace, selected subset, active-draft/global-setting isolation, public board absence, CSRF, cross-team denial, stale preview after unshare, exclusion/screening, owner/viewer revocation, and unchanged session-derived scoring. Use an intercepted fake calendar, no real bookings. Do not publish real profiles.
 4. Record deployed revision, preview URL, runtime binding proof, migration success and test results here/PR. Remote verification is a release prerequisite; local shim tests are not Cloudflare proof.
+
+Completed preview evidence: [branch preview](https://feat-wo38-try-this-pitch-callassist.lililil.workers.dev/), version `d4789192`, build `0a1374da-d018-4137-895e-64999f5d8e52`, Git revision `da0a6f1e68863959e5b8f5c5bd761d139faf8c5c`. Actual branch runtime binding/name/ID and true feature flag were verified in Cloudflare before writes. Because Wrangler was unauthenticated, the equivalent additive SQL was applied through the existing authenticated dashboard console to the verified preview DB, with success response. WO37 tables self-initialized on synthetic preview account claims. Three synthetic accounts received preview-only membership; a fourth remained unapproved. `tests-live/wo38-preview.mjs --verified-preview-db=a232af4f-6fb7-4aae-9d18-057a20133aca` passed 23 real edge/API/Chrome checks, with in-memory credentials and intercepted fake calendar. Test share was unshared; synthetic fixture accounts, version rows and two score events remain in PREVIEW only. No production records created.
 
 Operator approval SQL template (review concrete nickname/team/target before production use; parameterize in admin tooling):
 ```sql
@@ -66,4 +68,4 @@ First prepare a separate reviewed change removing only legacy CREATE statements 
 - Real Chrome: WO37 43/43 and preserved booking WO24 11/11; local server/D1 shim and fake provider only.
 - WO38 real Chrome: 15/15 two-user/cross-team/local-draft checks, synthetic accounts/fake calendar; screenshots in local artifacts (not production evidence).
 - Test harness portability: file URLs encode Windows temp paths; separate test ports avoid an existing port-8000 service; fill targets exact auth fields. No product auth/scoring behavior changed.
-- Cloudflare preview and production remote SELECT checks: BLOCKED on authentication/binding verification, not passed. No live provider submission tested or needed.
+- Cloudflare isolated preview: 23/23 passed on actual D1/edge plus real Chrome; approved binding proof and migration recorded above. Production `wrangler --remote` aggregate SELECT audit remains BLOCKED on local CLI authentication. No live provider submission tested or needed.

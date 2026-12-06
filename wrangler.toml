@@ -4,6 +4,12 @@ compatibility_date = "2026-12-05"
 workers_dev = true
 preview_urls = true
 
+[vars]
+PITCH_SHARING_ENABLED = "false"
+
+[previews.vars]
+PITCH_SHARING_ENABLED = "true"
+
 [assets]
 directory = "."
 binding = "ASSETS"

@@ -1417,6 +1417,15 @@ body.editing #btnEdit,body.editing #edDone{animation:wob .4s ease-in-out infinit
   #app.cine-in{animation:none!important;opacity:1!important;transform:none!important;filter:none!important}
 }
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+/* WO38 team-only copies; content is always text, never HTML. */
+#pitchPanel{border:1px solid var(--line);border-radius:10px;padding:12px;margin:12px 0}
+#pitchPanel[hidden],#pitchEditor[hidden],#pitchView[hidden]{display:none}
+.pitchChecks{display:flex;gap:12px;flex-wrap:wrap;margin:10px 0}
+.pitchChecks label{display:flex;gap:5px;align-items:center;font-size:12px}
+.pitchText{width:100%;min-height:180px;max-height:45vh;font:12px/1.5 monospace;white-space:pre-wrap;overflow:auto;overflow-wrap:anywhere}
+.pitchMeta{font-size:10px;color:var(--mut);display:block}
+.sbItem{flex-wrap:wrap}.pitchAction{margin-left:auto}
 </style>
 </head>
 <body data-theme="solar">
@@ -2041,7 +2050,7 @@ body.editing #btnEdit,body.editing #edDone{animation:wob .4s ease-in-out infinit
   </div>
 </div>
 
-<!-- WO37: Terms of use — the scoreboard collects a nickname + open counts ONLY -->
+<!-- WO37 + WO38: Terms of use — the scoreboard collects a nickname + open counts ONLY -->
 <div id="termsPop" hidden>
   <div class="inCard" role="dialog" aria-modal="true" aria-labelledby="termsTitle">
     <div class="inHead"><b id="termsTitle">📄 Terms of use — what this tool collects</b>
@@ -2059,6 +2068,7 @@ body.editing #btnEdit,body.editing #edDone{animation:wob .4s ease-in-out infinit
         <li>Booking URLs go <b>only to the booking destination you configured</b> (visible there, as the preflight lists). Nothing is sold or shared with advertisers.</li>
       </ul></div>
       <div class="inCol"><h4>🏆 How it is used</h4><ul>
+        <li><b>Optional team pitches:</b> approved teammates may explicitly publish an edited copy of reusable Script, Objections and Prospect Mind State definitions. This separate library stores versioned copies, never live prospect state/history. Screening can miss sensitive text; inspect your copy. Unsharing blocks new loads but cannot recall saved copies. Viewing/loading earns no points.</li>
         <li>The scoreboard ranks nicknames by <b>Calendar Opens</b>: This Week (one global cutoff — <b>Monday 00:00 Asia/Manila</b>) and All Time. Ties: the earlier account ranks first.</li>
         <li>A calendar open is a <b>deliberate launch of the booking page — not a confirmed appointment</b>, sale or conversion. Counts are client-reported and can be fabricated — indicative, <b>not for payroll</b>.</li>
         <li>Sign-in uses a persistent, revocable session cookie. Another device needs your <b>saved recovery code</b>; losing the code AND all signed-in devices means <b>no automatic recovery</b>.</li>
@@ -2204,6 +2214,34 @@ body.editing #btnEdit,body.editing #edDone{animation:wob .4s ease-in-out infinit
         <div class="bookRow"><button class="btn tiny sun" id="sbCodeDone">✓ I saved it</button></div>
       </div>
     </div>
+
+    <section id="pitchPanel" hidden aria-label="Team pitch sharing">
+      <b>Team pitches · optional</b>
+      <p class="exNote">Only approved teammates can view shared copies. Sharing is off until you explicitly publish. No prospect state/history is shared. Unsharing blocks new loads; it cannot recall copies already saved.</p>
+      <div class="bookRow"><button class="btn tiny" id="pitchPrepare">Prepare a share copy</button><button class="btn tiny" id="pitchUnshare" hidden>Unshare</button><button class="btn tiny" id="pitchRefresh">Refresh shares</button></div>
+      <p id="pitchStatus" class="exNote" role="status"></p>
+      <div id="pitchEditor" hidden>
+        <div id="pitchChecks" class="pitchChecks"></div>
+        <p class="exNote">Edit this share-only copy. Only the selected sections below will be published. Replace names, contact details, links and specifics with generic [NAME], [PHONE], [ADDRESS], [COMPANY] placeholders. Screening is not foolproof: review every line.</p>
+        <label for="pitchEdit">Share-only content (editable JSON)</label>
+        <textarea id="pitchEdit" class="pitchText" spellcheck="false"></textarea>
+        <button class="btn tiny" id="pitchReview">Review exact copy</button>
+        <pre id="pitchExact" class="pitchText" hidden></pre>
+        <button class="btn tiny sun" id="pitchPublish" hidden>Publish this exact copy</button>
+      </div>
+      <div id="pitchView" hidden>
+        <b id="pitchViewTitle"></b><div id="pitchLoadChecks" class="pitchChecks"></div>
+        <pre id="pitchPreview" class="pitchText"></pre>
+        <button class="btn tiny sun" id="pitchLoad">Load selected into a new local draft</button>
+      </div>
+    </section>
+    <details id="pitchDrafts"><summary>Local pitch drafts</summary>
+      <p class="exNote">Separate from your active desk. Edit here or create a new profile. Nothing replaces your current draft or global Prospect Stages.</p>
+      <div id="pitchDraftList"></div>
+      <div id="pitchDraftEditor" hidden><label for="pitchDraftText">Local draft content</label>
+      <textarea id="pitchDraftText" class="pitchText" spellcheck="false"></textarea>
+      <div class="bookRow"><button class="btn tiny" id="pitchDraftSave">Save local edits</button><button class="btn tiny" id="pitchDraftProfile">Create separate script profile</button><button class="btn tiny" id="pitchDraftMind">Apply draft Prospect Stages…</button></div></div>
+    </details>
     <div class="sbTabs" role="tablist" aria-label="Scoreboard range">
       <button class="sbTab on" id="sbTabWeek" role="tab" aria-selected="true">This Week</button>
       <button class="sbTab" id="sbTabAll" role="tab" aria-selected="false">All Time</button>
@@ -2213,7 +2251,7 @@ body.editing #btnEdit,body.editing #edDone{animation:wob .4s ease-in-out infinit
     <div id="sbTop3" aria-label="Top three"></div>
     <div id="sbList" aria-label="Rankings"></div>
     <div id="sbYou"></div>
-    <p class="exNote">A <b>calendar open</b> is a deliberate launch of your configured booking calendar — <b>not</b> a confirmed appointment, sale or conversion. Counts are client-reported and can be fabricated: indicative, <b>not for payroll</b>. No scripts or campaign data are shared here.</p>
+    <p class="exNote">A <b>calendar open</b> is a deliberate launch of your configured booking calendar — <b>not</b> a confirmed appointment, sale or conversion. Counts are client-reported and can be fabricated: indicative, <b>not for payroll</b>. The public scoreboard shares no scripts or campaign data. Approved teammates may separately opt in to team pitch sharing.</p>
   </div>
 </aside>
 
@@ -6005,7 +6043,7 @@ function sbRenderAuth(){
   /* convenience prefill from the LOCAL alias only if it fits the username charset */
   const a=String(SET.alias||'').trim();
   if(/^[A-Za-z0-9_-]{3,24}$/.test(a)&&!$('#sbUser').value)$('#sbUser').value=a}
- sbRenderYou()}
+ sbRenderYou();pitchRefresh()}
 function sbAuthFail(msg){$('#sbAuthErr').textContent=msg;toast(msg,'bad')}
 async function sbClaim(){
  const u=$('#sbUser').value.trim();
@@ -6039,7 +6077,7 @@ const sbMedal=r=>r===1?'🥇':r===2?'🥈':r===3?'🥉':'#'+r;
 function sbRender(){
  $('#sbTop3').innerHTML=SB.items.slice(0,3).map(it=>'<div class="sbPodium"><span class="md">'+sbMedal(it.rank)+'</span><span class="al">'+esc(it.alias)+'</span><span class="op">'+it.opens+' open'+(it.opens===1?'':'s')+'</span></div>').join('');
  $('#sbList').innerHTML=SB.items.map(it=>'<div class="sbItem'+(SB.username&&it.alias===SB.username?' me':'')+'"><span class="rk">'+sbMedal(it.rank)+'</span><span class="al">'+esc(it.alias)+'</span><span class="op">'+it.opens+'</span></div>').join('');
- sbRenderYou()}
+ sbRenderYou();pitchDecorate()}
 function sbRenderYou(){
  const el=$('#sbYou');if(!el)return;
  if(!SB.username){el.innerHTML='';return}
@@ -6052,7 +6090,7 @@ async function sbLoadBoard(){
   if(!r.ok||!j)throw new Error((j&&j.error)||('http-'+r.status));
   SB.items=j.items||[];SB.total=j.total||0;SB.loading=false;
   sbStatus(SB.items.length?'':'No opens recorded yet — be the first.');
-  sbRender();sbLoadRank()}
+  sbRender();sbLoadRank();pitchRefresh()}
  catch(e){SB.loading=false;SB.error=String(e.message||e);
   sbStatus('Scoreboard unavailable ('+SB.error+')');
   $('#sbTop3').innerHTML='';$('#sbList').innerHTML='<button class="btn tiny" id="sbRetry">↺ Retry</button>';
@@ -6201,6 +6239,117 @@ $('#sbRetryOpen').onclick=sbRetryOpen;
 $('#bookCopyPrivate').onclick=()=>{const t=qualCopyText();
  if(!t){toast('No qualifier answers to copy yet','warn');return}
  copyText(t)};
+
+/* WO38: browser copy of the shared validation contract (parity tested). */
+const PitchContract=(()=>{
+/* WO38. Separate, opt-in team library. No score writes, no legacy routes.
+   Migration is EXPLICIT; this module never creates tables on a request. */
+const PITCH_SECTIONS = ['script', 'objections', 'mind'];
+const PITCH_MAX_BYTES = 65536;
+const fail = (error, path = '') => { const e = new Error(error); e.path = path; throw e; };
+function obj(x, keys, p) {
+  if (!x || typeof x !== 'object' || Array.isArray(x)) fail('invalid-object', p);
+  if (Object.keys(x).some(k => !keys.includes(k))) fail('unexpected-field', p);
+}
+function arr(x, max, p, fn) {
+  if (!Array.isArray(x) || !x.length || x.length > max) fail('invalid-list', p);
+  return x.map((v, i) => fn(v, p + '.' + i));
+}
+function text(v, max, p, optional = false) {
+  if (v === undefined && optional) return '';
+  if (typeof v !== 'string' || v.length > max || (!optional && !v.trim())) fail('invalid-text', p);
+  if (/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/.test(v)) fail('invalid-text', p);
+  return v;
+}
+function line(x,p) { obj(x,['t','cue'],p); return {t:text(x.t,1500,p+'.t'),cue:text(x.cue,80,p+'.cue',true)}; }
+function branch(x,p) { obj(x,['label','say','cue'],p); return {label:text(x.label,100,p+'.label'),say:arr(x.say,12,p+'.say',(s,q)=>text(s,1500,q)),cue:text(x.cue,80,p+'.cue',true)}; }
+function validatePitch(raw) {
+  obj(raw,PITCH_SECTIONS,'content');
+  if (!Object.keys(raw).length) fail('select-a-section');
+  const out={};
+  if ('script' in raw) out.script=arr(raw.script,20,'script',(s,p)=>{
+    obj(s,['title','short','blocks'],p);
+    return {title:text(s.title,120,p+'.title'),short:text(s.short,24,p+'.short'),blocks:arr(s.blocks,12,p+'.blocks',(b,q)=>{
+      obj(b,['title','lines','branches'],q);
+      const ls=b.lines===undefined?[]:b.lines,bs=b.branches===undefined?[]:b.branches;
+      if (!Array.isArray(ls)||!Array.isArray(bs)||(!ls.length&&!bs.length)) fail('empty-block',q);
+      return {title:text(b.title,100,q+'.title',true),lines:ls.length?arr(ls,30,q+'.lines',line):[],branches:bs.length?arr(bs,12,q+'.branches',branch):[]};
+    })};
+  });
+  if ('objections' in raw) out.objections=arr(raw.objections,100,'objections',(o,p)=>{
+    obj(o,['title','say','branches'],p);
+    const bs=o.branches===undefined?[]:o.branches;
+    if(!Array.isArray(bs))fail('invalid-list',p+'.branches');
+    return {title:text(o.title,120,p+'.title'),say:arr(o.say,20,p+'.say',(s,q)=>text(s,1500,q)),branches:bs.length?arr(bs,12,p+'.branches',branch):[]};
+  });
+  if ('mind' in raw) out.mind=arr(raw.mind,12,'mind',(m,p)=>{
+    obj(m,['t','h','lines'],p);
+    if(!Number.isInteger(m.h)||m.h<0||m.h>360)fail('invalid-hue',p+'.h');
+    return {t:text(m.t,24,p+'.t'),h:m.h,lines:arr(m.lines,30,p+'.lines',line)};
+  });
+  if(new TextEncoder().encode(JSON.stringify(out)).length>PITCH_MAX_BYTES)fail('payload-too-large');
+  return out;
+}
+/* Conservative screening, NOT identity detection or a guarantee. No bypass switch.
+   Reasons/paths only: never echo flagged values into responses or logs. */
+function screenPitch(content) {
+  const findings=[];
+  const checks=[
+    ['contact-detail',/[\w.+-]+@[\w.-]+\.[a-z]{2,}|(?:https?:\/\/|www\.)\S+|\b[\w-]+\.(?:com|net|org|io|dev|app)\b/i],
+    ['phone-or-identifier',/(?:\+?\d[\s().-]*){7,}/],
+    ['address',/\b\d{1,6}\s+(?:[a-z]+\s+){1,4}(?:street|st|avenue|ave|road|rd|drive|dr|lane|ln|court|ct|boulevard|blvd)\b/i],
+    ['possible-name',/\b(?:my name is|customer name|setter name|homeowner name|agent name)\s*[:=-]?\s*(?!\[)[a-z][a-z]+|\b(?:hi|hello|dear|mr\.?|mrs\.?|ms\.?)\s+[A-Z][a-z]{2,}/i],
+    ['secret-or-markup',/\b(?:sk-[a-z0-9]{12,}|bearer\s+\S+|(?:api[_ -]?key|password|token|secret)\s*[:=]\s*\S+)|<\/?[a-z][^>]*>|javascript:|\beyJ[a-z0-9_-]{15,}/i]
+  ];
+  const walk=(v,p)=>{if(typeof v==='string'){
+    const s=v.replace(/\[[A-Z][A-Z0-9_ ]{0,40}\]/g,'');
+    for(const [reason,re] of checks)if(re.test(s))findings.push({path:p,reason});
+  }else if(v&&typeof v==='object')Object.entries(v).forEach(([k,x])=>walk(x,p? p+'.'+k:k));};
+  walk(content,'');return findings.slice(0,30);
+}
+return {validatePitch,screenPitch};})();
+const PS={approved:false,epoch:0,revision:0,own:null,items:[],review:null,view:null,draftId:null,busy:false};
+const pitchLabels={script:'Script',objections:'Objections',mind:'Prospect Mind State'};
+function pitchStatus(t){$('#pitchStatus').textContent=t}
+function pitchChecks(id,keys,checked){const box=$(id);box.textContent='';keys.forEach(k=>{const l=document.createElement('label'),c=document.createElement('input');c.type='checkbox';c.value=k;c.checked=!!checked;l.append(c,document.createTextNode(pitchLabels[k]));box.appendChild(l)})}
+function pitchSelected(id){return Array.from($(id).querySelectorAll('input:checked')).map(c=>c.value)}
+function pitchClear(){PS.approved=false;PS.items=[];PS.review=null;PS.view=null;PS.own=null;PS.revision=0;$('#pitchPanel').hidden=true;$('#pitchView').hidden=true;$('#pitchEditor').hidden=true;$('#pitchEdit').value='';$('#pitchPreview').textContent='';$('#pitchExact').textContent='';pitchDecorate()}
+async function pitchRequest(path,body){const r=await fetch('/api/pitch/'+path,{method:body===undefined?'GET':'POST',cache:'no-store',headers:sbHeaders(),...(body===undefined?{}:{body:JSON.stringify(body)})});const j=await r.json();if(!r.ok){const e=new Error(j.error||'request-failed');e.findings=j.findings;e.path=j.path;throw e}return j}
+async function pitchRefresh(){const epoch=++PS.epoch;pitchDraftList();if(!SB.username){pitchClear();return}
+ try{await pitchRequest('me');const [mine,dir]=await Promise.all([pitchRequest('mine'),pitchRequest('directory')]);if(epoch!==PS.epoch)return;
+ PS.approved=true;PS.revision=mine.revision;PS.own=mine.share;PS.items=dir.items;$('#pitchPanel').hidden=false;$('#pitchUnshare').hidden=!mine.share;
+ pitchStatus(mine.share?'Active copy · updated '+new Date(mine.share.updatedAt).toLocaleString():'Not sharing. Prepare and review a copy to opt in.');pitchDecorate();}
+ catch(e){if(epoch!==PS.epoch)return;pitchClear()}}
+function pitchDecorate(){ $$('#sbList .pitchAction').forEach(x=>x.remove());if(!PS.approved)return;
+ $$('#sbList .sbItem').forEach(row=>{const alias=row.querySelector('.al').textContent,it=PS.items.find(x=>x.alias===alias);if(!it)return;
+ const box=document.createElement('div');box.className='pitchAction';const b=document.createElement('button');b.className='btn tiny';b.textContent='Try this pitch';b.onclick=()=>pitchView(it.version);const m=document.createElement('small');m.className='pitchMeta';m.textContent=it.sections.map(k=>pitchLabels[k]).join(' · ')+' · '+new Date(it.updatedAt).toLocaleString();box.append(b,m);row.appendChild(box)})}
+function pitchExtract(){const ln=l=>({t:String(l.t||''),cue:String(l.cue||'')}),br=b=>({label:String(b.label||'Reply'),say:(b.say||[]).map(String),cue:String(b.cue||'')});
+ const out={script:SCRIPT.map(s=>({title:String(s.title||'Step'),short:String(s.short||'STEP'),blocks:(s.blocks||[]).map(b=>({title:String(b.title||''),lines:(b.lines||[]).map(ln),branches:(b.branches||[]).map(br)}))})),objections:OBJ.map(o=>({title:String(o.title||'Reply'),say:(o.say||[]).map(String),branches:(o.branches||[]).map(br)})),mind:MIND.map(m=>({t:m.t,h:m.h,lines:(m.lines||[]).map(ln)}))};
+ /* Replace known local values BEFORE review/upload. Never render tokens from lead data. */
+ const privateValues=[SET.agent,CO.name,CO.email,CO.phone,CAL.url,...Object.values(S.lead||{}),...Object.values(S.ctx||{})].filter(v=>typeof v==='string'&&v.trim().length>=3).sort((a,b)=>b.length-a.length);
+ const scrub=v=>typeof v==='string'?privateValues.reduce((t,x)=>t.split(x).join('[DETAIL]'),v):Array.isArray(v)?v.map(scrub):v&&typeof v==='object'?Object.fromEntries(Object.entries(v).map(([k,x])=>[k,scrub(x)])):v;
+ return scrub(out)}
+function pitchInvalidate(){PS.review=null;$('#pitchExact').hidden=true;$('#pitchPublish').hidden=true}
+function pitchPrepare(){if(!PS.approved)return;pitchChecks('#pitchChecks',Object.keys(pitchLabels),false);$('#pitchEdit').value=JSON.stringify(pitchExtract(),null,2);$('#pitchEditor').hidden=false;pitchInvalidate();pitchStatus('Choose sections, edit the share copy, then review. Your live workspace is unchanged.')}
+function pitchReview(){try{const raw=JSON.parse($('#pitchEdit').value),selected=pitchSelected('#pitchChecks'),subset={};selected.forEach(k=>{subset[k]=raw[k]});const content=PitchContract.validatePitch(subset),flags=PitchContract.screenPitch(content);if(flags.length){pitchInvalidate();pitchStatus('Publication blocked: possibly sensitive content at '+flags.map(f=>f.path+' ('+f.reason+')').join(', ')+'. Edit the share copy.');return}
+ PS.review=content;$('#pitchExact').textContent=JSON.stringify(content,null,2);$('#pitchExact').hidden=false;$('#pitchPublish').textContent=PS.own?'Replace with this exact copy':'Publish this exact copy';$('#pitchPublish').hidden=false;pitchStatus('Review the exact copy below. Screening is not foolproof. Publish only reusable text, with no personal details.');}catch(e){pitchInvalidate();pitchStatus('Review failed: '+e.message+(e.path?' at '+e.path:''))}}
+async function pitchPublish(){if(!PS.approved||!PS.review||PS.busy)return;PS.busy=true;$('#pitchPublish').disabled=true;const content=clone(PS.review),revision=PS.revision;
+ try{await pitchRequest('publish',{revision,content});$('#pitchEditor').hidden=true;pitchInvalidate();await pitchRefresh();toast('Versioned copy published to your approved team','ok')}
+ catch(e){pitchStatus('Not confirmed: '+e.message+'. Refresh before retrying; your live workspace is unchanged.');pitchInvalidate()}
+ finally{PS.busy=false;$('#pitchPublish').disabled=false}}
+async function pitchUnshare(){if(!PS.own||PS.busy||!confirm('Unshare this copy? New loads will be blocked. Copies teammates already saved cannot be recalled.'))return;PS.busy=true;try{await pitchRequest('unshare',{revision:PS.revision});await pitchRefresh();toast('Unshared — existing saved copies are not recalled','ok')}catch(e){pitchStatus('Unshare not confirmed: '+e.message)}finally{PS.busy=false}}
+async function pitchView(version){const epoch=PS.epoch;try{const j=await pitchRequest('view?version='+encodeURIComponent(version));if(epoch!==PS.epoch||!PS.approved)return;PS.view=j;$('#pitchViewTitle').textContent=j.alias+' · '+new Date(j.updatedAt).toLocaleString();pitchChecks('#pitchLoadChecks',Object.keys(j.content),false);$('#pitchPreview').textContent=JSON.stringify(j.content,null,2);$('#pitchView').hidden=false;}catch(e){PS.view=null;$('#pitchView').hidden=true;pitchStatus('Share unavailable. It may have been replaced or unshared.');pitchRefresh()}}
+async function pitchLoad(){if(!PS.view||PS.busy)return;const sections=pitchSelected('#pitchLoadChecks');if(!sections.length){pitchStatus('Choose at least one section to load.');return}PS.busy=true;const epoch=PS.epoch;
+ try{const j=await pitchRequest('load',{version:PS.view.version,sections});if(epoch!==PS.epoch||!PS.approved)return;const content=PitchContract.validatePitch(j.content);const drafts=store.get('pitchDrafts',[]);if(drafts.length>=30)throw new Error('local-draft-limit');const d={id:uid('draft'),createdAt:Date.now(),content};drafts.push(d);store.set('pitchDrafts',drafts);PS.draftId=d.id;pitchDraftList();pitchDraftOpen(d.id);toast('Saved as a separate local draft — active desk unchanged; no points earned','ok')}
+ catch(e){pitchStatus('Load failed: '+e.message)}finally{PS.busy=false}}
+function pitchDraftList(){const list=$('#pitchDraftList');list.textContent='';const ds=store.get('pitchDrafts',[]);ds.forEach((d,i)=>{const b=document.createElement('button');b.className='btn tiny';b.textContent='Draft '+(i+1)+' · '+Object.keys(d.content).map(k=>pitchLabels[k]).join(', ');b.onclick=()=>pitchDraftOpen(d.id);list.appendChild(b)})}
+function pitchDraftOpen(id){const d=store.get('pitchDrafts',[]).find(x=>x.id===id);if(!d)return;PS.draftId=id;$('#pitchDrafts').open=true;$('#pitchDraftEditor').hidden=false;$('#pitchDraftText').value=JSON.stringify(d.content,null,2);$('#pitchDraftMind').hidden=!d.content.mind;$('#pitchDraftProfile').hidden=!d.content.script&&!d.content.objections;}
+function pitchDraftSave(){try{const content=PitchContract.validatePitch(JSON.parse($('#pitchDraftText').value)),ds=store.get('pitchDrafts',[]),d=ds.find(x=>x.id===PS.draftId);if(!d)return;d.content=content;store.set('pitchDrafts',ds);pitchDraftList();toast('Local draft saved','ok');return content}catch(e){toast('Draft invalid: '+e.message,'bad')}}
+function pitchDraftProfile(){const c=pitchDraftSave();if(!c)return;const p=blankProfile();p.name='Pitch draft '+new Date().toLocaleDateString();p.script=clone(c.script||[]);p.obj=(c.objections||[]).map((o,i)=>({...clone(o),id:'pitch'+i,cat:'general',em:'💬',cues:[],kw:[],next:''}));p.cats={general:{name:'GENERAL',em:'💬'}};p.pivPins=[];p.pivHide=[];p.pivOrd=[];PROFILES.push(p);saveProfiles();renderProfiles();toast('New profile saved in Scripts & Profiles. Your active profile is unchanged.','ok')}
+function pitchDraftMind(){const c=pitchDraftSave();if(!c||!c.mind)return;if(!confirm('Apply these state definitions to this browser? This replaces your global Prospect Stages, not the current prospect history. You can Undo.'))return;const old=clone(MIND);MIND_FROM(c.mind);renderMind();renderStage();toast('Draft Prospect Stages applied','ok',{label:'Undo',fn:()=>{MIND_FROM(old);renderMind();renderStage()}})}
+$('#pitchRefresh').onclick=pitchRefresh;$('#pitchPrepare').onclick=pitchPrepare;$('#pitchReview').onclick=pitchReview;$('#pitchPublish').onclick=pitchPublish;$('#pitchUnshare').onclick=pitchUnshare;$('#pitchLoad').onclick=pitchLoad;
+$('#pitchEdit').oninput=pitchInvalidate;$('#pitchChecks').onchange=pitchInvalidate;
+$('#pitchDraftSave').onclick=pitchDraftSave;$('#pitchDraftProfile').onclick=pitchDraftProfile;$('#pitchDraftMind').onclick=pitchDraftMind;
 
 /* ── WO37 scoreboard bindings (the legacy Explore directory JS is retired) ── */
 $('#btnScore').onclick=()=>{openDrawer('score');sbMe();sbLoadBoard()};

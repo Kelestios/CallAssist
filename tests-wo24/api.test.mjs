@@ -1,3 +1,4 @@
+import { pathToFileURL } from 'node:url';
 /* WO37 API tests: the EXACT production worker-api.js router driven over a D1-compatible
    shim backed by a real local libSQL file (temp DB). Covers the retired legacy routes,
    username claim + recovery-code sign-in, session-derived scoring, atomic idempotent
@@ -11,7 +12,7 @@ import { apiRouter, _resetSchemaFlag, ensureSchema, weekStart, WEEK_MS, SCORE_CO
 import { d1Shim } from '../server/d1-shim.mjs';
 
 const dbFile = path.join(os.tmpdir(), 'wo37-api-' + Date.now() + '.db');
-const env = { DB: d1Shim('file:' + dbFile) };
+const env = { DB: d1Shim(pathToFileURL(dbFile).href) };
 
 async function call(method, url, body, headers) {
   const request = new Request('http://localhost' + url, {

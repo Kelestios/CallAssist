@@ -12,6 +12,7 @@ import { d1Shim } from './d1-shim.mjs';
 
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const env = {
+  PITCH_SHARING_ENABLED: process.env.PITCH_SHARING_ENABLED || 'false',
   DB: d1Shim(process.env.LIBSQL_URL || 'file:./wo24-local.db', process.env.LIBSQL_AUTH_TOKEN)
 };
 const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.png': 'image/png', '.svg': 'image/svg+xml', '.md': 'text/plain; charset=utf-8', '.sql': 'text/plain; charset=utf-8' };
@@ -29,7 +30,7 @@ http.createServer(async (req, res) => {
         for await (const c of req) chunks.push(c);
         body = Buffer.concat(chunks);
       }
-      const request = new Request('http://localhost' + req.url, { method: req.method, headers, body });
+      const request = new Request('http://localhost:' + PORT + req.url, { method: req.method, headers, body });
       const resp = await apiRouter(request, env);
       res.statusCode = resp.status;
       resp.headers.forEach((v, k) => res.setHeader(k, v));

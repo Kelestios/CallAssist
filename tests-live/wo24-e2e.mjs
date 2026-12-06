@@ -9,7 +9,7 @@ import { spawn } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const EXE = process.argv[2] || '/opt/playwright-browsers/chromium-1209/chrome-linux64/chrome';
@@ -18,7 +18,7 @@ let pass = 0, fail = 0; const fails = [];
 const ok = (n, c) => { if (c) { pass++; console.log('PASS ' + n); } else { fail++; fails.push(n); console.log('FAIL ' + n); } };
 const wait = ms => new Promise(r => setTimeout(r, ms));
 
-const server = spawn('node', ['server/local.mjs'], { cwd: root, env: { ...process.env, PORT: '8000', LIBSQL_URL: 'file:' + dbFile }, stdio: 'ignore' });
+const server = spawn('node', ['server/local.mjs'], { cwd: root, env: { ...process.env, PORT: '8024', LIBSQL_URL: pathToFileURL(dbFile).href }, stdio: 'ignore' });
 await wait(1200);
 const browser = await chromium.launch({ headless: true, executablePath: EXE, args: ['--no-sandbox'] });
 try {
@@ -33,7 +33,7 @@ try {
   page.on('pageerror', e => errors.push(e.message));
   page.on('console', m => { if (m.type() === 'error' && !/AudioContext|autoplay|Failed to load resource/i.test(m.text())) errors.push(m.text()); });
   page.on('dialog', d => d.accept());
-  await page.goto('http://localhost:8000/', { waitUntil: 'load' });
+  await page.goto('http://localhost:8024/', { waitUntil: 'load' });
   await wait(500);
   await page.evaluate(() => { store.set('introSeen', true); store.set('themePickDay', dayKey()); store.set('agentNameDay', dayKey()); document.getElementById('gSkip').click(); CAL.url='https://booking.example.com/widget/bookings/test-campaign'; saveCal(); });
   await wait(1400);
@@ -53,7 +53,7 @@ try {
   await page.evaluate(() => { S.lead.homeType = 'Single-family'; S.lead.shading = 'Yes'; S.lead.hasSolar = 'No'; S.lead.credit = '720'; saveLead(); renderQual(); });
 
   // Copy all through the real button (clipboard read via granted permission)
-  await ctx.grantPermissions(['clipboard-read', 'clipboard-write'], { origin: 'http://localhost:8000' });
+  await ctx.grantPermissions(['clipboard-read', 'clipboard-write'], { origin: 'http://localhost:8024' });
   await page.evaluate(() => document.getElementById('btnCopyQual').click());
   await wait(300);
   const clip = await page.evaluate(() => navigator.clipboard.readText().catch(() => ''));
@@ -80,7 +80,7 @@ try {
   await wait(600);
   // signed out: the calendar opened but NO point was recorded
   ok('signed-out open: calendar opened, no point recorded', await page.evaluate(() => SB.last && SB.last.status === 'signed-out'));
-  const evCount = await (await fetch('http://localhost:8000/api/score/board?scope=all')).json();
+  const evCount = await (await fetch('http://localhost:8024/api/score/board?scope=all')).json();
   ok('public board still empty after signed-out open', evCount.total === 0);
 
   // F2 keeps the desk working (pins survive)
@@ -91,7 +91,7 @@ try {
   // mobile viewport: bottom bar + preflight usable
   const mob = await ctx.newPage();
   await mob.setViewportSize({ width: 390, height: 844 });
-  await mob.goto('http://localhost:8000/', { waitUntil: 'load' });
+  await mob.goto('http://localhost:8024/', { waitUntil: 'load' });
   await wait(500);
   await mob.evaluate(() => { store.set('introSeen', true); store.set('themePickDay', dayKey()); store.set('agentNameDay', dayKey()); const g = document.getElementById('gSkip'); if (g) g.click(); CAL.url='https://booking.example.com/widget/bookings/test-campaign'; saveCal(); });
   await wait(1400);

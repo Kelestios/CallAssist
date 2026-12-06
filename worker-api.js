@@ -26,6 +26,7 @@
      appointments; counts are client-reported — indicative, not for payroll.
    Logs: status codes and opaque error names only — never bodies, codes or secrets. */
 
+import { pitchRouter } from './pitch-share.js';
 // SECTION: helpers (Workers-native, dependency-free)
 export async function sha256Hex(text) {
   const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text));
@@ -350,6 +351,10 @@ const RETIRED = ['/api/handoff', '/api/leaderboard', '/api/script', '/api/publis
 export async function apiRouter(request, env) {
   try {
     if (!env || !env.DB) return jsonResp(503, { error: 'db-unconfigured' });
+    // WO38 has an explicit migration and fail-closed feature gate, independent of scores.
+    if (new URL(request.url).pathname.startsWith('/api/pitch/')) {
+      return await pitchRouter(request, env, { scoreAuth, scoreCsrfOk, randHex, rateLimit });
+    }
     await ensureSchema(env.DB);
     const path = new URL(request.url).pathname.replace(/\/+$/, '');
     const m = request.method;

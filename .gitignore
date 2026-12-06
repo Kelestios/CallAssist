@@ -1,3 +1,7 @@
 node_modules/
 wo24-local.db
 *.db-journal
+
+# Local browser evidence and Wrangler output
+artifacts/
+.wrangler/

@@ -2,7 +2,7 @@
 
 Detailed per-work-order records moved here from PROJECT_CONTEXT.md (work order 22) so agents can read a compact operating manual first and open this file only when a task touches a specific feature's history. PROJECT_CONTEXT.md keeps the summary table, current implementation, pitfalls and pending work. Newest first. Every entry states what was actually tested (mocked vs real) and its known limits.
 
-### Work order 36 — Agent ALIAS only: the public leaderboard never carries the real name — implemented 2026-12-06, PR open
+### Work order 36 — Agent ALIAS only: the public leaderboard never carries the real name — implemented 2026-12-06, PR #10 open
 
 Status: **implemented locally on branch `wo36-agent-alias` (base `129e067`, current main), PR open — NOT merged, NOT deployed.** Merging auto-deploys via the connected Cloudflare build; merge requires explicit approval. No server changes, no schema changes, no new secrets — deploy-time setup expected: none. The prod board was empty at change time (verified `total 0` post-WO35), so no existing public entry carries a real name; no data migration needed.
 

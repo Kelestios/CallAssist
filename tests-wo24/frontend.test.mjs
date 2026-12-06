@@ -12,7 +12,7 @@ const windows = [];
 after(() => windows.forEach(w => { try { w.close(); } catch {} }));
 const wait = ms => new Promise(r => setTimeout(r, ms));
 
-function boot() {
+function boot(seedDaily = true) {
   const dom = new JSDOM(HTML, { url: 'http://localhost:8000/', runScripts: 'dangerously', pretendToBeVisual: true,
     beforeParse(w) {
       w.fetch = () => Promise.reject(new Error('network mocked'));
@@ -22,6 +22,9 @@ function boot() {
       w.HTMLMediaElement.prototype.pause = () => {};
     } });
   const w = dom.window;
+  // WO35: seed the daily keys (name step + theme picker) and introSeen so long-running
+  // tests are deterministic; boot(false) exercises the first-visit daily sequence.
+  if (seedDaily) w.eval("store.set('introSeen',true);store.set('themePickDay',dayKey());store.set('agentNameDay',dayKey())");
   w.document.getElementById('gSkip').dispatchEvent(new w.MouseEvent('click', { bubbles: true }));
   // WO29: booking navigation is gated on a saved calendar link — seed one for the flow tests.
   w.eval('CAL.url="https://booking.example.com/widget/bookings/test-campaign";saveCal()');
@@ -483,11 +486,13 @@ test('WO34 consent identity: first-name prefill, Agent/File toggle, name require
   assert.equal(w.eval('REC_AS'), 'agent');
   assert.equal(w.document.getElementById('bookRecName').disabled, true); // agent mode implies name consent
   assert.equal(w.document.getElementById('bookRecName').checked, true);
-  // empty first name in agent mode blocks opening and reveals the field
+  // empty first name in agent mode blocks opening and focuses the field (WO35: it sits
+  // on the master row now — no items expansion needed)
   w.document.getElementById('bookRecFirst').value = '';
   click(w, '#bookGo'); await wait(20);
   assert.equal(w.__opened.length, 0);
-  assert.equal(w.document.getElementById('bookRecItems').hidden, false);
+  assert.equal(w.document.activeElement, w.document.getElementById('bookRecFirst'));
+  assert.ok(w.document.getElementById('bookRecFirst').closest('.recHead'));
   // switch to file mode: name checkbox free, opening allowed without a first name
   click(w, '#bookRecAsFile');
   assert.equal(w.eval('REC_AS'), 'file');
@@ -533,4 +538,130 @@ test('WO34 board: medals, count + last-edited, weekly header + past-weeks popout
   click(w, '#exWeekBtn');
   w.document.dispatchEvent(new w.KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
   assert.equal(w.document.getElementById('exWeekPop').hidden, true);
+});
+
+/* ── WO35: daily Agent Name step + recording surfaces ── */
+
+test('WO35 daily sequence: name step once/day, prefill, persist, Esc/skip, chain name -> theme -> intro', async () => {
+  const w = boot(false);
+  await wait(950); // enterDesk reveals the desk after 820ms
+  const d = w.document;
+  assert.equal(d.getElementById('agentNamePop').hidden, false);
+  assert.equal(d.getElementById('themePick').hidden, true);
+  assert.equal(d.getElementById('intro').hidden, true);
+  assert.equal(d.getElementById('anName').value, 'Joe'); // prefilled from the persisted value (SETDEF)
+  // confirm persists browser-locally, syncs Settings, chains to the theme picker
+  d.getElementById('anName').value = 'Maria Agent';
+  click(w, '#anGo');
+  assert.equal(w.eval('SET.agent'), 'Maria Agent');
+  assert.equal(JSON.parse(w.localStorage.getItem('gceleste.v24.set')).agent, 'Maria Agent');
+  assert.equal(d.getElementById('agentName').value, 'Maria Agent'); // one value, no drift
+  assert.equal(JSON.parse(w.localStorage.getItem('gceleste.v24.agentNameDay')), w.eval('dayKey()'));
+  assert.equal(d.getElementById('agentNamePop').hidden, true);
+  assert.equal(d.getElementById('themePick').hidden, false); // name -> theme
+  click(w, '#tpSkip');
+  assert.equal(d.getElementById('intro').hidden, false); // theme -> intro for first-timers
+  click(w, '#inDismiss');
+  // once per day: re-running the chain does not reopen the name step
+  w.eval('maybeAgentName()');
+  assert.equal(d.getElementById('agentNamePop').hidden, true);
+  // returning visitor: prefilled from the persisted name; Esc keeps it
+  const w2 = boot(false);
+  w2.eval("SET.agent='Keep Me'");
+  await wait(950);
+  const d2 = w2.document;
+  assert.equal(d2.getElementById('anName').value, 'Keep Me');
+  d2.dispatchEvent(new w2.KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+  assert.equal(d2.getElementById('agentNamePop').hidden, true);
+  assert.equal(w2.eval('SET.agent'), 'Keep Me');
+  assert.equal(JSON.parse(w2.localStorage.getItem('gceleste.v24.agentNameDay')), w2.eval('dayKey()'));
+  assert.equal(d2.getElementById('themePick').hidden, false);
+  // empty confirm keeps the stored name; Enter confirms
+  w2.eval("store.set('agentNameDay','');showAgentName()");
+  d2.getElementById('anName').value = '';
+  click(w2, '#anGo');
+  assert.equal(w2.eval('SET.agent'), 'Keep Me');
+  w2.eval("store.set('agentNameDay','');showAgentName()");
+  d2.getElementById('anName').value = 'Enter Name';
+  d2.getElementById('anName').dispatchEvent(new w2.KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+  assert.equal(w2.eval('SET.agent'), 'Enter Name');
+  assert.equal(d2.getElementById('agentNamePop').hidden, true);
+});
+
+test('WO35 recSignPop claim: exact consented parts; opaque + contentless honesty', async () => {
+  const w = boot(); mockOpen(w, false);
+  mockFetch(w, sessRoutes()); // signed out -> popup after booking
+  click(w, '#btnBookCal'); click(w, '#bookGo'); await wait(30);
+  assert.equal(w.document.getElementById('recSignPop').hidden, false);
+  const claim = w.document.getElementById('recSignClaim').textContent;
+  assert.ok(claim.includes('your first name (Joe)'));
+  assert.ok(claim.includes('Assembly script') && claim.includes('Objections') && claim.includes('Prospect Mind/Stage tiles'));
+  assert.ok(claim.includes('Agent name \u201cJoe\u201d'));
+  assert.ok(/never qualifier answers or customer details/i.test(claim));
+  // only consented parts listed: uncheck objections + mind
+  w.eval('newCall()');
+  click(w, '#btnBookCal');
+  w.document.getElementById('bookRecObj').checked = false;
+  w.document.getElementById('bookRecMind').checked = false;
+  click(w, '#bookGo'); await wait(30);
+  const c2 = w.document.getElementById('recSignClaim').textContent;
+  assert.ok(c2.includes('Assembly script') && c2.includes('your first name (Joe)'));
+  assert.ok(!c2.includes('Objections') && !c2.includes('Mind/Stage'));
+  // master unchecked -> opaque credit, honestly no content / no entry
+  w.eval('newCall()');
+  click(w, '#btnBookCal');
+  w.document.getElementById('bookRecord').checked = false;
+  click(w, '#bookGo'); await wait(30);
+  const c3 = w.document.getElementById('recSignClaim').textContent;
+  assert.ok(/opaque \+1 handoff count/.test(c3));
+  assert.ok(/no name, no script content, no board entry/.test(c3));
+  // consented but contentless (file mode, every item unchecked) -> identity-only claim
+  w.eval('newCall()');
+  click(w, '#btnBookCal');
+  click(w, '#bookRecAsFile');
+  ['bookRecName', 'bookRecScript', 'bookRecObj', 'bookRecMind'].forEach(id => { w.document.getElementById(id).checked = false; });
+  click(w, '#bookGo'); await wait(30);
+  const c4 = w.document.getElementById('recSignClaim').textContent;
+  assert.ok(c4.includes('File name \u201cAgency Script\u201d'));
+  assert.ok(/no script content is shared/.test(c4));
+});
+
+test('WO35 Record-as: master-row field, single source with toggle, file mode read-only + wire payload', async () => {
+  const w = boot(); mockOpen(w, false);
+  w.eval(`SET.agent='Maria Agent';WO24.token='testtoken_0123456789abcdef'`);
+  mockFetch(w, sessRoutes());
+  click(w, '#btnBookCal');
+  const f = w.document.getElementById('bookRecFirst');
+  assert.ok(f.closest('.recHead')); // next to the master checkbox
+  assert.equal(f.value, 'Maria'); // prefilled first word of the persisted agent name
+  assert.equal(f.readOnly, false);
+  // a typed value survives a file-mode round trip (one source of truth)
+  f.value = 'Bob';
+  click(w, '#bookRecAsFile');
+  assert.equal(f.value, w.eval('P.name')); // file mode prefills the file name
+  assert.equal(f.readOnly, true); // server keys the entry by the title — no drift
+  click(w, '#bookRecAsAgent');
+  assert.equal(f.value, 'Bob');
+  assert.equal(f.readOnly, false);
+  // file mode: firstName is NOT sent; the name item still means the agent first name
+  click(w, '#bookRecAsFile');
+  click(w, '#bookGo'); await wait(40);
+  const hf = w.__fetchLog.find(x => x.url === '/api/handoff');
+  const body = JSON.parse(hf.opts.body);
+  assert.equal(body.recordAs, 'file');
+  assert.equal(body.firstName, undefined);
+  assert.equal(body.content.agentName, 'Maria');
+  assert.equal(w.eval('WO24.handoff.firstName'), '');
+  // master unchecked dims the identity row as well as the items
+  w.eval('newCall()');
+  click(w, '#btnBookCal');
+  const master = w.document.getElementById('bookRecord');
+  master.checked = false;
+  master.dispatchEvent(new w.Event('change', { bubbles: true }));
+  assert.ok(w.document.getElementById('bookRecId').classList.contains('off'));
+  assert.ok(w.document.getElementById('bookRecItems').classList.contains('off'));
+  // reopen resets the dim
+  click(w, '#bookCancel');
+  click(w, '#btnBookCal');
+  assert.ok(!w.document.getElementById('bookRecId').classList.contains('off'));
 });

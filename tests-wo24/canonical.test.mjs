@@ -1,75 +1,70 @@
-/* WO32 canonical extraction / hashing / PII tests (worker-api.js, v2 allowlist incl mind). */
+/* WO37 canonical tests: the scoreboard's pure primitives — Manila Monday week boundary,
+   username normalization (documented charset, email-like rejection), recovery-code
+   mint/normalize, constant-time compare, event-id shape. (The retired shared-scripts
+   allowlist/hash/PII helpers are gone with the directory; local mindSan/sanitizeProfile
+   remain in index.html and are covered by the frontend suite.) */
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { extractReusable, contentHash, canonicalJSON, piiFlags, titleSlug, mindSan, hasContent } from '../worker-api.js';
+import { weekStart, WEEK_TZ, WEEK_OFFSET_MS, WEEK_MS, normUsername, mintRecoveryCode, normCode, safeEqual, EVENT_RE, USERNAME_RE } from '../worker-api.js';
 
-const RAW = {
-  script: [{ tag: '01', short: 'HOOK', title: 'Opener', next: 'REASON', coach: 'c', blocks: [{ title: 'B', lines: [{ t: 'Hi [NAME], about [ADDRESS] {{WAIT}}', cue: 'WAIT' }], phrases: ['p'], note: 'n', branches: [{ k: 'yes', label: 'IF YES', say: ['r'] }] }] }],
-  obj: [{ id: 'o1', cat: 'quick', em: '🚫', title: 'Not interested', cues: ['not interested'], kw: ['busy'], say: ['Reply {{SLOW}}'], next: 'n', branches: [] }],
-  cats: { quick: { em: '⚡', name: 'QUICK', sub: 's', c: '#fff', cd: '#000', bg: '#eee', g: 'grad' } },
-  mind: [{ t: 'INTEREST', h: 0, lines: [{ t: 'Are you the homeowner at [ADDRESS]?', cue: 'OPEN LOOP' }] }],
-  // customer / private / unrelated data that must NEVER be extracted:
-  company: { name: 'Acme', phone: '555-1234' }, settings: { agent: 'Joe' }, calendar: { ghlId: 'X' },
-  lead: { name: 'Real Customer', phone: '+15559999' }, pins: ['o1'], pivPins: ['o1'], shift: { days: {} }, views: []
-};
-
-test('extraction is an explicit allowlist — no customer/private/unrelated data', () => {
-  const c = extractReusable(RAW);
-  const s = JSON.stringify(c);
-  assert.equal(c.schema, 'callassist-reusable-v2');
-  for (const banned of ['Real Customer', '+15559999', 'Acme', '555-1234', 'ghlId', 'pivPins', 'shift', 'views', '"id"', 'agentName'])
-    assert.ok(!s.includes(banned), banned);
-  assert.ok(s.includes('[NAME]') && s.includes('[ADDRESS]') && s.includes('{{WAIT}}') && s.includes('{{SLOW}}'));
-  assert.equal(c.obj[0].id, undefined);
-  assert.equal(c.cats.quick.c, undefined);
-  assert.equal(c.mind.length, 1); // mind IS allowlisted (consented)
-  assert.equal(c.mind[0].t, 'INTEREST');
+test('week: single global cutoff Monday 00:00 Asia/Manila (fixed UTC+8, no DST)', () => {
+  assert.equal(WEEK_TZ, 'Asia/Manila');
+  assert.equal(WEEK_OFFSET_MS, 8 * 3600000);
+  // Mon 2026-12-07 00:00 Manila = Sun 2026-12-06 16:00 UTC
+  const boundary = Date.UTC(2026, 11, 6, 16, 0, 0);
+  assert.equal(weekStart(boundary), boundary); // exactly at the cutoff
+  assert.equal(weekStart(boundary - 1), boundary - WEEK_MS); // 1ms before → previous Monday
+  assert.equal(weekStart(boundary + 1), boundary);
+  // Sunday 23:59 Manila still belongs to the week that started the previous Monday
+  assert.equal(weekStart(Date.UTC(2026, 11, 6, 15, 59, 59)), Date.UTC(2026, 11, 6, 16) - WEEK_MS);
+  // mid-week and year edges
+  assert.equal(weekStart(Date.UTC(2026, 11, 9, 3, 0, 0)), boundary); // Wed
+  assert.equal(weekStart(Date.UTC(2027, 0, 1, 0, 0, 0)), Date.UTC(2026, 11, 27, 16)); // Fri Jan 1 08:00 Manila → Mon Dec 28 00:00 Manila
+  // every returned boundary is a Monday 00:00 Manila
+  for (let i = 0; i < 40; i++) {
+    const t = Date.UTC(2026, 10, 1) + i * 37 * 3600000;
+    const ws = weekStart(t);
+    assert.ok(ws <= t && t - ws < WEEK_MS);
+    const m = new Date(ws + WEEK_OFFSET_MS);
+    assert.equal(m.getUTCDay(), 1); // Monday
+    assert.equal(m.getUTCHours(), 0); assert.equal(m.getUTCMinutes(), 0);
+  }
 });
 
-test('mind sanitization caps + shape (same rules as desk mindSan)', () => {
-  assert.equal(mindSan(null), null);
-  assert.equal(mindSan([]), null);
-  const m = mindSan([{ t: 'X'.repeat(40), h: 999, lines: ['plain', { t: 'obj', cue: 'C' }, '', { t: '  ' }] },
-    ...Array.from({ length: 15 }, (_, i) => ({ t: 'T' + i, h: -5, lines: Array.from({ length: 40 }, (_, k) => ({ t: 'l' + k })) })),
-    { t: '  ', h: 0 }, { h: 1 }]);
-  assert.equal(m.length, 12);
-  assert.equal(m[0].t.length, 24); assert.equal(m[0].h, 360); assert.equal(m[1].h, 0);
-  assert.equal(m[0].lines.length, 2); assert.equal(m[1].lines.length, 30);
+test('username: trim + documented charset [A-Za-z0-9_-]{3,24}; case-insensitive key; email-like rejected', () => {
+  assert.deepEqual(normUsername('  SolarSam  '), { display: 'SolarSam', key: 'solarsam' });
+  assert.deepEqual(normUsername('ABC'), { display: 'ABC', key: 'abc' });
+  assert.equal(normUsername('ABC').key, normUsername('abc').key); // case-insensitive uniqueness
+  assert.equal(normUsername('ab'), null); // too short
+  assert.equal(normUsername('x'.repeat(25)), null); // too long
+  assert.equal(normUsername('has space'), null);
+  assert.equal(normUsername('user@example.com'), null); // email-like
+  assert.equal(normUsername('first.last'), null); // dots outside charset
+  assert.equal(normUsername('naïve'), null); // non-ASCII
+  assert.equal(normUsername(''), null);
+  assert.equal(normUsername(null), null);
+  assert.equal(normUsername(42), null);
+  assert.ok(USERNAME_RE.test('a_b-c9'));
 });
 
-test('consented parts: absent parts extract empty; hasContent reflects presence', () => {
-  const onlyObj = extractReusable({ obj: RAW.obj, cats: RAW.cats });
-  assert.equal(onlyObj.script.length, 0); assert.equal(onlyObj.mind, null);
-  assert.ok(hasContent(onlyObj));
-  const empty = extractReusable({});
-  assert.ok(!hasContent(empty));
-  assert.equal(extractReusable(null), null);
+test('recovery code: 24 unambiguous symbols (~119 bits), grouped display, normalize strips dashes/case', () => {
+  const c = mintRecoveryCode();
+  assert.match(c, /^[A-HJ-KM-NP-Z2-9]{4}(-[A-HJ-KM-NP-Z2-9]{4}){5}$/);
+  const raw = normCode(c);
+  assert.equal(raw.length, 24);
+  assert.equal(normCode(c.toLowerCase()), raw); // case-insensitive
+  assert.equal(normCode(c.replace(/-/g, ' ')), raw); // separators ignored
+  const codes = new Set(Array.from({ length: 200 }, () => normCode(mintRecoveryCode())));
+  assert.equal(codes.size, 200); // high entropy, no collisions in sample
 });
 
-test('hash is stable, order-sensitive, key-order-insensitive (async Web Crypto)', async () => {
-  const a = extractReusable(RAW), b = extractReusable(JSON.parse(JSON.stringify(RAW)));
-  assert.equal(await contentHash(a), await contentHash(b));
-  const reordered = { mind: a.mind, cats: a.cats, obj: a.obj, script: a.script, schema: a.schema };
-  assert.equal(await contentHash(a), await contentHash(reordered));
-  const edited = JSON.parse(JSON.stringify(a)); edited.script[0].blocks[0].lines[0].t = 'Different line';
-  assert.notEqual(await contentHash(a), await contentHash(edited));
-  const swapped = JSON.parse(JSON.stringify(a)); swapped.obj.push({ ...swapped.obj[0], title: 'Second' });
-  const swapped2 = JSON.parse(JSON.stringify(swapped)); swapped2.obj.reverse();
-  assert.notEqual(await contentHash(swapped), await contentHash(swapped2));
-});
-
-test('PII heuristics flag emails/phones/addresses but pass placeholders (incl mind)', () => {
-  assert.deepEqual(piiFlags(extractReusable(RAW)), []);
-  const dirty = extractReusable({ script: [{ blocks: [{ lines: [{ t: 'call john@real.com or +1 (555) 987-6543 at 123 Main Street' }] }] }], obj: [], cats: {} });
-  const f = piiFlags(dirty);
-  assert.ok(f.includes('email-like') && f.includes('phone-like') && f.includes('address-like'));
-  const mindDirty = extractReusable({ mind: [{ t: 'T', h: 0, lines: [{ t: 'email jane@doe.com' }] }] });
-  assert.ok(piiFlags(mindDirty).includes('email-like'));
-});
-
-test('limits and slug', () => {
-  const big = { script: Array.from({ length: 100 }, () => ({ blocks: [] })), obj: [], cats: {} };
-  assert.equal(extractReusable(big).script.length, 30);
-  assert.equal(titleSlug('My Script!! v2'), 'my-script-v2');
-  assert.equal(canonicalJSON({ b: 1, a: [2, 1] }), '{"a":[2,1],"b":1}');
+test('safeEqual + event id shape', () => {
+  assert.equal(safeEqual('abc123', 'abc123'), true);
+  assert.equal(safeEqual('abc123', 'abc124'), false);
+  assert.equal(safeEqual('abc', 'abcd'), false);
+  assert.equal(safeEqual(null, 'x'), false);
+  assert.ok(EVENT_RE.test('e1a2b3c4d5e6f7a8b9c0d1e2'));
+  assert.ok(!EVENT_RE.test('short'));
+  assert.ok(!EVENT_RE.test('x'.repeat(65)));
+  assert.ok(!EVENT_RE.test('has space123'));
 });

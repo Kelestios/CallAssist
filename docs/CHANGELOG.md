@@ -2,9 +2,9 @@
 
 Detailed per-work-order records moved here from PROJECT_CONTEXT.md (work order 22) so agents can read a compact operating manual first and open this file only when a task touches a specific feature's history. PROJECT_CONTEXT.md keeps the summary table, current implementation, pitfalls and pending work. Newest first. Every entry states what was actually tested (mocked vs real) and its known limits.
 
-### Work order 25 — How-to❓ guide button (embedded PDF) + footer reorder — implemented locally 2026-12-07, NOT merged
+### Work order 39 — How-to❓ guide button (embedded PDF) + footer reorder — merged 2026-12-07
 
-Status: **implemented locally on branch `wo25`**, baseline `e3f60c6` (latest remote main, WO38 merge). NOT pushed/merged/deployed — merging auto-deploys via the connected Cloudflare build, so publishing awaits explicit approval.
+Status: **merged to `main`** 2026-12-07 by fast-forward push with the user's approval ("push and merge if you're able"). Baseline `e3f60c6` (latest remote main, WO38 merge). Renumbered from a local "WO25" label to **WO39** — WO25–38 already exist in this history (the user caught the collision). Merging auto-deploys via the connected Cloudflare build.
 
 Request recap: the Live panel's "🧭 How to set this up" opens a blob: tab (cited as the pattern); rename the bottom-right ✨ Features button to **How-to❓** and make it open a tab featuring the contents of the attached `CallAssist Guide.pdf`; reorder the footer from Quick intro / Features / Support / Terms to **Quick intro / How-to❓ / Terms / Support**.
 
@@ -16,8 +16,8 @@ What changed:
 4. **Footer reorder**: ❔ Quick intro · How-to❓ · 📄 Terms · ☕ Support us!▾ (Terms moved before Support; `margin-left:auto` on Quick intro keeps the right-aligned cluster).
 
 Checks actually performed (distinguish real vs mocked):
-- **6/6 new jsdom checks** (`tests-wo25/howto.test.mjs`): footer order + label; featPop gone while intro/terms popups + Esc still work; blob tab carries the exact embedded PDF bytes (`%PDF-` header, byte-equal to the constant, opener detached, URL reused); blocked-popup fallback + Esc/backdrop close; embedded PDF size-bounded with ≥8 pages; regressions (decks 24/50, export keys, F2 pins, live guide untouched).
-- **6/6 REAL-browser checks** (`tests-wo25/howto-browser.mjs`, Chromium + real local server): footer order rendered; clicking How-to❓ opens a real `blob:` tab whose fetched content is `application/pdf` with the `%PDF-` header and >500 KB; blocked-popup fallback iframe; Esc closes; zero console errors. Screenshots in `tests-wo25/`.
+- **6/6 new jsdom checks** (`tests-wo39/howto.test.mjs`): footer order + label; featPop gone while intro/terms popups + Esc still work; blob tab carries the exact embedded PDF bytes (`%PDF-` header, byte-equal to the constant, opener detached, URL reused); blocked-popup fallback + Esc/backdrop close; embedded PDF size-bounded with ≥8 pages; regressions (decks 24/50, export keys, F2 pins, live guide untouched).
+- **6/6 REAL-browser checks** (`tests-wo39/howto-browser.mjs`, Chromium + real local server): footer order rendered; clicking How-to❓ opens a real `blob:` tab whose fetched content is `application/pdf` with the `%PDF-` header and >500 KB; blocked-popup fallback iframe; Esc closes; zero console errors. Screenshots in `tests-wo39/`.
 - **Existing suites re-run, all passing**: 48/48 Node (`npm test`, incl. WO33–38 session/API suites), 11/11 WO24 real-browser e2e, 43/43 WO37 real-browser e2e. `vm.Script` syntax check; `git diff --check` clean.
 - **Not run:** `tests-live/wo38-e2e.mjs` hardcodes a Windows Chrome path (pre-existing; cannot run in this sandbox). No live-site verification (not deployed). PDF viewer rendering verified via blob content-type/bytes + screenshot, not a pixel audit of every page.
 
@@ -25,7 +25,7 @@ Known limitations / follow-up:
 - `index.html` is now ~2.34 MB (embedded guide). If page weight becomes a concern, the guide could move to a static asset served alongside the app — that would break the offline single-file property, so it was not done.
 - The recompressed guide is 150 dpi; screenshots are slightly softer than the 4.6 MB original (visually checked page 1; text selectable).
 - The blob URL lives for the page session; reopening the desk recreates it. The PDF opens in the browser's built-in viewer (Chrome/Edge/Firefox); browsers without a PDF viewer would download it instead.
-- Merging auto-deploys (Cloudflare connected build) — push/merge awaits approval.
+- Deployment happens automatically on merge (Cloudflare connected build); live-site verification recorded in the follow-up commit.
 
 ### Work order 38 — Try this pitch — feature branch, not merged (2026-12-07)
 

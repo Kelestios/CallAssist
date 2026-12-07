@@ -4,7 +4,7 @@ Detailed per-work-order records moved here from PROJECT_CONTEXT.md (work order 2
 
 ### Work order 39 — How-to❓ guide button (embedded PDF) + footer reorder — merged 2026-12-07
 
-Status: **merged to `main`** 2026-12-07 by fast-forward push with the user's approval ("push and merge if you're able"). Baseline `e3f60c6` (latest remote main, WO38 merge). Renumbered from a local "WO25" label to **WO39** — WO25–38 already exist in this history (the user caught the collision). Merging auto-deploys via the connected Cloudflare build.
+Status: **merged to `main`** 2026-12-07 by fast-forward push with the user's approval ("push and merge if you're able") — main tip `a091ef6` (implementation `a2514e3` + renumber commit), application blob `22c26c3bf2bf1792a6306ba67f486c5668803302` verified on remote. **Auto-deployed and live-verified**: `callassist.lililil.workers.dev` serves the 2.35 MB WO39 bundle (How-to❓ present, featPop gone, footer order verified in the served bytes) ~3.5 min after merge. Baseline `e3f60c6` (latest remote main, WO38 merge). Renumbered from a local "WO25" label to **WO39** — WO25–38 already exist in this history (the user caught the collision). Merging auto-deploys via the connected Cloudflare build.
 
 Request recap: the Live panel's "🧭 How to set this up" opens a blob: tab (cited as the pattern); rename the bottom-right ✨ Features button to **How-to❓** and make it open a tab featuring the contents of the attached `CallAssist Guide.pdf`; reorder the footer from Quick intro / Features / Support / Terms to **Quick intro / How-to❓ / Terms / Support**.
 

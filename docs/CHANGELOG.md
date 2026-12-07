@@ -2,6 +2,31 @@
 
 Detailed per-work-order records moved here from PROJECT_CONTEXT.md (work order 22) so agents can read a compact operating manual first and open this file only when a task touches a specific feature's history. PROJECT_CONTEXT.md keeps the summary table, current implementation, pitfalls and pending work. Newest first. Every entry states what was actually tested (mocked vs real) and its known limits.
 
+### Work order 25 — How-to❓ guide button (embedded PDF) + footer reorder — implemented locally 2026-12-07, NOT merged
+
+Status: **implemented locally on branch `wo25`**, baseline `e3f60c6` (latest remote main, WO38 merge). NOT pushed/merged/deployed — merging auto-deploys via the connected Cloudflare build, so publishing awaits explicit approval.
+
+Request recap: the Live panel's "🧭 How to set this up" opens a blob: tab (cited as the pattern); rename the bottom-right ✨ Features button to **How-to❓** and make it open a tab featuring the contents of the attached `CallAssist Guide.pdf`; reorder the footer from Quick intro / Features / Support / Terms to **Quick intro / How-to❓ / Terms / Support**.
+
+What changed:
+
+1. **How-to❓ button** (`#btnFeatures` id kept, label/title repurposed, popup aria removed): `openHowto()` decodes the embedded base64 PDF → `Blob(application/pdf)` → `URL.createObjectURL` → synchronous `window.open` with `opener=null` (same blob-tab pattern as the live guide). Blocked popup → in-desk fallback overlay `#howtoGuide` (shares the `#liveGuide` CSS family) with the PDF in an iframe; Esc/backdrop/✕ close; the object URL is created once and reused.
+2. **Embedded guide**: the attached 8-page `CallAssist Guide.pdf` (4.58 MB, 74 images) was recompressed with Ghostscript `/ebook` (150 dpi) to **1.19 MB** and embedded as `HOWTO_PDF_B64` — the single file stays self-contained/offline. `index.html` grows 0.76 → 2.34 MB. Text remains selectable; page count verified.
+3. **Features modal retired**: `#featPop` markup, `showFeatures`/`hideFeatures`, their wiring, Esc entry and CSS selectors removed (the button no longer opens it; no other references existed, tests confirmed). Stale comments updated.
+4. **Footer reorder**: ❔ Quick intro · How-to❓ · 📄 Terms · ☕ Support us!▾ (Terms moved before Support; `margin-left:auto` on Quick intro keeps the right-aligned cluster).
+
+Checks actually performed (distinguish real vs mocked):
+- **6/6 new jsdom checks** (`tests-wo25/howto.test.mjs`): footer order + label; featPop gone while intro/terms popups + Esc still work; blob tab carries the exact embedded PDF bytes (`%PDF-` header, byte-equal to the constant, opener detached, URL reused); blocked-popup fallback + Esc/backdrop close; embedded PDF size-bounded with ≥8 pages; regressions (decks 24/50, export keys, F2 pins, live guide untouched).
+- **6/6 REAL-browser checks** (`tests-wo25/howto-browser.mjs`, Chromium + real local server): footer order rendered; clicking How-to❓ opens a real `blob:` tab whose fetched content is `application/pdf` with the `%PDF-` header and >500 KB; blocked-popup fallback iframe; Esc closes; zero console errors. Screenshots in `tests-wo25/`.
+- **Existing suites re-run, all passing**: 48/48 Node (`npm test`, incl. WO33–38 session/API suites), 11/11 WO24 real-browser e2e, 43/43 WO37 real-browser e2e. `vm.Script` syntax check; `git diff --check` clean.
+- **Not run:** `tests-live/wo38-e2e.mjs` hardcodes a Windows Chrome path (pre-existing; cannot run in this sandbox). No live-site verification (not deployed). PDF viewer rendering verified via blob content-type/bytes + screenshot, not a pixel audit of every page.
+
+Known limitations / follow-up:
+- `index.html` is now ~2.34 MB (embedded guide). If page weight becomes a concern, the guide could move to a static asset served alongside the app — that would break the offline single-file property, so it was not done.
+- The recompressed guide is 150 dpi; screenshots are slightly softer than the 4.6 MB original (visually checked page 1; text selectable).
+- The blob URL lives for the page session; reopening the desk recreates it. The PDF opens in the browser's built-in viewer (Chrome/Edge/Firefox); browsers without a PDF viewer would download it instead.
+- Merging auto-deploys (Cloudflare connected build) — push/merge awaits approval.
+
 ### Work order 38 — Try this pitch — feature branch, not merged (2026-12-07)
 
 Base: current main `17ba6ff8dfa96ab51702dee6bb2f551b5ad096a8`; branch `feat/wo38-try-this-pitch`. No pre-existing WO38 branch found. Production unchanged; merge automatically deploys and requires approval.

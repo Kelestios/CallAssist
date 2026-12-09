@@ -2192,7 +2192,7 @@ body.editing #btnEdit,body.editing #edDone{animation:wob .4s ease-in-out infinit
   <div class="ic">⏰</div>
   <div class="m"><b id="abName">Callback due</b><small id="abMeta"></small></div>
   <div class="cd" id="abCount">--:--</div>
-  <div class="a"><button class="btn bad" id="abStop">■ Stop alarm</button><button class="btn" id="abSnooze">Snooze 5m</button><button class="btn" id="abOpen">Open</button><button class="btn sun" id="abDone">✓ Called</button></div>
+  <div class="a"><button class="btn bad" id="abStop">■ Stop alarm</button><button class="btn" id="abResched">⏭ Reschedule</button><button class="btn" id="abSnooze">Snooze 5m</button><button class="btn" id="abOpen">Open</button><button class="btn sun" id="abDone">✓ Called</button></div>
 </div>
 <div id="toasts"></div>
 
@@ -4344,6 +4344,7 @@ function renderSpiel(pop){const w=$('#spielWrap');if(!w)return;if(!S.spiel){w.in
 function renderPins(){const w=$('#pinWrap');if(!w)return;
  if(!S.pins.length){w.innerHTML='';return}
  w.innerHTML='<div class="pin-head"><span>📌 PINNED</span><span class="cnt">'+S.pins.length+'</span>'+
+  '<button type="button" class="btn tiny ghost" data-minallpins="1" title="Minimize all pinned replies">▼ Minimize all</button>'+
   '<button type="button" class="btn tiny ghost" data-clearpins="1" title="Remove all pinned replies">✕ Clear all</button></div>'+
   S.pins.map(p=>{const o=p.o,c=CATS[o.cat]||{em:'📌',name:o.cat};
    /* WO18 item 1: ▲ minimizes the card to a headline-only bar; clicking that bar restores it. */
@@ -4771,7 +4772,7 @@ function importCampaign(text,fname){let j=null;try{j=JSON.parse(text)}catch(e){t
  const prof={id:uid('p'),name:p.name,kind:'custom',em:p.em,script:p.script,obj:p.obj,cats:colorCats(p.cats),
   fields:p.fields,gates:p.gates,rules:p.rules,pivPins:p.pivPins||[],pivHide:p.pivHide||[],pivOrd:p.pivOrd||[]};
  PROFILES.push(prof);saveProfiles();CO_FROM(p.company);if(p.settings)SET_FROM(p.settings);calApplyJ(p.cal);
- activate(prof.id);PINS_FROM(p.pins);MIND_FROM(p.mind);renderAll();clearDirty();
+ activate(prof.id);PINS_FROM(p.pins);MIND_FROM(p.mind);CBS_FROM(p.cbs);renderAll();clearDirty();
  toast('Loaded '+p.name+(s.warn.length?' · '+s.warn.join(', '):''),'ok',
   {label:'Undo',fn:()=>{const i=PROFILES.findIndex(x=>x.id===prof.id);if(i>=0)PROFILES.splice(i,1);
    Object.keys(CO).forEach(k=>delete CO[k]);Object.assign(CO,stashCO);coSync();saveCo();
@@ -4895,7 +4896,7 @@ function fullProfile(altName){return{type:'gceleste-profile',version:1,exported:
   alarmOn:SET.alarmOn,alarmLead:SET.alarmLead,alarmVol:SET.alarmVol,sfx:SET.sfx,sfxVol:SET.sfxVol,sfxPack:SET.sfxPack,
   hoverSfx:SET.hoverSfx,typeSfx:SET.typeSfx,ripple:SET.ripple,deck:SET.deck,coach:SET.coach,tapLog:SET.tapLog,autoLog:SET.autoLog,
   readSize:SET.readSize,spacing:SET.spacing,autoSpiel:SET.autoSpiel,autoFill:SET.autoFill,sticky:SET.sticky,keys:clone(SET.keys)},
-  calendar:calExport(),views:clone(store.get('views',[])),mind:clone(MIND)}}
+  calendar:calExport(),views:clone(store.get('views',[])),cbs:clone(CBS),mind:clone(MIND)}}
 function sanitizeProfile(j,fallback){const warn=[],issues=[];
  if(!j||typeof j!=='object'||Array.isArray(j))return{err:'Not a campaign file (expected one JSON object).'};
  const raw=Array.isArray(j.script)?j.script.filter(s=>s&&typeof s==='object'):[];
@@ -4948,6 +4949,7 @@ function sanitizeProfile(j,fallback){const warn=[],issues=[];
   script:script,obj:obj,cats:cats,fields:fields,gates:gates,rules:rules,company:company,settings:st,cal:jcal,
    pivPins:idList(j.pivPins),pivHide:idList(j.pivHide),pivOrd:idList(j.pivOrd),pins:idList(j.pins),
    mind:jmind,
+  cbs:(j.cbs&&Array.isArray(j.cbs))?j.cbs.filter(c=>c&&typeof c==='object'):null,
   issues:issues},warn:warn}}
 /* WO17 item 4: Live-pinned reply ids travel with the campaign file. Restore after
    activate() (which clears S.pins); ids unknown to the loaded deck were already dropped
@@ -4955,6 +4957,8 @@ function sanitizeProfile(j,fallback){const warn=[],issues=[];
 function PINS_FROM(ids){if(!Array.isArray(ids)||!ids.length)return;
  S.pins=ids.map(id=>{const o=OBJ.find(x=>x.id===id);return o?{o,s:1}:null}).filter(Boolean);
  S.pinned=!!(S.spiel&&S.pins.some(p=>p.o.id===S.spiel.o.id))}
+function CBS_FROM(arr){if(!Array.isArray(arr)||!arr.length)return;
+ CBS=arr.filter(c=>c&&typeof c==='object');saveCbs();renderCbs()}
 /* WO30: apply prospect tiles from an imported file (already validated by mindSan).
    Import-only — never called on profile switch. Closes any open prospect card first so
    its index can't point into the replaced array. */
@@ -5011,7 +5015,7 @@ function profCommit(){const p=G.prof;if(!p){toast('Load a campaign file first','
   pivPins:p.pivPins||[],pivHide:p.pivHide||[],pivOrd:p.pivOrd||[]};
  if(p.company)CO_FROM(p.company);
  if(p.settings)SET_FROM(p.settings);
- calApplyJ(p.cal);
+ calApplyJ(p.cal);CBS_FROM(p.cbs);
  PROFILES.push(prof);saveProfiles();clearDirty();
  activate(prof.id);PINS_FROM(p.pins);MIND_FROM(p.mind);applySetUI();renderAll();store.set('gateSeen',true);enterDesk()}
 function readFile(file,cb){const r=new FileReader();r.onload=()=>cb(String(r.result||''));r.readAsText(file)}
@@ -5424,6 +5428,7 @@ $('#termsPop').onclick=e=>{if(e.target===$('#termsPop'))hideTerms(false)};
   CBS=CBS.filter(c=>!ids.includes(c.id));U.cbSel.clear();saveCbs();renderCbs();
   toast(ids.length+' deleted','warn',{label:'Undo',fn:()=>{CBS=st;saveCbs();renderCbs()}})};
  $('#abStop').onclick=()=>{Alarm.stop();toast('Alarm stopped','ok')};
+ $('#abResched').onclick=()=>{const c=Alarm.cur();Alarm.stop();if(c)openResched(c.id,$('#abResched'))};
  $('#abSnooze').onclick=()=>{const c=Alarm.cur();Alarm.stop();if(c){c.alerted=false;c.snoozeUntil=Date.now()+3e5;saveCbs();renderCbs();toast('Snoozed 5 minutes','warn')}};
  $('#abOpen').onclick=()=>{const c=Alarm.cur();Alarm.stop();openDrawer('cb');if(c){U.cbQ=c.name||'';$('#cbSearch').value=U.cbQ}renderCbs()};
  $('#abDone').onclick=()=>{const c=Alarm.cur();Alarm.stop();if(c){c.status='done';saveCbs();renderCbs();toast('Marked called','ok')}};
@@ -5693,6 +5698,7 @@ $('#termsPop').onclick=e=>{if(e.target===$('#termsPop'))hideTerms(false)};
     if(p){p.min=true;renderPins();renderSpiel()}return}
    const ep=T.closest('[data-expandpin]');if(ep){const p=S.pins.find(x=>x.o.id===ep.dataset.expandpin);
     if(p){p.min=false;renderPins()}return}
+  if(T.closest('[data-minallpins]')){if(S.pins.length){S.pins.forEach(p=>p.min=true);renderPins();renderSpiel();toast('All pins minimized','ok')}return}
   if(T.closest('[data-clearpins]')){if(S.pins.length){S.pins=[];S.pinned=false;renderPins();renderSpiel();toast('All pins cleared','warn')}return}
   const pd=T.closest('[data-pindone]');if(pd){const id=pd.dataset.pindone,p=S.pins.find(x=>x.o.id===id);
    if(p){S.branchLog.push({t:Date.now(),label:'Handled: '+p.o.title});S.pins=S.pins.filter(x=>x.o.id!==id);

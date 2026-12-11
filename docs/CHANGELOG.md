@@ -2,9 +2,9 @@
 
 Detailed per-work-order records moved here from PROJECT_CONTEXT.md (work order 22) so agents can read a compact operating manual first and open this file only when a task touches a specific feature's history. PROJECT_CONTEXT.md keeps the summary table, current implementation, pitfalls and pending work. Newest first. Every entry states what was actually tested (mocked vs real) and its known limits.
 
-### Work order 45 — ⏭ Resched presets: 🌇 Later · 5pm + ⏭ Tomorrow · same time on the CALLBACK LOG and the ringing alarm — implemented locally 2026-12-12
+### Work order 45 — ⏭ Resched presets: 🌇 Later · 5pm + ⏭ Tomorrow · same time on the CALLBACK LOG and the ringing alarm — merged 2026-12-12 (`2cf2618`, PR #16)
 
-Status: **implemented locally** on `wo45-resched-presets` (base `1ecf2df` = origin/main). NOT committed/pushed/merged. App blob `a49751b96029e0bf7df33b946874bb24f1d98b47`.
+Status: **merged to main** 2026-12-12 via PR #16 (rebase-merge `2cf2618`; base `1ecf2df`; local commit `7d39d77`). App blob `a49751b96029e0bf7df33b946874bb24f1d98b47` verified on remote main and live byte-identical (SHA256 `90C0F5DC…`, 2,386,382 bytes).
 
 What changed:
 1. **🌇 Later · 5pm preset** (`#rsLater5`) added at the top of the ⏭ RESCHED pop, above the existing **⏭ Tomorrow · same time** (`#rsTomorrow`) and **🕐 Custom time…** (`#rsCustom`). It schedules **today 17:00 in the callback's own zone** (`c.zone||SET.cbZone`, DST-safe via `wallToEpoch`/`epochToWall`); once today's 5pm has passed it **rolls to tomorrow 17:00** — the target is strictly future (exactly 17:00 rolls). `later5Target(z)` returns `{ms,rolled}`.

@@ -1,8 +1,9 @@
-/* WO46 mocked (jsdom) suite — flow edit controls:
-   Resize Goto (edit-only enlarged goto targets + hold-drag reorder of a bubble's programmed
-   gotos), a global content-font selector (scripts/objections/Prospect/spiel) that rides the
-   settings export, and ⤷ Lines moved next to ⌂ Reset view. Real-browser geometry + real
-   mouse drag live in tests-live/wo46-e2e.mjs. §4.16: compare via JSON. */
+/* WO46/WO46b mocked (jsdom) suite — flow edit controls:
+   persistent ⤢ goto-size stepper (−/100%/＋/↺, P.flow.gotoScale holds after edit exit),
+   embossed expand chips on collapsed headers, hold-drag reorder of a bubble's programmed
+   gotos, a global content-font selector (scripts/objections/Prospect/spiel) riding the
+   settings export, and ⤷ Lines next to ⌂ Reset view. Real-browser geometry + real mouse
+   drag live in tests-live/wo46-e2e.mjs. §4.16: compare via JSON. */
 import test, { after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -36,25 +37,31 @@ function make(seed) {
 const boot = () => make(null);
 const click = (w, sel) => w.document.querySelector(sel).dispatchEvent(new w.MouseEvent('click', { bubbles: true }));
 const ev = (w, code) => w.eval(code);
-const j = (w, code) => JSON.parse(ev(w, 'JSON.stringify(' + code + ')'));
+const j = (w, code) => JSON.parse(ev(w, 'JSON.stringify(' + code + ')'))
 const enterFlowEdit = w => { click(w, '#btnViewFlow'); click(w, '#btnFlowEdit'); };
 
-test('WO46: Resize Goto button is edit-only and toggles the goto-big board class', () => {
+test('WO46b: goto-size stepper is edit-only with −/100%/＋/↺ and clamps 50–200%', () => {
   const w = boot();
   click(w, '#btnViewFlow');
-  const gb = w.document.getElementById('btnFlowGotoBig');
-  assert.ok(gb, 'Resize Goto exists');
-  assert.equal(gb.hidden, true, 'hidden outside edit mode');
+  const gs = w.document.getElementById('flowGotoScale');
+  assert.ok(gs, 'stepper exists');
+  assert.equal(gs.hidden, true, 'hidden outside edit mode');
   click(w, '#btnFlowEdit');
-  assert.equal(gb.hidden, false, 'visible in edit mode');
-  assert.equal(w.document.getElementById('flowBoard').classList.contains('goto-big'), false, 'off by default');
-  click(w, '#btnFlowGotoBig');
-  assert.equal(w.document.getElementById('flowBoard').classList.contains('goto-big'), true, 'on after toggle');
-  assert.ok(gb.classList.contains('on'), 'button reads active');
-  click(w, '#btnFlowGotoBig');
-  assert.equal(w.document.getElementById('flowBoard').classList.contains('goto-big'), false, 'off again');
+  assert.equal(gs.hidden, false, 'visible in edit mode');
+  assert.equal(w.document.getElementById('fgsVal').textContent, '100%', 'label reads 100%');
+  click(w, '[data-fgs="1"]'); click(w, '[data-fgs="1"]');
+  assert.equal(ev(w, 'flowData().gotoScale'), 1.2, '＋ twice -> 1.2');
+  assert.equal(w.document.getElementById('fgsVal').textContent, '120%', 'label live-updates');
+  click(w, '[data-fgs="-1"]');
+  assert.equal(ev(w, 'flowData().gotoScale'), 1.1, '− once -> 1.1');
+  click(w, '[data-fgs="0"]');
+  assert.equal(ev(w, 'flowData().gotoScale'), 1, '↺ resets to 1');
+  ev(w, 'flowData().gotoScale=2;applyFlowView()');
+  assert.equal(w.document.querySelector('[data-fgs="1"]').disabled, true, '＋ disabled at 200%');
+  ev(w, 'flowData().gotoScale=0.5;applyFlowView()');
+  assert.equal(w.document.querySelector('[data-fgs="-1"]').disabled, true, '− disabled at 50%');
   click(w, '#btnFlowEdit');
-  assert.equal(gb.hidden, true, 'hidden again when edit ends');
+  assert.equal(gs.hidden, true, 'hidden again when edit ends');
 });
 
 test('WO46: font selectors exist, offer 7 fonts, default selected; flow one is edit-only', () => {
@@ -91,9 +98,11 @@ test('WO46: font rides the settings export; SET_FROM imports valid and rejects u
   assert.equal(ev(w, 'SET.font'), 'palatino', 'unknown font ignored');
 });
 
-test('WO46: content-font CSS targets script/objection/prospect/spiel surfaces', () => {
+test('WO46b: content-font CSS + stepper/emboss rules present', () => {
   assert.ok(HTML.includes('.sline,.osay,.coach,.fbub-peek,.onext,.branch-head,.obr-h,.bankchip{font-family:var(--contentFont,inherit)}'), 'content selectors wired');
-  assert.ok(HTML.includes('#flowBoard.goto-big .fbub-f [data-funlink]{font-size:14px'), 'enlarged goto rule present');
+  assert.ok(HTML.includes('.fgs[hidden]{display:none}'), 'stepper hidden rule (specificity trap)');
+  assert.ok(HTML.includes('.fbub-h .fexp{flex:none'), 'emboss chip rule present');
+  assert.ok(HTML.includes('pointer-events:none;transition:transform'), 'chip passes clicks through');
 });
 
 test('WO46: commitFlowGotoOrder reorders only the source bubble gotos, preserving other links', () => {
@@ -104,7 +113,7 @@ test('WO46: commitFlowGotoOrder reorders only the source bubble gotos, preservin
   const foot = w.document.querySelector('[data-fstagewrap="0"] .fbub-f');
   const unlinks = foot.querySelectorAll('[data-funlink]');
   assert.equal(unlinks.length, 2, 'two programmed gotos on st:0');
-  foot.appendChild(unlinks[0]); // move first goto to the end -> DOM order [1,0]
+  foot.appendChild(unlinks[0]);
   ev(w, `commitFlowGotoOrder(document.querySelector('[data-fstagewrap="0"] .fbub-f'),'st:0')`);
   const links = j(w, 'flowData().links');
   assert.deepEqual(links.map(l => l.t), [ids[1], ids[0], ids[2]], 'st:0 gotos swapped, st:1 untouched');
@@ -128,7 +137,55 @@ test('WO46: Lines sits in the right toolbar zone immediately before Reset view',
   assert.ok((lines.compareDocumentPosition(reset) & w.Node.DOCUMENT_POSITION_FOLLOWING) !== 0, 'Lines precedes Reset');
 });
 
-test('WO46: goto drag arming is gated on flow + edit + Resize Goto (source ref derived from the bubble)', () => {
-  assert.ok(HTML.includes("if(U.flow&&U.flowEdit&&U.flowGotoBig){const gu=e.target.closest&&e.target.closest('#flowBoard .fbub-f [data-funlink]');"), 'arming guard present');
+test('WO46b: goto drag arming is gated on flow + edit only (source ref derived from the bubble)', () => {
+  assert.ok(HTML.includes("if(U.flow&&U.flowEdit){const gu=e.target.closest&&e.target.closest('#flowBoard .fbub-f [data-funlink]');"), 'arming guard present (no toggle gate)');
   assert.ok(HTML.includes("dragArm(e,foot,gu,'[data-funlink]',list=>commitFlowGotoOrder(list,src),false)"), 'uses the shared drag engine, 420ms hold');
+});
+
+test('WO46b: goto size persists after edit mode ends and applies to view-mode goto buttons', () => {
+  const w = boot();
+  enterFlowEdit(w);
+  const ids = j(w, 'OBJ.slice(0,1).map(o=>o.id)');
+  ev(w, `flowData().links=[{f:'st:0',t:'${ids[0]}'}];flowData().gotoScale=1.5;persist();applyFlowView()`);
+  click(w, '#btnFlowEdit'); // exit edit
+  assert.equal(ev(w, 'flowData().gotoScale'), 1.5, 'size holds after edit exit');
+  assert.equal(w.document.getElementById('flowGotoScale').hidden, true, 'stepper hidden in view mode');
+  const jump = w.document.querySelector('[data-fstagewrap="0"] .fbub-f [data-fjump]');
+  assert.ok(jump, 'runtime goto button renders in view mode');
+  assert.ok(jump.getAttribute('style').includes('zoom:1.5'), 'view-mode goto carries the persisted size');
+  ev(w, 'renderFlow()');
+  assert.ok(w.document.querySelector('[data-fstagewrap="0"] .fbub-f [data-fjump]').getAttribute('style').includes('zoom:1.5'), 'survives re-render');
+});
+
+test('WO46b: gotoScale rides the flow export; flowSan clamps and defaults', () => {
+  const w = boot();
+  ev(w, 'flowData().gotoScale=1.3');
+  assert.equal(j(w, 'fullProfile()').flow.gotoScale, 1.3, 'exported in flow');
+  assert.equal(j(w, 'flowSan({gotoScale:5},OBJ,SCRIPT.length)').gotoScale, 2, 'clamped high');
+  assert.equal(j(w, 'flowSan({gotoScale:0.1},OBJ,SCRIPT.length)').gotoScale, 0.5, 'clamped low');
+  assert.equal(j(w, 'flowSan({},OBJ,SCRIPT.length)').gotoScale, 1, 'default 1');
+  assert.equal(j(w, "flowSan({gotoScale:'x'},OBJ,SCRIPT.length)").gotoScale, 1, 'invalid -> 1');
+});
+
+test('WO46b: collapsed headers carry the embossed expand chip; open headers use the plain caret', () => {
+  const w = boot();
+  click(w, '#btnViewFlow');
+  const chip = w.document.querySelector('.fbub[data-fbubwrap]:not(.open) .fexp');
+  assert.ok(chip, 'objection collapsed chip exists');
+  assert.equal(chip.querySelector('.car').textContent, '▸', 'collapsed chevron');
+  assert.ok(w.document.querySelector('.fbub.stage:not(.open) .fexp'), 'stage collapsed chip exists');
+  ev(w, 'flowData().prospect=true;renderFlow()');
+  assert.ok(w.document.querySelector('.fbub.ms:not(.open) .fexp'), 'prospect collapsed chip exists');
+  const id = j(w, "OBJ.find(o=>flowSide(o)==='L').id");
+  ev(w, `flowToggle('${id}')`);
+  const openBub = w.document.querySelector(`[data-fbubwrap="${id}"]`);
+  assert.ok(openBub.classList.contains('open'), 'bubble opened');
+  assert.equal(openBub.querySelector('.fexp'), null, 'no emboss chip when open');
+  assert.equal(openBub.querySelector('.fbub-h .car').textContent, '▾', 'open caret');
+});
+
+test('WO46b: legacy flow files without gotoScale import at 100%', () => {
+  const w = boot();
+  const p = j(w, "sanitizeProfile({script:SCRIPT,obj:OBJ,flow:{sides:{},links:[]}},'x').p");
+  assert.equal(p.flow.gotoScale, 1, 'legacy import defaults to 100%');
 });

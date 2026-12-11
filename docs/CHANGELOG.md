@@ -2,28 +2,29 @@
 
 Detailed per-work-order records moved here from PROJECT_CONTEXT.md (work order 22) so agents can read a compact operating manual first and open this file only when a task touches a specific feature's history. PROJECT_CONTEXT.md keeps the summary table, current implementation, pitfalls and pending work. Newest first. Every entry states what was actually tested (mocked vs real) and its known limits.
 
-### Work order 46 — Flow edit controls: ⤢ Resize Goto + content-font selector + ⤷ Lines next to Reset — implemented locally 2026-12-12
+### Work order 46 — Flow edit controls: persistent ⤢ goto-size stepper + embossed expand chips + content-font selector + ⤷ Lines next to Reset — implemented locally 2026-12-12
 
-Status: **implemented locally, NOT merged, NOT pushed** (feature branch `wo46-flow-edit-controls`). Base: remote `main` tip `2a3bbf0` (WO45 docs sync); pristine app blob `a49751b9`. Edited app blob: `6389fd1c60744015a025fd7484a427cd44875bd9`.
+Status: **implemented locally, NOT merged, NOT pushed** (feature branch `wo46-flow-edit-controls`; local commit `6bfeff3` + WO46b iteration uncommitted). Base: remote `main` tip `2a3bbf0` (WO45 docs sync); pristine app blob `a49751b9`. Edited app blob: `203c83928eb6eeb222354e850df507433d9562f7`.
 
-Request recap: in Flow edit mode add a ⤢ Resize Goto button (enlarge the programmed goto buttons; hold-drag to reorder them within a bubble); a font selector for everything editable (scripts, objections, Prospect Stage, spiels); move ⤷ Lines next to ⌂ Reset view.
+Request recap: in Flow edit mode add a ⤢ Resize Goto control (size the programmed goto buttons; hold-drag to reorder them within a bubble); a font selector for everything editable (scripts, objections, Prospect Stage, spiels); move ⤷ Lines next to ⌂ Reset view. **WO46b iteration (user feedback on the preview):** collapsed bubbles need an embossed header affordance showing where to click to expand; the goto size must HOLD after edit mode ends and become a − 100% ＋ ↺ stepper instead of a 2-size toggle.
 
 What changed (index.html + tests + docs):
-1. **⤢ Resize Goto** (`#btnFlowGotoBig`, edit-only, in `.ft-left` beside ✎ Edit Assembly): toggles `U.flowGotoBig` + a `.goto-big` class on `#flowBoard` that enlarges the programmed goto buttons (`[data-funlink]` 14px / padded, grab cursor). Hold-drag a goto button reorders it WITHIN its bubble via the shared 420ms `dragArm` engine; `commitFlowGotoOrder` permutes only that source's subsequence of `P.flow.links` into DOM order (global indices preserved, other sources untouched). Order persists and rides the `flow` export (`flowSan` keeps array order).
+1. **⤢ Goto-size stepper** (`#flowGotoScale`, edit-only, in `.ft-left` beside ✎ Edit Assembly): inline − / 100% / ＋ / ↺ controls (`data-fgs="-1|1|0"`) drive **`P.flow.gotoScale`** (0.5–2, step 0.1, default 1). The size applies to the programmed goto buttons in BOTH modes — runtime `[data-fjump]` and edit `[data-funlink]` get inline `zoom:flowGotoScale()` — so it **holds after ✓ Done** (the WO46 toggle was session-only and reset on edit exit; retired `U.flowGotoBig`/`.goto-big`). ↺ resets to 100%; −/＋ disable at the bounds; the % label live-updates. Hold-drag a goto reorders it WITHIN its bubble via the shared 420ms `dragArm` engine (now gated on flow+edit only); `commitFlowGotoOrder` permutes only that source's subsequence of `P.flow.links` (global indices preserved). Order AND size persist and ride the `flow` export (`flowSan` clamps `gotoScale`, keeps link order).
 2. **Content-font selector** (`#fontSel` in the assembly live-edit bar + `#fontSelFlow` in the Flow edit toolbar, edit-only): one global `SET.font` from a curated `FONTS` registry of 7 system stacks (Default/Georgia/Palatino/Trebuchet/Segoe UI/Tahoma/Consolas — no external assets). Drives `--contentFont` on `.sline/.osay/.coach/.fbub-peek/.onext/.branch-head/.obr-h/.bankchip` (script lines, objection replies, Prospect Stage cards, spiels). Default `inherit` leaves the Verdana body unchanged. Exported in `settings.font`; `SET_FROM` imports valid keys and ignores unknown; boot validates.
 3. **⤷ Lines moved** from the centered `.ft-mid` into `.ft-right` immediately before ⌂ Reset view; still edit-only (`flowSyncLines` unchanged). `.ft-mid` retired.
-4. **Docs:** this entry; PROJECT_CONTEXT header + §2/§3/§4.33/§5/§7/§9 updated. WO42e/f/g "Lines centered" test assertions updated to the new right-zone position (intended behavior change).
+4. **Embossed expand chip** (`.fexp`): every COLLAPSED bubble header (objection, script stage, Prospect tile) ends in a raised, embossed chevron pill — light-top/dark-bottom inset shadows + a 1px border + drop shadow, theme-aware via `--bg1/--surf/--line2`, lifts on hover — so the click-to-expand target is unmistakable. `pointer-events:none` (the whole header/bubble already toggles); open headers keep the plain ▾ caret. Reduced-motion safe (global rule kills the transition).
+5. **Docs:** this entry; PROJECT_CONTEXT header + §2/§3/§4.33/§5/§7/§9 updated. WO42e/f/g "Lines centered" test assertions updated to the new right-zone position (intended behavior change).
 
 Checks actually performed (Windows host, real Chrome 147):
-- `npm test` (mocked jsdom + API/D1 shim): **152/152** (143 baseline + 9 new WO46).
-- `tests-live/wo46-e2e.mjs` (real Chromium, port 8096): **11/11**, zero page/console errors — measured goto enlargement, REAL mouse hold-drag reorder + persistence, computed-style font application + reload persistence + Save Work export, Lines measured left of Reset.
+- `npm test` (mocked jsdom + API/D1 shim): **156/156** (143 baseline + 13 WO46/WO46b).
+- `tests-live/wo46-e2e.mjs` (real Chromium, port 8096): **15/15**, zero page/console errors — measured stepper enlargement + reset, size HOLDS after edit exit (measured on runtime goto buttons), REAL mouse hold-drag reorder + persistence, embossed chip computed style + real click-to-expand, computed-style font application + reload persistence + Save Work export, Lines measured left of Reset.
 - Regression: wo42-e2e **68/68**, wo24-e2e **11/11**, wo43-e2e **21/21**, wo44-e2e **23/23**, wo45-e2e **21/21**.
 - `vm.Script` parse OK; `git diff --check` clean.
 - Harness fixes (app correct): the font check must expand a stage (`flowOpenRef`) before measuring `.osay` (collapsed bubbles render none); wo24-e2e needs the Windows Chrome executable argument (its default is a Linux path).
 
 Not run: mic/STT/Brain, live HighLevel provider, Cloudflare edge/D1, touch input.
 
-Known limitations / follow-up: font is a global display preference (system stacks only); goto reorder is within a single bubble (no cross-bubble moves); Resize Goto state is session-only. The font selector lives in the assembly edit bar + Flow edit toolbar; the chosen font applies to all editable surfaces regardless of which edit mode set it.
+Known limitations / follow-up: font is a global display preference (system stacks only); goto reorder is within a single bubble (no cross-bubble moves); goto size clamps 50–200% and compounds with lane scale + canvas zoom (user-controlled). The font selector lives in the assembly edit bar + Flow edit toolbar; the chosen font applies to all editable surfaces regardless of which edit mode set it. The embossed chip is an affordance only — the whole bubble remains clickable.
 
 ### Work order 45 — ⏭ Resched presets: 🌇 Later · 5pm + ⏭ Tomorrow · same time on the CALLBACK LOG and the ringing alarm — merged 2026-12-12 (`2cf2618`, PR #16)
 

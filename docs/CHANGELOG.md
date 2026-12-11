@@ -2,9 +2,9 @@
 
 Detailed per-work-order records moved here from PROJECT_CONTEXT.md (work order 22) so agents can read a compact operating manual first and open this file only when a task touches a specific feature's history. PROJECT_CONTEXT.md keeps the summary table, current implementation, pitfalls and pending work. Newest first. Every entry states what was actually tested (mocked vs real) and its known limits.
 
-### Work order 46 — Flow edit controls: persistent ⤢ goto-size stepper + embossed expand chips + content-font selector + ⤷ Lines next to Reset — implemented locally 2026-12-12
+### Work order 46 — Flow edit controls: persistent ⤢ goto-size stepper + embossed expand chips + content-font selector + ⤷ Lines next to Reset — merged 2026-12-12 (PR #18)
 
-Status: **implemented locally, NOT merged, NOT pushed** (feature branch `wo46-flow-edit-controls`; local commit `6bfeff3` + WO46b iteration uncommitted). Base: remote `main` tip `2a3bbf0` (WO45 docs sync); pristine app blob `a49751b9`. Edited app blob: `203c83928eb6eeb222354e850df507433d9562f7`.
+Status: **merged to `main`** 2026-12-12 via PR #18 (rebase / fast-forward; main tip `e44322f`, implementation commits `c743b1b` + `e44322f`). Base `2a3bbf0` (WO45 docs sync); pristine app blob `a49751b9`. App blob `203c83928eb6eeb222354e850df507433d9562f7` verified on remote (`git ls-tree origin/main index.html`) AND live: `callassist.lililil.workers.dev` served byte-identical (2,392,435 bytes; SHA256 `7629C89D2FB581BF7F7B306F7848F2B9930C5D8818A76A8762AE118C183A6628`).
 
 Request recap: in Flow edit mode add a ⤢ Resize Goto control (size the programmed goto buttons; hold-drag to reorder them within a bubble); a font selector for everything editable (scripts, objections, Prospect Stage, spiels); move ⤷ Lines next to ⌂ Reset view. **WO46b iteration (user feedback on the preview):** collapsed bubbles need an embossed header affordance showing where to click to expand; the goto size must HOLD after edit mode ends and become a − 100% ＋ ↺ stepper instead of a 2-size toggle.
 

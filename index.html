@@ -1487,6 +1487,8 @@ body.flow #flowWrap{display:flex}
 .fbub-h .em{font-size:16px;flex:none}
 .fbub-h b{flex:1;min-width:0;font-size:12px;line-height:1.35;overflow-wrap:anywhere}
 .fbub-h .car{color:var(--mut);font-size:10px;flex:none}
+.fbub-h .fpin{flex:none;font-size:11px;line-height:1}
+.fbub.pinned{border-color:var(--honey)}
 .fbub-peek{padding:0 11px 9px;font-size:10.5px;color:var(--mut);line-height:1.5}
 .fbub-b{padding:4px 11px 10px;border-top:1px dashed var(--line);display:flex;flex-direction:column;gap:6px}
 .fbub-b h4{margin:6px 0 2px;font-size:10px;letter-spacing:.08em;color:var(--ink2)}
@@ -1504,7 +1506,7 @@ body.flow #flowWrap{display:flex}
 .fdiv:hover::before,.fdiv.on::before{background:var(--honey)}
 .fbub{position:relative}
 .fbub.mimic{z-index:6}
-.fgroup{display:flex;flex-direction:column;gap:10px;border:1px dashed var(--line2);border-radius:12px;padding:9px}
+.fgroup{display:flex;flex-direction:column;gap:10px;border:1px dashed var(--line2);border-radius:12px;padding:12px}
 .fgroup-h{display:flex;align-items:center;gap:7px;cursor:pointer;font-size:10.5px;font-weight:bold;letter-spacing:.06em;color:var(--ink2)}
 .fgroup-h .em{font-size:14px}
 .fgroup-h b{flex:1;min-width:0;overflow-wrap:anywhere;outline:none}
@@ -3130,6 +3132,19 @@ function builtinProfile(){return{id:'builtin',name:'Agent 1',kind:'builtin',em:'
    shipped built-in line carries defPins; custom copies / duplicates never re-seed. */
 function seedDefPins(p){if(!p||p.kind!=='builtin'||!Array.isArray(p.defPins)||!p.defPins.length)return;
  S.pins=p.defPins.map(id=>{const o=OBJ.find(x=>x.id===id);return o?{o,s:1}:null}).filter(Boolean)}
+/* WO44: Focus Pins are remembered per profile in browser-local storage (store 'pins'), so they
+   survive reload, profile switches and loading other campaign files. The campaign JSON 'pins' key
+   still wins on import; a profile with no memory yet falls back to its shipped defPins seed
+   (built-in only). An explicit Clear all is remembered as empty (no re-seed). Stale ids are
+   tolerated on restore and dropped on the next export/sanitize, exactly like the JSON carrier. */
+function pinsMem(){const m=store.get('pins',null);return m&&typeof m==='object'&&!Array.isArray(m)?m:{}}
+function savePins(){const m=pinsMem();m[activeId]=S.pins.map(p=>({id:p.o.id,min:!!p.min}));
+ Object.keys(m).forEach(k=>{if(!PROFILES.some(p=>p.id===k))delete m[k]});store.set('pins',m)}
+function restorePins(p){const m=pinsMem(),ids=m[p.id];if(!Array.isArray(ids))return false;
+ const seen={};S.pins=[];ids.slice(0,200).forEach(r=>{const id=r&&typeof r==='object'?r.id:r;
+  if(typeof id!=='string'||seen[id])return;const o=OBJ.find(x=>x.id===id);if(!o)return;seen[id]=1;
+  S.pins.push({o,s:1,min:!!(r&&r.min)})});
+ S.pinned=!!(S.spiel&&S.pins.some(x=>x.o.id===S.spiel.o.id));return true}
 // Shipped lines the agent deleted. Recorded so the seed below never resurrects them.
 let SHIP_GONE=store.get('shipGone',null);if(!Array.isArray(SHIP_GONE))SHIP_GONE=[];
 function shipGone(id,gone){const i=SHIP_GONE.indexOf(id);
@@ -3189,7 +3204,7 @@ const saveProfiles=()=>{store.set('profiles',PROFILES);store.set('active',active
 function activate(id){if(PROFILES.some(x=>x.id===id)&&id!==activeId)calAfterSwitch();const p=PROFILES.find(x=>x.id===id);if(!p)return;
  activeId=id;P=p;SCRIPT=p.script;OBJ=p.obj;CATS=p.cats;FIELDS=p.fields;GATES=p.gates;RULES=p.rules;
  S.stage=0;S.spiel=null;S.pinned=false;S.pins=[];lastFire={};U.nav={level:'pad',cat:null,id:null};U.q='';U.editPiv=false;msReset();U.flowOpen={};U.flowGroupCollapsed={};U.flowFrom=null;U.flowEdit=false;U.flowSearch=null;U.flowQ='';U.flowScaleOpen=null;U.flowSideOrder=[];
- seedDefPins(p);
+ if(!restorePins(p))seedDefPins(p);
  recolorCats();saveProfiles();renderAll();toast('Profile loaded — '+p.name,'ok')}
 function persist(){P.script=SCRIPT;P.obj=OBJ;P.cats=CATS;P.fields=FIELDS;P.gates=GATES;P.rules=RULES;saveProfiles()}
 let persistT=null;const persistSoon=()=>{clearTimeout(persistT);persistT=setTimeout(persist,420)};
@@ -3201,7 +3216,7 @@ let S={stage:0,lead:store.get('lead',null)||{},ctx:store.get('ctx',{}),custom:st
  active:store.get('deck','obj')};
 FIELDS.forEach(f=>{if(f.k!=='datetime'&&S.lead[f.k]===undefined)S.lead[f.k]=''});
 if(!S.lead.date)S.lead.date='';if(!S.lead.time)S.lead.time='';
-seedDefPins(P); // WO18: the shipped Focus Pins load with the active profile on boot
+if(!restorePins(P))seedDefPins(P); // WO44: remembered pins restore on boot; WO18 defPins seed the first load
 let U={flowScaleOpen:null,flow:false,flowEdit:false,flowOpen:{},flowFrom:null,flowGroupCollapsed:{},flowSearch:null,flowQ:'',flowSideOrder:[],drawer:null,cfgOpen:true,rightOpen:true,qualOpen:true,coOpen:false,coLabels:false,pfOpen:false,pfRename:null,msView:null,msCardEdit:false,msOld:'',heardOpen:true,
  nav:{level:'pad',cat:null,id:null},q:'',editScript:false,editObj:false,editPiv:false,rawMode:'script',
  cbQ:'',cbFilter:'upcoming',cbSort:'soon',cbSel:new Set(),cbEdit:null,cbLead:null,cbCtx:null};
@@ -4652,7 +4667,7 @@ function renderSpiel(pop){const w=$('#spielWrap');if(!w)return;if(!S.spiel){w.in
   '<button class="btn mini ghost" data-spiel="dismiss">✕</button></div></div></div>'}
 /* Pinned replies stack: several objections can sit in Live at once (transcription on or off).
    Each card carries a top ✕ (data-unpin); the header carries Clear all (data-clearpins). */
-function renderPins(){const w=$('#pinWrap');if(!w)return;
+function renderPins(){savePins();if(U.flow)renderFlow();const w=$('#pinWrap');if(!w)return;
  if(!S.pins.length){w.innerHTML='';return}
  w.innerHTML='<div class="pin-head"><span>📌 PINNED</span><span class="cnt">'+S.pins.length+'</span>'+
   '<button type="button" class="btn tiny ghost" data-minallpins="1" title="Minimize all pinned replies">▼ Minimize all</button>'+
@@ -5593,7 +5608,12 @@ function flowData(){if(!P.flow||typeof P.flow!=='object'||Array.isArray(P.flow))
  if(!Array.isArray(f.groups))f.groups=[];
  if(!f.group||typeof f.group!=='object')f.group={};
  return f}
-function flowSide(o){const s=flowData().sides[o.id];return s==='L'||s==='R'?s:(FLOW_EARLY.indexOf(o.cat)>=0?'L':'R')}
+/* WO44: a Live Focus Pin mirrors its objection into ⚡ FOCUS OBJECTIONS while pinned. The pin
+   overrides the programmed side (and the archive) WITHOUT writing P.flow — unpinning restores the
+   programmed placement exactly. flowBaseSide is the pin-independent programmed side. */
+function flowPinned(id){return S.pins.some(p=>p.o.id===id)}
+function flowBaseSide(o){const s=flowData().sides[o.id];return s==='L'||s==='R'?s:(FLOW_EARLY.indexOf(o.cat)>=0?'L':'R')}
+function flowSide(o){return flowPinned(o.id)?'L':flowBaseSide(o)}
 function flowSan(v,obj,stages){if(!v||typeof v!=='object'||Array.isArray(v))return null;
  const ids={};(obj||[]).forEach(o=>{ids[o.id]=1});
  const ref=x=>typeof x==='string'&&(ids[x]||(/^st:\d+$/.test(x)&&+x.slice(3)<stages));
@@ -5615,7 +5635,7 @@ function flowSyncLines(){const b=$('#btnFlowLines');if(!b)return;const on=flowDa
 function flowZoomChip(){const c=$('#flowZoomChip');if(c)c.textContent='🔍 '+Math.round(flowZoom()*100)+'%'}
 function flowColW(){const f=flowData();return f.colW&&f.colW.length===3?f.colW.slice():[300,560,460]}
 function flowGroups(){const f=flowData();
- if(!f.groups.length){const R=OBJ.filter(o=>flowSide(o)==='R');const seen={};
+ if(!f.groups.length){const R=OBJ.filter(o=>flowBaseSide(o)==='R');const seen={};
   R.forEach(o=>{if(!seen[o.cat]){seen[o.cat]=1;const c=CATS[o.cat]||{};f.groups.push({id:'g_'+o.cat,name:c.name||o.cat,em:c.em||'\u{1F4AC}'})}});
   if(!f.groups.length)f.groups.push({id:'g_late',name:'LATE OBJECTIONS',em:'\u{1F319}'});
   R.forEach(o=>{const gid='g_'+o.cat;f.group[o.id]=f.groups.some(g=>g.id===gid)?gid:f.groups[0].id})}
@@ -5651,23 +5671,25 @@ function flowLabel(r){if(r.indexOf('st:')===0){const s=SCRIPT[+r.slice(3)];retur
  const o=OBJ.find(x=>x.id===r);return o?o.em+' '+o.title:r}
 function flowNode(r){return r.indexOf('st:')===0?document.querySelector('#flowBoard [data-fstage="'+r.slice(3)+'"]'):document.querySelector('#flowBoard [data-fbub="'+r+'"]')}
 function flowOut(r){return flowData().links.map((l,i)=>({l:l,i:i})).filter(x=>x.l.f===r)}
-function flowBubHTML(o){const open=!!U.flowOpen[o.id],ed=U.flowEdit,from=U.flowFrom===o.id,links=flowOut(o.id);
+function flowBubHTML(o){const open=!!U.flowOpen[o.id],ed=U.flowEdit,from=U.flowFrom===o.id,links=flowOut(o.id),pinned=flowPinned(o.id);
  const lane=flowSide(o),laneS=flowScale(lane),cS=flowScale('C'),W=flowColW(),laneW=W[lane==='L'?0:2];
- let style=catVars(o.cat)+';zoom:'+(open?cS:laneS)+';width:'+(laneW-6)+'px;';
- let h='<div class="fbub'+(open?' open':'')+(from?' src':'')+(open?' mimic':'')+'" data-fbubwrap="'+o.id+'" style="'+style+'">';
- h+='<button class="fbub-h" data-fbub="'+o.id+'" aria-expanded="'+open+'"><span class="em">'+o.em+'</span><b>'+esc(o.title)+'</b><span class="car">'+(open?'\u25BE':'\u25B8')+'</span></button>';
+ /* WO44: right-lane bubbles sit inside a category bubble — leave the group's 12px padding + 1px
+    border + the lane's 2px scroll gutter on each side (28px) so they never touch the dashed border. */
+ let style=catVars(o.cat)+';zoom:'+(open?cS:laneS)+';width:'+(laneW-(lane==='R'?28:6))+'px;';
+ let h='<div class="fbub'+(open?' open':'')+(from?' src':'')+(open?' mimic':'')+(pinned?' pinned':'')+'" data-fbubwrap="'+o.id+'" style="'+style+'">';
+ h+='<button class="fbub-h" data-fbub="'+o.id+'" aria-expanded="'+open+'"><span class="em">'+o.em+'</span><b>'+esc(o.title)+'</b>'+(pinned?'<span class="fpin" title="Pinned in Live — mirrored to Focus Objections">📌</span>':'')+'<span class="car">'+(open?'\u25BE':'\u25B8')+'</span></button>';
  if(open){h+='<div class="fbub-b">'+o.say.map((s,i)=>'<div class="osay" data-copy="'+esc(plain(s))+'" title="Tap to copy"><span class="n">LINE '+(i+1)+'</span>'+rich(s)+'</div>').join('');
   h+=(o.branches||[]).map(b=>'<div class="obr open"><div class="obr-h"><span>'+esc(b.label)+'</span></div><div class="obr-b">'+(b.say||[]).map(s=>'<div class="osay" data-copy="'+esc(plain(s))+'">'+rich(s)+'</div>').join('')+'</div></div>').join('');
   if(o.next)h+='<div class="onext">\u2192 NEXT: '+esc(o.next)+'</div>';
   h+='</div>'}
  h+='<div class="fbub-f">';
  if(!ed)links.forEach(x=>{h+='<button class="btn tiny sun" data-fjump="'+esc(x.l.t)+'" title="Go to '+esc(flowLabel(x.l.t))+'">\u2192 '+esc(flowLabel(x.l.t))+'</button>'});
- if(ed){h+='<button class="btn tiny" data-fside="'+o.id+'" title="Move this bubble to the other side">'+(lane==='L'?'\u21C4 To late':'\u21C4 To focus')+'</button>';
+ if(ed){h+='<button class="btn tiny" data-fside="'+o.id+'"'+(pinned?' disabled title="Pinned in Live — unpin it there to move this bubble"':' title="Move this bubble to the other side"')+'>'+(lane==='L'?'\u21C4 To late':'\u21C4 To focus')+'</button>';
   h+='<button class="btn tiny violet'+(from?' on':'')+'" data-fgoto="'+o.id+'" title="Program a goto: click this, then the target bubble">\u2937 '+(from?'Pick target\u2026':'Goto')+'</button>';
   const gs=flowGroups();
-  h+='<select class="fgsel" data-fgroupset="'+o.id+'" title="Assign to a right-side category">'+gs.map(g=>'<option value="'+g.id+'"'+(flowGroupOf(o)===g.id?' selected':'')+'>'+esc(g.em+' '+g.name)+'</option>').join('')+'</select>';
+  h+='<select class="fgsel" data-fgroupset="'+o.id+'"'+(pinned?' disabled title="Pinned in Live — unpin it there to categorize"':' title="Assign to a right-side category"')+'>'+gs.map(g=>'<option value="'+g.id+'"'+(flowGroupOf(o)===g.id?' selected':'')+'>'+esc(g.em+' '+g.name)+'</option>').join('')+'</select>';
   links.forEach(x=>{h+='<button class="btn tiny bad" data-funlink="'+x.i+'" title="Remove this goto">\u2715 \u2192 '+esc(flowLabel(x.l.t))+'</button>'})}
- h+='<button class="btn tiny ghost farch" data-farch="'+o.id+'" title="Archive this objection \u2014 restore it from the 📦 archive">📦</button>';
+ h+='<button class="btn tiny ghost farch" data-farch="'+o.id+'"'+(pinned?' disabled title="Pinned in Live — unpin it there before archiving"':' title="Archive this objection \u2014 restore it from the 📦 archive"')+'>📦</button>';
  h+='</div></div>';return h}
 function flowStageHTML(s,i){const r='st:'+i,open=!!U.flowOpen[r],ed=U.flowEdit,from=U.flowFrom===r,links=flowOut(r);
  const first=s.blocks&&s.blocks[0]&&(s.blocks[0].lines||[])[0];
@@ -5692,7 +5714,7 @@ function renderFlow(){const b=$('#flowBoard');if(!b)return;
  b.style.width='max(100%,'+(W[0]+W[1]+W[2]+108)+'px)';
  b.style.zoom=flowZoom();
  const f=flowData(),arch=f.arch;
- const live=OBJ.filter(o=>arch.indexOf(o.id)<0);
+ const live=OBJ.filter(o=>arch.indexOf(o.id)<0||flowPinned(o.id));
  let L=flowOrder(live.filter(o=>flowSide(o)==='L')),R=flowOrder(live.filter(o=>flowSide(o)==='R'));
  const searchingL=U.flowSearch==='L',searchingR=U.flowSearch==='R';
  if(searchingL)L=L.filter(o=>flowMatch(o,U.flowQ));
@@ -5788,7 +5810,8 @@ function flowClick(T){if(!T||!T.closest)return false;
  const gop=T.closest('[data-fgroupopen]');if(gop){if(T.closest('[data-fgrouped]'))return true;
   const id=gop.dataset.fgroupopen;U.flowGroupCollapsed[id]=!U.flowGroupCollapsed[id];renderFlow();SFX.play('cursor');return true}
  const side=T.closest('[data-fside]');if(side){const id=side.dataset.fside,o=OBJ.find(x=>x.id===id);if(!o)return true;
-  flowData().sides[id]=flowSide(o)==='L'?'R':'L';persist();renderFlow();SFX.play('cursor');return true}
+  if(flowPinned(id)){toast('Unpin it in Live first — pinned objections stay in ⚡ FOCUS OBJECTIONS','warn');return true}
+  flowData().sides[id]=flowBaseSide(o)==='L'?'R':'L';persist();renderFlow();SFX.play('cursor');return true}
  const un=T.closest('[data-funlink]');if(un){flowData().links.splice(+un.dataset.funlink,1);persist();renderFlow();SFX.play('cancel');return true}
  const go=T.closest('[data-fgoto]');if(go){U.flowFrom=go.dataset.fgoto;renderFlow();
   toast('Goto armed \u2014 now click the target bubble or stage','warn');SFX.play('confirm');return true}
@@ -5797,6 +5820,7 @@ function flowClick(T){if(!T||!T.closest)return false;
   const ni=document.querySelector('[data-fsearchin="'+U.flowSearch+'"]');if(ni)ni.focus();SFX.play('cursor');return true}
  const sx=T.closest('[data-fsearchx]');if(sx){U.flowSearch=null;U.flowQ='';U.flowScaleOpen=null;renderFlow();SFX.play('shut');return true}
  const ar=T.closest('[data-farch]');if(ar){const id=ar.dataset.farch,f=flowData();
+  if(flowPinned(id)){toast('Unpin it in Live first — pinned objections stay in ⚡ FOCUS OBJECTIONS','warn');return true}
   if(f.arch.indexOf(id)<0)f.arch.push(id);delete U.flowOpen[id];U.flowSideOrder=U.flowSideOrder.filter(x=>x!==id);
   persist();renderFlow();SFX.play('cancel');
   toast('Objection archived \u2014 restore it from the 📦 archive','warn',{label:'Undo',fn:()=>{const fd=flowData();fd.arch=fd.arch.filter(x=>x!==id);persist();renderFlow()}});return true}
@@ -5871,7 +5895,7 @@ function flowBind(){
    const ni=document.querySelector('[data-fsearchin="'+k+'"]');if(ni){ni.focus();try{ni.setSelectionRange(ni.value.length,ni.value.length)}catch(x){}}}});
  board.addEventListener('scroll',()=>{if(U.flow)requestAnimationFrame(flowDraw)},true);
  board.addEventListener('change',e=>{const sel=e.target.closest&&e.target.closest('[data-fgroupset]');
-  if(sel){const f=flowData();f.group[sel.dataset.fgroupset]=sel.value;f.sides[sel.dataset.fgroupset]='R';persist();renderFlow();SFX.play('cursor')}});
+  if(sel){if(flowPinned(sel.dataset.fgroupset))return;const f=flowData();f.group[sel.dataset.fgroupset]=sel.value;f.sides[sel.dataset.fgroupset]='R';persist();renderFlow();SFX.play('cursor')}});
  board.addEventListener('focusout',e=>{const ed=e.target.closest&&e.target.closest('[data-fgrouped]');
   if(ed){const g=flowData().groups.find(x=>x.id===ed.dataset.fgrouped);
    if(g){const v=ed.textContent.trim().slice(0,48);if(v&&v!==g.name){g.name=v;persist()}}}});

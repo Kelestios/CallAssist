@@ -74,10 +74,10 @@ test('WO42g: boot migration upgrades an untouched old-default notes placeholder,
   assert.equal(custPh, 'My own prompt', 'custom placeholder untouched');
 });
 
-test('WO42g: flow toolbar keeps Reset on the right and Lines centered after convert removal', () => {
+test('WO42g: flow toolbar keeps Reset on the right and Lines next to it after convert removal', () => {
   const w = boot();
   w.document.getElementById('btnViewFlow').dispatchEvent(new w.MouseEvent('click', { bubbles: true }));
   assert.ok(w.document.querySelector('#flowTools .ft-right #btnFlowReset'), 'reset right');
-  assert.ok(w.document.querySelector('#flowTools .ft-mid #btnFlowLines'), 'lines centered');
+  assert.ok(w.document.querySelector('#flowTools .ft-right #btnFlowLines'), 'lines next to reset (WO46)');
   assert.equal(w.document.getElementById('btnFlowConvert'), null);
 });

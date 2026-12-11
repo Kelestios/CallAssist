@@ -1,5 +1,5 @@
 /* WO42f mocked (jsdom) suite — the flow-view polish iteration:
-   Lines centered in the toolbar + edit-only visibility, slim 8px divider tracks,
+   Lines next to Reset in the toolbar (WO46) + edit-only visibility, slim 8px divider tracks,
    full (unsliced) goto labels, the script lane capped at 100% scale, and
    Ctrl+wheel whole-canvas zoom (persisted flow.zoom, chip readout, Reset view).
    Real-browser geometry lives in tests-live/wo42-e2e.mjs. §4.16: compare via JSON. */
@@ -43,12 +43,12 @@ const wheel = (w, sel, deltaY) => {
   return e;
 };
 
-test('WO42f: Lines button is centered in the flow toolbar and only visible in edit mode', () => {
+test('WO42f: Lines button sits next to Reset in the flow toolbar and only visible in edit mode', () => {
   const w = boot();
   click(w, '#btnViewFlow');
   const btn = w.document.getElementById('btnFlowLines');
   assert.ok(btn, 'toolbar Lines exists');
-  assert.ok(btn.closest('#flowTools .ft-mid'), 'in the centered middle zone');
+  assert.ok(btn.closest('#flowTools .ft-right'), 'in the right zone next to Reset (WO46)');
   assert.ok(w.document.querySelector('#flowTools .ft-left #btnFlowEdit'), 'edit buttons on the left');
   assert.ok(w.document.querySelector('#flowTools .ft-right #btnFlowReset'), 'reset on the right');
   assert.equal(w.document.getElementById('btnFlowConvert'), null, 'convert removed');

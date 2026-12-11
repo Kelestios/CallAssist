@@ -1556,6 +1556,11 @@ body.flow #flowWrap{display:flex}
 #flowTools .ft-right{justify-content:flex-end}
 #flowTools .ft-mid{display:inline-flex;flex:none}
 #btnFlowLines[hidden]{display:none}
+/* WO46: Resize Goto enlarged targets, content font, font selects */
+#flowBoard.goto-big .fbub-f [data-funlink]{font-size:14px;padding:8px 12px;border-radius:9px;cursor:grab}
+#flowBoard.goto-big .fbub-f [data-fgoto]{font-size:13px;padding:7px 11px}
+#fontSel,#fontSelFlow{max-width:160px}
+.sline,.osay,.coach,.fbub-peek,.onext,.branch-head,.obr-h,.bankchip{font-family:var(--contentFont,inherit)}
 .fbub-f .btn.tiny{white-space:normal;overflow-wrap:anywhere;text-align:left;line-height:1.3;max-width:100%}
 #flowZoomChip{position:absolute;left:12px;bottom:34px;z-index:5;font-variant-numeric:tabular-nums}
 #qualBody{position:relative}
@@ -1934,9 +1939,11 @@ body.flow #flowWrap{display:flex}
           <span class="ft-left">
             <button class="btn mini violet" id="btnFlowEdit" title="Program bubbles: move sides and add goto links">✎ Edit flow</button>
             <button class="btn mini" id="btnFlowScript" title="Edit the script text in the assembly line (edit mode on)">✎ Edit Assembly</button>
+            <button class="btn mini" id="btnFlowGotoBig" hidden title="Enlarge the programmed goto buttons — hold-drag them to reorder">⤢ Resize Goto</button>
+            <select class="btn mini" id="fontSelFlow" hidden title="Content font for scripts, objections, Prospect Stage and spiels" aria-label="Content font"></select>
           </span>
-          <span class="ft-mid"><button class="btn mini" id="btnFlowLines" data-flinks="1" hidden title="Show or hide the goto arrows (edit mode)">⤷ Lines</button></span>
           <span class="ft-right">
+            <button class="btn mini" id="btnFlowLines" data-flinks="1" hidden title="Show or hide the goto arrows (edit mode)">⤷ Lines</button>
             <button class="btn mini" id="btnFlowReset" title="Collapse every bubble, reset zoom and return to the top-left">⌂ Reset view</button>
           </span>
         </div></div>
@@ -1947,6 +1954,7 @@ body.flow #flowWrap{display:flex}
             <button class="btn tiny" id="edAddStage">＋ Stage</button>
             <button class="btn tiny" id="edRaw">✎ Raw .md</button>
             <button class="btn tiny warn" id="edRevert">↺ Revert profile</button>
+            <select class="btn tiny" id="fontSel" title="Content font for scripts, objections, Prospect Stage and spiels" aria-label="Content font"></select>
             <button class="btn tiny sun" id="edDone">✓ Done</button>
           </div>
         </div>
@@ -2610,10 +2618,21 @@ function flashSfx(n){const el=$('#sfxLast');if(!el)return;const m=SFXLIST.find(s
 function ripple(x,y,c){if(!SET.ripple)return;const d=document.createElement('div');d.className='ripple';
  d.style.left=x+'px';d.style.top=y+'px';d.style.setProperty('--rc',c);document.body.appendChild(d);setTimeout(()=>d.remove(),520)}
 
+/* WO46: curated content-font registry — system stacks only, no external assets. Drives
+   --contentFont on script lines, objection replies, Prospect Stage cards and spiels. */
+const FONTS={
+ default:{stack:'inherit',label:'🔤 Default (Verdana)'},
+ georgia:{stack:'Georgia,"Times New Roman",serif',label:'📖 Georgia (serif)'},
+ palatino:{stack:'"Palatino Linotype",Palatino,Georgia,serif',label:'📜 Palatino (book)'},
+ trebuchet:{stack:'"Trebuchet MS",Verdana,sans-serif',label:'🖋 Trebuchet (humanist)'},
+ segoe:{stack:'"Segoe UI",Tahoma,sans-serif',label:'🪟 Segoe UI (modern)'},
+ tahoma:{stack:'Tahoma,Verdana,sans-serif',label:'🔡 Tahoma (compact)'},
+ consolas:{stack:'Consolas,"Courier New",monospace',label:'⌨ Consolas (mono)'}
+};
 const SETDEF={theme:'solar',threshold:150,campZone:'PT',clockZone:'PT',agent:'Joe',alias:'',alarmOn:true,alarmLead:10,alarmVol:70,cbZone:'PT',
  sfx:true,sfxVol:65,sfxPack:'wood',hoverSfx:false,typeSfx:true,ripple:true,ai:false,source:'browser',channel:'customer',lang:'en-US',
  sens:.45,cooldown:2.5,autoSpiel:true,autoFill:true,sticky:true,brainOn:false,readSize:17,spacing:'comfortable',
- deck:50,coach:true,tapLog:true,autoLog:true,
+ deck:50,coach:true,tapLog:true,autoLog:true,font:'default',
  keys:{edit:'',obj:'',newcall:'F2',cb:'',qual:'',resume:'',next:'ArrowRight',prev:'ArrowLeft',live:'',pf:'',mute:''}};
 let BOOTED=false;
 const store={get(k,f){try{const v=localStorage.getItem('gceleste.v24.'+k);return v?JSON.parse(v):f}catch(e){return f}},
@@ -2622,6 +2641,7 @@ let SET=Object.assign({},SETDEF,store.get('set',{}));
 SET.keys=Object.assign({},SETDEF.keys,(SET.keys&&typeof SET.keys==='object')?SET.keys:{});
 if(!THEMES[SET.theme])SET.theme='solar';
 if(!SFXPACKS[SET.sfxPack])SET.sfxPack='wood';
+if(!FONTS[SET.font])SET.font='default';
 const saveSet=()=>store.set('set',SET);
 /* WO20: shipped defaults carry no company details — a fresh browser starts with an empty
    Company panel and each agent fills in their own campaign's details (saved browser-locally
@@ -3227,7 +3247,7 @@ let S={stage:0,lead:store.get('lead',null)||{},ctx:store.get('ctx',{}),custom:st
 FIELDS.forEach(f=>{if(f.k!=='datetime'&&S.lead[f.k]===undefined)S.lead[f.k]=''});
 if(!S.lead.date)S.lead.date='';if(!S.lead.time)S.lead.time='';
 if(!restorePins(P))seedDefPins(P); // WO44: remembered pins restore on boot; WO18 defPins seed the first load
-let U={flowScaleOpen:null,flow:false,flowEdit:false,flowOpen:{},flowFrom:null,flowGroupCollapsed:{},flowSearch:null,flowQ:'',flowSideOrder:[],drawer:null,cfgOpen:true,rightOpen:true,qualOpen:true,coOpen:false,coLabels:false,pfOpen:false,pfRename:null,msView:null,msCardEdit:false,msOld:'',heardOpen:true,
+let U={flowScaleOpen:null,flow:false,flowEdit:false,flowGotoBig:false,flowOpen:{},flowFrom:null,flowGroupCollapsed:{},flowSearch:null,flowQ:'',flowSideOrder:[],drawer:null,cfgOpen:true,rightOpen:true,qualOpen:true,coOpen:false,coLabels:false,pfOpen:false,pfRename:null,msView:null,msCardEdit:false,msOld:'',heardOpen:true,
  nav:{level:'pad',cat:null,id:null},q:'',editScript:false,editObj:false,editPiv:false,rawMode:'script',
  cbQ:'',cbFilter:'upcoming',cbSort:'soon',cbSel:new Set(),cbEdit:null,cbLead:null,cbCtx:null};
 let lastFire={},timerInt=null,undoCall=null,brainBusy=false,interimEl=null,hSeq=0,callStart=Date.now(),baseTitle=document.title;
@@ -5303,7 +5323,7 @@ function fullProfile(altName){return{type:'gceleste-profile',version:1,exported:
   settings:{theme:SET.theme,threshold:SET.threshold,agent:SET.agent,alias:SET.alias,campZone:SET.campZone,clockZone:SET.clockZone,cbZone:SET.cbZone,
   alarmOn:SET.alarmOn,alarmLead:SET.alarmLead,alarmVol:SET.alarmVol,sfx:SET.sfx,sfxVol:SET.sfxVol,sfxPack:SET.sfxPack,
   hoverSfx:SET.hoverSfx,typeSfx:SET.typeSfx,ripple:SET.ripple,deck:SET.deck,coach:SET.coach,tapLog:SET.tapLog,autoLog:SET.autoLog,
-  readSize:SET.readSize,spacing:SET.spacing,autoSpiel:SET.autoSpiel,autoFill:SET.autoFill,sticky:SET.sticky,keys:clone(SET.keys)},
+  readSize:SET.readSize,spacing:SET.spacing,font:SET.font,autoSpiel:SET.autoSpiel,autoFill:SET.autoFill,sticky:SET.sticky,keys:clone(SET.keys)},
   calendar:calExport(),views:clone(store.get('views',[])),cbs:clone(CBS),mind:clone(MIND),flow:clone(P.flow||null)}}
 function sanitizeProfile(j,fallback){const warn=[],issues=[];
  if(!j||typeof j!=='object'||Array.isArray(j))return{err:'Not a campaign file (expected one JSON object).'};
@@ -5391,6 +5411,7 @@ function SET_FROM(s){if(!s)return;
   SET.keys=Object.assign({},SETDEF.keys,kk)}
  if(s.theme&&THEMES[s.theme])SET.theme=s.theme;
  if(s.sfxPack&&SFXPACKS[s.sfxPack])SET.sfxPack=s.sfxPack;
+ if(s.font&&FONTS[s.font])SET.font=s.font;
  saveSet();applyTheme();applySetUI()}
 function slotPreview(){const el=$('#slotGrid');if(!G.prof){el.innerHTML='';return}
  const st=G.prof.script;
@@ -5458,6 +5479,9 @@ function applySetUI(){const s=SET;
  $('#rCredit').checked=!!RULES.credit;$('#rUnit').checked=!!RULES.unit;
  document.documentElement.style.setProperty('--read',s.readSize+'px');
  document.documentElement.style.setProperty('--lead',s.spacing==='compact'?1.36:s.spacing==='relaxed'?1.92:1.62);
+ document.documentElement.style.setProperty('--contentFont',(FONTS[s.font]||FONTS.default).stack);
+ const fopts=Object.keys(FONTS).map(k=>'<option value="'+k+'">'+esc(FONTS[k].label)+'</option>').join('');
+ ['#fontSel','#fontSelFlow'].forEach(id=>{const el=$(id);if(el){if(!el.options.length)el.innerHTML=fopts;el.value=FONTS[s.font]?s.font:'default'}});
  document.body.classList.toggle('no-coach',!s.coach);
  $('#provSelect').value=BRAIN.provider;$('#brainBase').value=BRAIN.base;$('#brainModel').value=BRAIN.model;$('#brainKey').value=BRAIN.key;
  $('#sttBase').value=BRAIN.sttBase;$('#sttModel').value=BRAIN.sttModel;$('#sttKey').value=BRAIN.sttKey;
@@ -5571,6 +5595,11 @@ document.addEventListener('pointerdown',e=>{
  const pchip=e.target.closest&&e.target.closest('#pivotChips .pivot');
  if(pchip&&!e.target.closest('.pivx')){dragArm(e,document.getElementById('pivotChips'),pchip,'.pivot',commitPivotOrder,false,
    el=>el.classList.contains('pinned')?'p':'f');return}
+ /* WO46: Resize Goto — hold-drag a programmed goto button to reorder it within its bubble. */
+ if(U.flow&&U.flowEdit&&U.flowGotoBig){const gu=e.target.closest&&e.target.closest('#flowBoard .fbub-f [data-funlink]');
+  if(gu){const foot=gu.closest('.fbub-f'),bub=gu.closest('.fbub');
+   if(foot&&bub){const src=bub.dataset.fbubwrap!=null?bub.dataset.fbubwrap:(bub.dataset.fstagewrap!=null?'st:'+bub.dataset.fstagewrap:'ms:'+bub.dataset.fmswrap);
+    dragArm(e,foot,gu,'[data-funlink]',list=>commitFlowGotoOrder(list,src),false);return}}}
  if(U.flow&&!U.flowFrom){const fb=e.target.closest&&e.target.closest('#flowBoard .fbub[data-fbubwrap]');
   if(fb&&!e.target.closest('input,select,textarea,a,[data-copy],[data-fjump],[data-fside],[data-fgoto],[data-farch],[data-funlink]')){
    const list=fb.parentElement;
@@ -5693,6 +5722,15 @@ function commitFlowOrder(list){const ids=Array.from(list.children).filter(el=>el
  const f=flowData(),set={};ids.forEach(id=>{set[id]=1});
  f.ord=f.ord.filter(id=>!set[id]).concat(ids);
  persist();renderFlow();SFX.play('save');toast('Bubble order saved','ok')}
+/* WO46: reorder the programmed goto buttons within one bubble. The links array keeps its
+   global indices (data-funlink); we permute only this source's subsequence into DOM order. */
+function commitFlowGotoOrder(list,src){const f=flowData();
+ const pos=[];f.links.forEach((l,i)=>{if(l.f===src)pos.push(i)});
+ const dom=Array.from(list.children).filter(el=>el.matches&&el.matches('[data-funlink]')).map(el=>+el.dataset.funlink);
+ if(dom.length!==pos.length||!dom.every(i=>pos.indexOf(i)>=0)){renderFlow();return}
+ const sorted=pos.slice().sort((a,b)=>a-b),by={};pos.forEach(i=>{by[i]=f.links[i]});
+ sorted.forEach((p,k)=>{f.links[p]=by[dom[k]]});
+ persist();renderFlow();SFX.play('save');toast('Goto order saved','ok')}
 function flowLabel(r){if(r.indexOf('ms:')===0){const m=MIND[+r.slice(3)];return m?'🧠 '+m.t:r}if(r.indexOf('st:')===0){const s=SCRIPT[+r.slice(3)];return s?s.tag+' '+(s.title||s.short):r}
  const o=OBJ.find(x=>x.id===r);return o?o.em+' '+o.title:r}
 function flowNode(r){if(r.indexOf('ms:')===0)return document.querySelector('#flowBoard [data-fms="'+r.slice(3)+'"]');return r.indexOf('st:')===0?document.querySelector('#flowBoard [data-fstage="'+r.slice(3)+'"]'):document.querySelector('#flowBoard [data-fbub="'+r+'"]')}
@@ -5831,6 +5869,9 @@ function applyFlowView(){document.body.classList.toggle('flow',!!U.flow);
  if(ba)ba.classList.toggle('on',!U.flow);if(bf)bf.classList.toggle('on',!!U.flow);
  const at=$('#asmTools'),ft=$('#flowTools');if(at)at.hidden=!!U.flow;if(ft)ft.hidden=!U.flow;
  const fe=$('#btnFlowEdit');if(fe){fe.textContent=U.flowEdit?'✓ Done':'✎ Edit flow';fe.classList.toggle('on',U.flowEdit)}
+ const gb=$('#btnFlowGotoBig');if(gb){gb.hidden=!U.flowEdit;gb.classList.toggle('on',!!U.flowGotoBig)}
+ const ff=$('#fontSelFlow');if(ff)ff.hidden=!U.flowEdit;
+ const fbd=$('#flowBoard');if(fbd)fbd.classList.toggle('goto-big',!!U.flowGotoBig&&!!U.flowEdit);
  flowSyncLines();
  if(U.flow)renderFlow();else{renderStage();measure()}}
 function setFlow(on){U.flow=!!on;if(!on){U.flowEdit=false;U.flowFrom=null}
@@ -5906,6 +5947,7 @@ function flowBind(){
  $('#btnViewFlow').onclick=()=>setFlow(true);
  $('#btnFlowEdit').onclick=()=>{U.flowEdit=!U.flowEdit;U.flowFrom=null;applyFlowView();SFX.play(U.flowEdit?'on':'off')};
  $('#btnFlowScript').onclick=()=>{setFlow(false);setEdit(true);const sc=$('#scriptScroll');if(sc)sc.scrollTo({top:0});SFX.play('on')};
+ $('#btnFlowGotoBig').onclick=()=>{U.flowGotoBig=!U.flowGotoBig;applyFlowView();SFX.play(U.flowGotoBig?'on':'off');toast(U.flowGotoBig?'Goto buttons enlarged — hold-drag one to reorder':'Goto buttons back to normal','ok')};
  $('#btnFlowArch').onclick=()=>{const p=$('#flowArchPop');p.hidden=!p.hidden;renderArch();SFX.play(p.hidden?'shut':'open')};
  $('#flowArchClose').onclick=()=>{$('#flowArchPop').hidden=true;SFX.play('shut')};
  $('#btnFlowReset').onclick=()=>{U.flowOpen={};U.flowGroupCollapsed={};U.flowFrom=null;U.flowSideOrder=[];U.flowSearch=null;U.flowQ='';U.flowScaleOpen=null;flowData().zoom=1;persist();const c=$('#flowCanvas');if(c)c.scrollTo({left:0,top:0});document.querySelectorAll('.fcol-b').forEach(x=>{x.scrollTop=0});renderFlow();SFX.play('cursor')};
@@ -5967,6 +6009,7 @@ function bind(){const s=SET;
  $('#sfxVol').addEventListener('input',e=>{s.sfxVol=+e.target.value;$('#sfxVolVal').textContent=s.sfxVol+'%';SFX.vol();saveSet()});
  $('#sfxVol').addEventListener('change',()=>SFX.play('cursor'));
  $('#packSelect').addEventListener('change',e=>{s.sfxPack=e.target.value;saveSet();SFX.play('sweep')});
+ ['#fontSel','#fontSelFlow'].forEach(id=>{const el=$(id);if(el)el.addEventListener('change',e=>{if(FONTS[e.target.value]){s.font=e.target.value;saveSet();applySetUI();SFX.play('cursor');toast('Content font: '+FONTS[s.font].label,'ok')}})});
  tgl('#tAlarm','alarmOn',()=>{if(!s.alarmOn)Alarm.stop();alarmSt();renderCbs()});
  tgl('#tAI','ai',()=>{if(!s.ai&&AE.listening)AE.stop();applySetUI();renderLive()});
  tgl('#tAutoSpiel','autoSpiel');tgl('#tAutoFill','autoFill');tgl('#tSticky','sticky');tgl('#tBrain','brainOn');

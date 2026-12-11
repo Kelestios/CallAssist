@@ -2,6 +2,33 @@
 
 Detailed per-work-order records moved here from PROJECT_CONTEXT.md (work order 22) so agents can read a compact operating manual first and open this file only when a task touches a specific feature's history. PROJECT_CONTEXT.md keeps the summary table, current implementation, pitfalls and pending work. Newest first. Every entry states what was actually tested (mocked vs real) and its known limits.
 
+### Work order 47 — Paste-to-connect calendar links (permanent link / bare ID, client-only) — implemented locally 2026-12-12
+
+Status: **implemented locally, NOT merged, NOT pushed** (feature branch `wo47-calendar-link-paste`). Base: `origin/main` `4e2a235` (WO46 docs sync); pristine app blob `203c83928eb6eeb222354e850df507433d9562f7`. Edited app blob `0a8f683f0637449650e0889099e7c1bfa043ae53`.
+
+Request recap: a campaign calendar link pasted into the Qualifiers ▸ Calendar link field should connect live availability without a resolver and without saving anything to any server (only the user's .json). The two flagship campaigns must NOT ship as baked-in defaults. Tested read-only against the real calendar — no booking made.
+
+Root cause (verified live, read-only): the provider's slug→ID `get-widget-data` route is origin-locked (404 with a browser Origin, 200 without) and sends no CORS headers, so a branded slug link (`.../widget/bookings/<slug>`) can never resolve from a third-party browser. But a **permanent booking link** (`.../widget/booking/<20-char-id>`) carries the Calendar ID in the URL itself, and the `free-slots` API is CORS-open (`ACAO:*`). Reading the ID from a permanent link is pure client-side string parsing — not a proxy, no server, nothing stored.
+
+What changed (index.html + tests + docs):
+1. **`ghlBookingId(u)`** — new helper beside `ghlSlug`; extracts the Calendar ID from a permanent link (`/widget/booking/<id>`, singular, distinct from the plural slug path), validated by `ghlLooksId`, tolerant of query/fragment/trailing slash.
+2. **`ghlAutoFill()`** — now fills the ID from a permanent link first (offline, instant), then the verified map; still never overrides an agent-set ID or a chosen timezone. This makes permanent links auto-connect at boot, import, and profile switch.
+3. **`calSave()`** — a permanent link's embedded ID wins for that link; a bare 20-char Calendar ID pasted into the link field is accepted as the ID (availability only, no booking URL fabricated). The stale-slug-drop invariant is preserved.
+4. **`calResolveNow()` / `calTryBtn`** — recognize permanent links (connect directly / pass the guard).
+5. **Guidance** — the resolve-failure message, saved-line, panel note and Advanced note now teach the permanent-link form (`.../widget/booking/...`) and the bare-ID option.
+6. **`GHL_KNOWN` stays `{}`** — no south/north campaign defaults baked in (WO20 decision preserved). The permanent-link path is what makes arbitrary campaigns "just paste a link".
+7. **Export/import unchanged in shape** — `CAL.ghlId`/`CAL.url` already ride `calExport`/`calApplyJ`; a permanent URL is just a `CAL.url` string. Legacy slug files import clean and stay link-only.
+
+Checks actually performed (Windows host, real Chrome 147):
+- Mocked (jsdom) `npm test`: **167/167** (156 baseline + 11 new WO47) — permanent/slug/bare-ID parsing, offline auto-fill, no-override, export/import round-trip, legacy import, guidance text, GHL_KNOWN empty.
+- `tests-live/wo47-e2e.mjs` (real Chromium, port 8097): **9/9**, zero page/console errors — includes a REAL read-only `free-slots` scrape of the south campaign calendar connecting LIVE (no booking made), Save Work carrying the ID + permanent URL, reload persistence, link-swap, slug fallback guidance, bare-ID acceptance.
+- Regressions: wo24 11/11 · wo42 68/68 · wo43 21/21 · wo44 23/23 · wo45 21/21 · wo46 15/15.
+- `vm.Script` syntax parse OK; `git diff --check` clean.
+
+Not run: mic/STT/Brain, live HighLevel booking writes (deliberately never), Cloudflare edge/D1, touch input. The live free-slots scrape is read-only and CORS-open; it is not a booking and stores nothing server-side.
+
+Known limitations / follow-up: a branded slug link still cannot auto-resolve from a pure browser (provider origin-lock) — the app now tells the user to paste the permanent link or the Calendar ID. A bare-ID paste connects availability only (no booking link is fabricated). Appointment-TZ is not auto-set from a permanent link (no tz is fetched); the agent sets it if needed. No server route, no proxy, no credentials anywhere.
+
 ### Work order 46 — Flow edit controls: persistent ⤢ goto-size stepper + embossed expand chips + content-font selector + ⤷ Lines next to Reset — merged 2026-12-12 (PR #18)
 
 Status: **merged to `main`** 2026-12-12 via PR #18 (rebase / fast-forward; main tip `e44322f`, implementation commits `c743b1b` + `e44322f`). Base `2a3bbf0` (WO45 docs sync); pristine app blob `a49751b9`. App blob `203c83928eb6eeb222354e850df507433d9562f7` verified on remote (`git ls-tree origin/main index.html`) AND live: `callassist.lililil.workers.dev` served byte-identical (2,392,435 bytes; SHA256 `7629C89D2FB581BF7F7B306F7848F2B9930C5D8818A76A8762AE118C183A6628`).

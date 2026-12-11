@@ -3819,7 +3819,7 @@ function calSavedLine(){const s=CALST.state;
  if(s==='empty')return'<b>Link saved</b> \u00b7 checked '+calClock(CALST.asOf)+' \u00b7 no open slots in this window';
  if(s==='checking')return'checking live availability\u2026';
  if(s==='error')return'<b>Link saved</b> \u00b7 <span class="calBad2">connection error: '+esc(CALST.msg)+'</span> \u00b7 no times invented';
-  if(CAL.url)return'<b>Link saved</b> \u00b7 <b>live availability not connected</b> \u2014 '+(ghlSlug(CAL.url)?'this link is not auto-verified; open Advanced to resolve its Calendar ID':'add a read-only source to check times');
+  if(CAL.url)return'<b>Link saved</b> \u00b7 <b>live availability not connected</b> \u2014 '+(ghlSlug(CAL.url)?'this branded link cannot auto-resolve from the browser; paste its permanent link (.../widget/booking/...) or Calendar ID':'add a read-only source to check times');
  return'Nothing saved yet'}
 function calTzSel(){const want=['America/New_York','America/Chicago','America/Denver','America/Los_Angeles','America/Phoenix','UTC'],z=calZone();
  if(want.indexOf(z)<0)want.push(z);
@@ -3829,8 +3829,8 @@ function calPanelHTML(){
   '<div class="calR1"><input type="url" id="calUrlIn" spellcheck="false" autocomplete="off" '+
    'placeholder="https://api.leadconnectorhq.com/widget/bookings/\u2026" value="'+esc(CAL.url)+'">'+
    '<button type="button" class="btn mini ghost" id="calOpenBtn"'+(calOkUrl(CAL.url)?'':' disabled')+'>Open calendar \u2197</button></div>'+
-    '<small>Paste the campaign\u2019s public booking link and Save. Verified campaign links connect live open times automatically; '+
-     'any other link stays link-only until its Calendar ID is resolved (Advanced below). A saved link alone is never treated as live availability.</small></div>'+
+    '<small>Paste the campaign\u2019s public booking link and Save. Permanent links (.../widget/booking/...) and verified campaign links connect live open times automatically; '+
+     'a branded slug link stays link-only until you paste its permanent link (.../widget/booking/...) or Calendar ID (Advanced below). A saved link alone is never treated as live availability.</small></div>'+
    (ghlSlug(CAL.url)||CAL.ghlId?
     '<details class="calIn calGhl calAdv"><summary class="lbl">LEADCONNECTOR LIVE SLOTS <i>read-only \u00b7 advanced</i></summary>'+
      '<div class="calR1"><input type="text" id="calGhlIdIn" spellcheck="false" autocomplete="off" '+
@@ -3840,7 +3840,7 @@ function calPanelHTML(){
       'placeholder="Resolver URL \u2014 http://127.0.0.1:8788" value="'+esc(CAL.resolver)+'"></div>'+
      '<small>Only needed when a link does not connect automatically. Open times are read straight from LeadConnector\u2019s CORS-open '+
       '<code>free-slots</code> API once the Calendar ID is known. The provider locks slug lookup to its own origins, so for an unverified link either run '+
-      '<code>node tools/cal-resolver.mjs</code> and set the Resolver URL, or paste the Calendar ID once. '+
+      '<code>node tools/cal-resolver.mjs</code> and set the Resolver URL, paste the Calendar ID once, or paste the permanent link (.../widget/booking/...) which carries the ID. '+
       'Times follow the Appointment TZ below. No booking is ever made.</small></details>':'')+
   '<div class="calIn"><span class="lbl">READ-ONLY AVAILABILITY SOURCE <i>optional</i></span>'+
    '<div class="calR1"><input type="url" id="calApiIn" spellcheck="false" autocomplete="off" '+
@@ -3961,12 +3961,16 @@ function calValidate(v){const bad=[];
 function calSay(msg,kind){const el=$('#calChk');
  if(el){el.textContent=msg;el.className='calMsg '+(kind||'')}
  if(msg)toast(msg,kind==='bad'?'bad':'warn')}
-async function calSave(){const v=calForm(),bad=calValidate(v);
+async function calSave(){const v=calForm();
+ /* WO47: a bare Calendar ID pasted into the link field is accepted as the ID (availability only). */
+ if(v.url&&!calOkUrl(v.url)&&ghlLooksId(v.url)){v.ghlId=v.url;v.url=calOkUrl(CAL.url)?CAL.url:''}
+ const bad=calValidate(v);
  if(bad.length){calSay(bad[0],'bad');return}
  /* A changed booking slug must not keep reading the previous calendar: if the link changed
     and the agent did not type a different Calendar ID, drop the stale ID and re-resolve.
     A timezone auto-set from the old calendar's verified entry goes with it; a timezone the
     agent chose (anything else) is kept. */
+ const newBid=ghlBookingId(v.url);if(newBid)v.ghlId=newBid; /* WO47: a permanent link carries its own ID */
  const oldSlug=ghlSlug(CAL.url),newSlug=ghlSlug(v.url);
  if(newSlug&&newSlug!==oldSlug&&v.ghlId===CAL.ghlId){
   v.ghlId='';
@@ -3979,7 +3983,7 @@ async function calSave(){const v=calForm(),bad=calValidate(v);
   calSay('Resolving the campaign calendar from the link\u2026','');
   const res=await ghlResolve(slug);
   if(res&&res.id){CAL.ghlId=res.id;if(res.tz&&calTzIsDefault())CAL.tz=res.tz;saveCal();calSay('Calendar resolved \u2014 '+res.id,'')}
-  else calSay('Could not auto-resolve this link from this page. Open Advanced: run the resolver script, or paste the Calendar ID once.','warn')}
+  else calSay('Could not auto-resolve this branded link from the browser (the provider locks slug lookup). Paste the permanent link (.../widget/booking/...) or the 20-character Calendar ID for this calendar - it connects instantly; or run tools/cal-resolver.mjs.','warn')}
  calPanelSet(false);renderQual();
  if(v.api)toast('Calendar saved \u2014 checking live availability\u2026','ok');
  else if(ghlId())toast('Calendar saved \u2014 checking live availability\u2026','ok');
@@ -4006,20 +4010,22 @@ function calFeatClick(e){const t=e.target;
  if(t.closest('#calSaveBtn')){calSave();return}
  if(t.closest('#calResolveBtn')){calResolveNow();return}
  if(t.closest('#calTryBtn')){const v=calForm();
-  if(!calOkUrl(v.api)&&!ghlLooksId(v.ghlId)&&!ghlSlug(v.url)){calSay('Add a read-only source, a Calendar ID, or a LeadConnector booking link first','bad');return}
+  if(!calOkUrl(v.api)&&!ghlLooksId(v.ghlId)&&!ghlSlug(v.url)&&!ghlBookingId(v.url)){calSay('Add a read-only source, a Calendar ID, or a LeadConnector booking link first','bad');return}
   calSave();return}
  if(t.closest('#calForgetBtn')){calForget();return}
  if(t.closest('#calOpenBtn')){if(calOkUrl(CAL.url))window.open(CAL.url,'_blank','noopener');
   else calSay('No booking link saved yet','warn');return}}
 async function calResolveNow(){const v=calForm();
+ const bid=ghlBookingId(v.url);
+ if(bid){CAL.url=v.url;CAL.resolver=v.resolver;CAL.ghlId=bid;CAL.tz=v.tz;CAL.horizon=v.horizon;saveCal();calPanelFill();calSay('Connected - Calendar ID '+bid,'');toast('Calendar connected - checking live availability...','ok');calRefresh('save');return}
  const slug=ghlSlug(v.url);
- if(!slug){calSay('Paste a LeadConnector booking link first (…/widget/bookings/…)','bad');return}
+ if(!slug){calSay('Paste a LeadConnector booking link first: a permanent link (.../widget/booking/...) connects instantly, or a branded link (.../widget/bookings/...) needs its Calendar ID','bad');return}
  CAL.url=v.url;CAL.resolver=v.resolver;CAL.ghlId=v.ghlId;CAL.tz=v.tz;CAL.horizon=v.horizon;saveCal();
  calSay('Resolving the campaign calendar from the link\u2026','');
  const res=await ghlResolve(slug);
   if(res&&res.id){CAL.ghlId=res.id;if(res.tz&&calTzIsDefault())CAL.tz=res.tz;saveCal();calPanelFill();calSay('Resolved \u2014 Calendar ID '+res.id,'');
   toast('Calendar resolved \u2014 checking live availability\u2026','ok');calRefresh('save')}
- else{calPanelFill();calSay('Could not resolve from this page. Start tools/cal-resolver.mjs and set the Resolver URL, or paste the Calendar ID once.','warn')}}
+ else{calPanelFill();calSay('Could not resolve this branded link from the browser. Paste the permanent link (.../widget/booking/...) or the Calendar ID, or start tools/cal-resolver.mjs and set the Resolver URL.','warn')}}
 function calPopClick(e){const t=e.target,pop=$('#calPop');if(!pop||pop.hidden)return;
  if(!t.closest('.pkCard')){calPopClose();return}
  if(t.closest('#pkClose')){calPopClose();return}
@@ -4081,6 +4087,9 @@ function calInit(){calBind();
    ══════════════════════════════════════════════════════════════════════════ */
 const GHL_HOST='https://backend.leadconnectorhq.com';
 function ghlSlug(u){const m=/leadconnectorhq\.com\/widget\/bookings\/([^/?#]+)/i.exec(String(u||''));return m?m[1]:''}
+/* WO47: a permanent booking link (.../widget/booking/<id>) carries the Calendar ID in the URL
+   itself, so it connects live with no slug resolution and nothing stored on any server. */
+function ghlBookingId(u){const m=/leadconnectorhq\.com\/widget\/booking\/([A-Za-z0-9]{12,40})(?:[/?#]|$)/i.exec(String(u||''));return m&&ghlLooksId(m[1])?m[1]:''}
 function ghlId(){const v=String(CAL.ghlId||'').trim();return /^[A-Za-z0-9]{12,40}$/.test(v)?v:''}
 function ghlLooksId(k){return /^[A-Za-z0-9]{12,40}$/.test(String(k||''))}
 /* Slug → calendar-ID pairs so a saved campaign link alone connects live slots. The provider
@@ -4091,9 +4100,11 @@ function ghlLooksId(k){return /^[A-Za-z0-9]{12,40}$/.test(String(k||''))}
    only after live server-side verification, never by slug guessing. */
 const GHL_KNOWN={};
 function ghlKnown(slug){const k=GHL_KNOWN[String(slug||'').toLowerCase()];return k&&ghlLooksId(k.id)?k:null}
-/* Offline, instant: fill the Calendar ID from the verified map when a known link is saved
-   without one. Never overrides an ID the agent set, never overrides a chosen timezone. */
-function ghlAutoFill(){const slug=ghlSlug(CAL.url);if(!slug||ghlId())return false;
+/* Offline, instant: fill the Calendar ID from a permanent booking link (WO47) or the verified
+   map when a link is saved without one. Never overrides an ID the agent set, never a chosen timezone. */
+function ghlAutoFill(){if(ghlId())return false;
+ const bid=ghlBookingId(CAL.url);if(bid){CAL.ghlId=bid;saveCal();return true}
+ const slug=ghlSlug(CAL.url);if(!slug)return false;
  const k=ghlKnown(slug);if(!k)return false;
  CAL.ghlId=k.id;if(k.tz&&calTzIsDefault())CAL.tz=k.tz;saveCal();return true}
 /* slug -> {id,tz}. Verified known links first, then the optional resolver, then a direct

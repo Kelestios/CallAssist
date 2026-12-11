@@ -2,9 +2,9 @@
 
 Detailed per-work-order records moved here from PROJECT_CONTEXT.md (work order 22) so agents can read a compact operating manual first and open this file only when a task touches a specific feature's history. PROJECT_CONTEXT.md keeps the summary table, current implementation, pitfalls and pending work. Newest first. Every entry states what was actually tested (mocked vs real) and its known limits.
 
-### Work order 43 — Daily sound picker + spotlight intro tour + sound packs + celebrations + How-to refresh — implemented locally 2026-12-11
+### Work order 43 — Daily sound picker + spotlight intro tour + sound packs + celebrations + How-to refresh — merged 2026-12-11 (`f69e41c`, with WO42)
 
-Status: **merged to `main`** 2026-12-11 with approval ("Push to github and merge to main") — commit `f69e41c` (fast-forward from `02255f9`), app blob `4d1e64eb13fe22d76aac2db18f7383ec750422bb` verified on remote AND byte-identical on the live site (SHA256 match). Carries WO42+WO43 in one commit (WO42 was never separately committed). Prepared on feature branch `wo43-onboarding-sfx-celebrations`. **Stacked on the still-uncommitted WO42 flow work** in the same worktree — the working tree carries WO42 + WO43 together; neither is committed. Result app blob `4d1e64eb13fe22d76aac2db18f7383ec750422bb`.
+Status: **merged to `main`** 2026-12-11 with approval ("Push to github and merge to main") — commit `f69e41c` (fast-forward from `02255f9`), app blob `4d1e64eb13fe22d76aac2db18f7383ec750422bb` verified on remote AND byte-identical on the live site (SHA256 match). Carries WO42+WO43 in one commit (WO42 was never separately committed). Prepared on feature branch `wo43-onboarding-sfx-celebrations`, stacked on the WO42 flow work in the same worktree — both landed together in `f69e41c`.
 
 What changed:
 1. **Daily sequence** is now gate → agent alias → theme color → **sound pack** → quick intro. New once-per-day sound picker (`#sfxPick`, store `sfxPickDay`, `maybeSfxPick`/`showSfxPick`/`sfxPickDone`/`pickSfx`); ▶ previews a pack without committing, ✓/skip marks the day and chains to the intro.
@@ -22,11 +22,11 @@ Checks actually performed (Windows host, real Chrome 147):
 
 Not run: mic/STT/Brain, live HighLevel provider, Cloudflare edge/D1, touch input. The How-to PDF was appended (not reflowed); new pages are clean WinAnsi text.
 
-Known limitations / follow-up: WO42 + WO43 are both uncommitted in the worktree; commit/push/merge each need explicit approval. The spotlight tour uses a fallback placement in jsdom (zero rects) so it stays testable; real browsers measure real rects.
+Known limitations / follow-up: the spotlight tour uses a fallback placement in jsdom (zero rects) so it stays testable; real browsers measure real rects.
 
-### Work order 42 — 🌊 Flow view (pannable canvas) + flow save key — implemented locally 2026-12-10 (WO42g iteration)
+### Work order 42 — 🌊 Flow view (pannable canvas) + flow save key — merged 2026-12-11 (`f69e41c`, with WO43; WO42g iteration)
 
-Status: **merged to `main`** 2026-12-11 together with WO43 — commit `f69e41c`, final app blob `4d1e64eb13fe22d76aac2db18f7383ec750422bb` (WO42's last standalone blob `51d501e7…` was superseded by the WO43 stack). Prepared on feature branch `wo42-flow-view`. Result app blob `51d501e7ef75616f5d1f057492bfc1727d669651` (WO42g iteration). Reference: the uploaded **Flow mode.pdf** — a one-page visual map of the solar call (center spine HOOK → REASON "flagged for high consumption / RATE-INCREASE January DATA CENTERS / State-program OR SGIP" → PAIN "BILL every month… closer to a car payment" → SWAP "january alone… 16-25%… solar leadership program by the state"), with **Common Objections** branching left/early and **Late Objections / Late Spiel** right/late, plus gold cues (STOP-LISTEN, LET THEM ANSWER). The PDF is the LAYOUT reference — Flow view renders any profile's existing script/objections in that shape; no new deck content was added.
+Status: **merged to `main`** 2026-12-11 together with WO43 — commit `f69e41c`, final app blob `4d1e64eb13fe22d76aac2db18f7383ec750422bb` (WO42's last standalone blob `51d501e7…` was superseded by the WO43 stack). Prepared on feature branch `wo42-flow-view`. Reference: the uploaded **Flow mode.pdf** — a one-page visual map of the solar call (center spine HOOK → REASON "flagged for high consumption / RATE-INCREASE January DATA CENTERS / State-program OR SGIP" → PAIN "BILL every month… closer to a car payment" → SWAP "january alone… 16-25%… solar leadership program by the state"), with **Common Objections** branching left/early and **Late Objections / Late Spiel** right/late, plus gold cues (STOP-LISTEN, LET THEM ANSWER). The PDF is the LAYOUT reference — Flow view renders any profile's existing script/objections in that shape; no new deck content was added.
 
 **WO42c iteration (this pass):** (1) lane-header search — clicking the ⚡ EARLY / 🌙 LATE header text opens an inline search box; results filter the lane live and clicking a result opens its bubble. (2) Independent lane scroll — each column is its own scroll container (bounded grid row + `flex:none` bubbles); wheel/drag over one lane never scrolls another. (3) ⤷ Lines button shows/hides the goto arrows (`flow.showLinks`). (4) ✎ Edit Script button (next to ✎ Edit flow) jumps to Assembly with edit mode on. (5) Per-bubble 📦 archive + a bottom-right 📦 archive pop grouped by category with ↺ Restore (`flow.arch`). (6) Per-bubble resize REMOVED — bubbles follow their lane width; the column dividers + per-lane scale remain. (7) Side lanes keep at most 2 expanded bubbles; opening a third collapses the earliest (FIFO). (8) Clicking anywhere on a script-stage bubble (not just the header) expands it. (9) Hold-drag reorders objection bubbles within a lane/group (`flow.ord`, existing drag engine). New export keys `arch`/`ord`/`showLinks`; legacy `size` dropped on import. Real bug fixed: flex children with `overflow:hidden` shrank to ~8px inside the bounded scroll lane — `flex:none` restores natural height so lanes scroll. Checks: 74 mocked + 41 WO42 real-browser + 11 WO24 real-browser, zero console errors.
 
@@ -47,7 +47,7 @@ What changed:
 6. **Tests:** `tests-wo42/flow.test.mjs` (12 jsdom checks) wired into `npm test` (48 → 60); export-shape expectation updated for `flow`. `tests-live/wo42-e2e.mjs` (21 real-Chromium checks: computed-style deck hiding, measured column order/widths, overflow pan, real mouse drag, expansion height, side move, SVG link + persistence, runtime goto, convert popup, Save Work download shape, F2, legacy import, assembly restore, screenshots, zero-error gate).
 7. **Docs backfill:** WO40/WO41 were merged without CHANGELOG/§9 updates (the prior sessions claimed docs but the commits contained only index.html + one test). This entry adds accurate WO40/WO41 rows/entries and corrects the stale §2/§3 shift descriptions.
 
-WO42b iteration (same branch, still uncommitted) — five flow-view upgrades requested after review:
+WO42b iteration (same branch) — five flow-view upgrades requested after review:
 8. **Resizable bubbles:** every bubble (stage + objection) has a corner grip (`data-fresize`); a real pointer drag sets width (180–900px) and expanded-body max-height (0–2400px), persisted in `P.flow.size[ref]={w,h}`. Resize is zoom-aware and stops canvas pan.
 9. **Accordion spine:** opening a center script-stage bubble collapses the other open stages (`flowOpenRef`); goto/reveal of a stage does the same. Left/right bubbles stay independently expandable.
 10. **Resizable columns:** two full-height dividers (`data-fdiv`) between the lanes drag to resize; widths persist in `P.flow.colW=[L,C,R]` (220–1400px each), grid re-rendered live.
@@ -56,16 +56,16 @@ WO42b iteration (same branch, still uncommitted) — five flow-view upgrades req
 13. **Save shape extended:** `flowSan` now also validates `colW/scale/size/groups/group` (clamped, deck-scoped, 24-group cap); legacy flow files (only sides/links) import with defaults. The 🤖 Convert-save prompt schema documents the optional layout keys.
 14. **Tests added:** 8 mocked WO42b checks (60→68) + 10 real-Chromium WO42b checks (21→31): accordion, scale clamp/persist, mimic measured width, real-drag resize + divider, group add/rename/reorder/assign/delete+Undo, export/legacy defaults.
 
-Checks actually performed (Windows host, real Chrome 147 / playwright chromium):
-- `npm test`: **94/94 pass** (mocked jsdom + API over the D1 shim; 48 base + 12 WO42 + 8 WO42b + 3 WO42d + 15 WO42e + 8 WO42f).
-- `node tests-live/wo42-e2e.mjs`: **67/67 pass**, zero page/console errors (resource-load noise follows the wo24 gate convention; the static origin serves `/api/score/me` 401 JSON like the signed-out worker).
+Checks actually performed (final WO42g run, Windows host, real Chrome 147 / playwright chromium):
+- `npm test`: **99/99 pass** (mocked jsdom + API over the D1 shim; 48 base + 12 WO42 + 8 WO42b + 3 WO42d + 15 WO42e + 8 WO42f + 5 WO42g).
+- `node tests-live/wo42-e2e.mjs`: **68/68 pass**, zero page/console errors (resource-load noise follows the wo24 gate convention; the static origin serves `/api/score/me` 401 JSON like the signed-out worker).
 - `node tests-live/wo24-e2e.mjs`: **11/11 pass** (preserved booking surface regression). Note: one initial run hit a pre-existing async timing race on the scoreboard empty-state assertion (`sbStatus` read before the board fetch resolved); it passed on re-run and is unrelated to the flow changes.
 - Node `vm.Script` syntax parse of the full script body: OK. `git diff --check`: clean.
 - Screenshots captured to a temp dir for visual review (flow.png / assembly.png).
 
 Not run: mic/STT/Brain, live HighLevel provider, Cloudflare edge/D1, touch input, wo37/wo38 live suites (their surfaces untouched). Automated vision check of the screenshots not performed this run (Browser MCP server unregistered); layout verified via computed styles + measured rects instead.
 
-Known limitations / follow-up: v1 auto-layout only (no free-drag node positions); flow edit programs layout/links, not text; goto links are manual aids; the How-to PDF has no flow chapter yet; the convert prompt is a hand-off aid, not an in-app converter.
+Known limitations / follow-up: v1 auto-layout only (no free-drag node positions); flow edit programs layout/links, not text; goto links are manual aids. (Since superseded: WO43 added Flow-view pages to the How-to PDF; WO42g removed 🤖 Convert save — native `flow` saves made it redundant.)
 
 ### Work order 41 — Focus Pins minimize-all + callback export + alarm reschedule — merged 2026-12-10 (backfilled)
 

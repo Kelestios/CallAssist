@@ -4,8 +4,11 @@
   "type": "module",
   "scripts": {
     "local": "node server/local.mjs",
-    "test": "node --test tests-wo24/canonical.test.mjs tests-wo24/api.test.mjs tests-wo24/session.test.mjs tests-wo24/frontend.test.mjs tests-wo38/pitch.test.mjs tests-wo38/frontend.test.mjs",
+    "test": "node --test tests-wo24/canonical.test.mjs tests-wo24/api.test.mjs tests-wo24/session.test.mjs tests-wo24/frontend.test.mjs tests-wo38/pitch.test.mjs tests-wo38/frontend.test.mjs tests-wo42/flow.test.mjs tests-wo42/flow42e.test.mjs tests-wo42/flow42f.test.mjs tests-wo42/flow42g.test.mjs tests-wo43/onboarding.test.mjs",
     "migrate": "node server/migrate.mjs"
   },
-  "devDependencies": { "@libsql/client": "^0.15.0", "jsdom": "^27.0.0" }
+  "devDependencies": {
+    "@libsql/client": "^0.15.0",
+    "jsdom": "^27.0.0"
+  }
 }

@@ -27,7 +27,7 @@ function boot(seedDaily = true) {
   const w = dom.window;
   // Seed the daily keys + a local alias so long-running tests are deterministic;
   // boot(false) exercises the first-visit daily sequence.
-  if (seedDaily) w.eval("store.set('introSeen',true);store.set('themePickDay',dayKey());store.set('agentNameDay',dayKey());SET.alias='Joe';saveSet()");
+  if (seedDaily) w.eval("store.set('introSeen',true);store.set('themePickDay',dayKey());store.set('agentNameDay',dayKey());store.set('sfxPickDay',dayKey());SET.alias='Joe';saveSet()");
   w.document.getElementById('gSkip').dispatchEvent(new w.MouseEvent('click', { bubbles: true }));
   // WO29: booking navigation is gated on a saved calendar link — seed one for flow tests.
   w.eval('CAL.url="https://booking.example.com/widget/bookings/test-campaign";saveCal()');
@@ -348,13 +348,14 @@ test('board: tabs, top-three medals, ranked list, Your Rank, empty + error state
 
 /* ── preserved: daily alias sequence (WO35/36) — now a LOCAL display alias ── */
 
-test('daily sequence: alias step once/day, prefill, persist, Esc/skip, chain alias -> theme -> intro', async () => {
+test('daily sequence: alias -> theme -> sound -> spotlight intro, once/day each', async () => {
   const w = boot(false);
   await wait(950);
   const d = w.document;
   assert.equal(d.getElementById('agentNamePop').hidden, false);
   assert.equal(d.getElementById('themePick').hidden, true);
-  assert.equal(d.getElementById('intro').hidden, true);
+  assert.equal(d.getElementById('sfxPick').hidden, true);
+  assert.equal(d.getElementById('tourLayer').hidden, true);
   assert.equal(d.getElementById('anName').value, ''); // never prefilled from the real name
   assert.ok(d.querySelector('#agentNamePop .lbl').textContent.includes('ALIAS'));
   assert.ok(d.getElementById('agentNamePop').textContent.includes('never your real name'));
@@ -367,8 +368,20 @@ test('daily sequence: alias step once/day, prefill, persist, Esc/skip, chain ali
   assert.equal(JSON.parse(w.localStorage.getItem('gceleste.v24.agentNameDay')), w.eval('dayKey()'));
   assert.equal(d.getElementById('themePick').hidden, false);
   click(w, '#tpSkip');
-  assert.equal(d.getElementById('intro').hidden, false);
-  click(w, '#inDismiss');
+  // WO43: theme hands off to the sound picker, not straight to the intro
+  assert.equal(d.getElementById('sfxPick').hidden, false);
+  assert.equal(d.getElementById('tourLayer').hidden, true);
+  assert.equal(d.querySelectorAll('#spList .sp-opt').length, 7);
+  click(w, '#spSkip');
+  // sound hands off to the spotlight tour (no card)
+  assert.equal(d.getElementById('tourLayer').hidden, false);
+  assert.equal(w.eval('TOUR_ON'), true);
+  assert.ok(d.getElementById('tourTitle').textContent.includes('Two views'));
+  click(w, '#tourNext');
+  assert.ok(d.getElementById('tourTitle').textContent.includes('Stage rail'));
+  click(w, '#tourX');
+  assert.equal(d.getElementById('tourLayer').hidden, true);
+  assert.equal(JSON.parse(w.localStorage.getItem('gceleste.v24.introSeen')), true);
   w.eval('maybeAgentName()');
   assert.equal(d.getElementById('agentNamePop').hidden, true);
   // returning visitor: prefilled alias; Esc keeps it; empty confirm keeps it; Enter confirms
@@ -433,7 +446,7 @@ test('regressions: decks, export shape, F2 pins, hotkeys, read-only calendar, Te
   assert.equal(w.eval("OBJ.filter(o=>o.cat==='catmx16zjsqovyq').length"), 2);
   assert.equal(w.eval('S.pins.length'), 5);
   const keys = Object.keys(JSON.parse(w.eval('JSON.stringify(fullProfile())'))).sort();
-  assert.deepEqual(keys, ['type', 'version', 'exported', 'name', 'kind', 'em', 'script', 'obj', 'cats', 'fields', 'gates', 'rules', 'pivPins', 'pivHide', 'pivOrd', 'pins', 'company', 'settings', 'calendar', 'views', 'cbs', 'mind'].sort()); // WO41: 'cbs' added to export; WO40: 'shift' retired
+  assert.deepEqual(keys, ['type', 'version', 'exported', 'name', 'kind', 'em', 'script', 'obj', 'cats', 'fields', 'gates', 'rules', 'pivPins', 'pivHide', 'pivOrd', 'pins', 'company', 'settings', 'calendar', 'views', 'cbs', 'mind', 'flow'].sort()); // WO42: 'flow' added; WO41: 'cbs'; WO40: 'shift' retired
   const pins = w.eval('S.pins.length');
   w.document.dispatchEvent(new w.KeyboardEvent('keydown', { key: 'F2', bubbles: true }));
   assert.equal(w.eval('S.pins.length'), pins);

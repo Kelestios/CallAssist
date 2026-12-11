@@ -27,7 +27,7 @@ const server = spawn('node', ['server/local.mjs'], { cwd: root, env: { ...proces
 await wait(1200);
 const browser = await chromium.launch({ headless: true, executablePath: EXE, args: ['--no-sandbox'] });
 const FIXTURE = '<html><body><h1>BOOKING FIXTURE (no submission)</h1></body></html>';
-const seed = () => { store.set('introSeen', true); store.set('themePickDay', dayKey()); store.set('agentNameDay', dayKey()); CAL.url = 'https://booking.example.com/widget/bookings/test-campaign'; saveCal(); };
+const seed = () => { store.set('introSeen', true); store.set('themePickDay', dayKey()); store.set('agentNameDay', dayKey());store.set('sfxPickDay',dayKey()); CAL.url = 'https://booking.example.com/widget/bookings/test-campaign'; saveCal(); };
 async function newDevice(ctx) {
   await ctx.route('https://api.leadconnectorhq.com/**', r => r.fulfill({ contentType: 'text/html', body: FIXTURE }));
   const page = await ctx.newPage();

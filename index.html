@@ -1566,6 +1566,15 @@ body.flow #flowWrap{display:flex}
 #notesSlot{box-sizing:border-box}
 #btnQualClose{background:var(--badbg);border-color:var(--terra2);color:var(--brick)}
 #btnQualClose.pulse{animation:cfgHidePulse 1.5s ease-in-out infinite}
+/* ── WO44b: Prospect Stage ⇄ Late Objections right-lane toggle + hue-tinted prospect bubbles ── */
+.fprospect-toggle{flex:none;font-size:9px;letter-spacing:.04em;white-space:nowrap}
+.fprospect-toggle.on{border-color:var(--honey);color:var(--ink)}
+/* WO44c: .fbub.ms reuses the desk tile class .ms (a centred flex row, flex:1 1 0) which squeezed the
+   header/body/footer side-by-side and let long power-phrase lines overflow the bubble. Reset it to a normal
+   stacked block so the parts nest vertically and the lines wrap inside the bubble width. */
+.fbub.ms{display:block;min-width:0;border-color:hsl(var(--h,215) 50% 50% / .45);border-left:3px solid hsl(var(--h,215) 55% 50% / .85)}
+.fbub.ms .fbub-b .osay{overflow-wrap:anywhere;word-break:break-word}
+.fbub[data-fmswrap]{cursor:pointer}
 @media (prefers-reduced-motion:reduce){#btnQualClose.pulse{animation:none}}
 </style>
 </head>
@@ -5607,6 +5616,7 @@ function flowData(){if(!P.flow||typeof P.flow!=='object'||Array.isArray(P.flow))
  delete f.size;
  if(!Array.isArray(f.groups))f.groups=[];
  if(!f.group||typeof f.group!=='object')f.group={};
+  if(typeof f.prospect!=='boolean')f.prospect=false; /* WO44b: right lane shows 🧠 Prospect Stage tiles when true */
  return f}
 /* WO44: a Live Focus Pin mirrors its objection into ⚡ FOCUS OBJECTIONS while pinned. The pin
    overrides the programmed side (and the archive) WITHOUT writing P.flow — unpinning restores the
@@ -5616,7 +5626,7 @@ function flowBaseSide(o){const s=flowData().sides[o.id];return s==='L'||s==='R'?
 function flowSide(o){return flowPinned(o.id)?'L':flowBaseSide(o)}
 function flowSan(v,obj,stages){if(!v||typeof v!=='object'||Array.isArray(v))return null;
  const ids={};(obj||[]).forEach(o=>{ids[o.id]=1});
- const ref=x=>typeof x==='string'&&(ids[x]||(/^st:\d+$/.test(x)&&+x.slice(3)<stages));
+ const ref=x=>typeof x==='string'&&(ids[x]||(/^st:\d+$/.test(x)&&+x.slice(3)<stages)||(/^ms:\d+$/.test(x)&&+x.slice(3)<MIND.length));
  const sides={};if(v.sides&&typeof v.sides==='object'&&!Array.isArray(v.sides))Object.keys(v.sides).forEach(k=>{if(ids[k]&&(v.sides[k]==='L'||v.sides[k]==='R'))sides[k]=v.sides[k]});
  const seen={},links=[];(Array.isArray(v.links)?v.links:[]).forEach(l=>{if(!l||!ref(l.f)||!ref(l.t)||l.f===l.t)return;const k=l.f+'>'+l.t;if(seen[k])return;seen[k]=1;links.push({f:l.f,t:l.t})});
  const clamp=(x,a,b,d)=>{x=+x;return isFinite(x)?Math.max(a,Math.min(b,x)):d};
@@ -5628,7 +5638,7 @@ function flowSan(v,obj,stages){if(!v||typeof v!=='object'||Array.isArray(v))retu
  const showLinks=v.showLinks!==false;
  const gseen={},groups=[];(Array.isArray(v.groups)?v.groups:[]).forEach(g=>{if(!g||typeof g.id!=='string'||!g.id||gseen[g.id])return;gseen[g.id]=1;groups.push({id:g.id.slice(0,24),name:String(g.name||'Group').slice(0,48),em:String(g.em||'\u{1F4AC}').slice(0,4)})});
  const group={};if(v.group&&typeof v.group==='object'&&!Array.isArray(v.group))Object.keys(v.group).forEach(k=>{if(ids[k]&&gseen[v.group[k]])group[k]=v.group[k]});
- return{v:1,sides:sides,links:links.slice(0,200),colW:colW,scale:scale,arch:arch,ord:ord,showLinks:showLinks,zoom:zoom,groups:groups.slice(0,24),group:group}}
+ return{v:1,sides:sides,links:links.slice(0,200),colW:colW,scale:scale,arch:arch,ord:ord,showLinks:showLinks,zoom:zoom,groups:groups.slice(0,24),group:group,prospect:v.prospect===true}}
 function flowScale(k){const s=flowData().scale[k];return typeof s==='number'&&isFinite(s)?s:1}
 function flowZoom(){const z=flowData().zoom;return typeof z==='number'&&isFinite(z)?z:1}
 function flowSyncLines(){const b=$('#btnFlowLines');if(!b)return;const on=flowData().showLinks;b.hidden=!U.flowEdit;b.classList.toggle('on',on);b.title=on?'Hide the goto arrows':'Show the goto arrows'}
@@ -5648,13 +5658,14 @@ function flowOpenRef(r){if(r.indexOf('st:')===0){Object.keys(U.flowOpen).forEach
   U.flowOpen[r]=true}}
 function flowToggle(id){let opened=false;if(id.indexOf('st:')===0){const willOpen=!U.flowOpen[id];
   Object.keys(U.flowOpen).forEach(k=>{if(k.indexOf('st:')===0)delete U.flowOpen[k]});
-  if(willOpen)U.flowOpen[id]=true;S.stage=+id.slice(3)}
+  if(willOpen){U.flowOpen[id]=true;opened=true}S.stage=+id.slice(3)}
  else{if(U.flowOpen[id]){delete U.flowOpen[id];U.flowSideOrder=U.flowSideOrder.filter(x=>x!==id)}
   else{U.flowSideOrder=U.flowSideOrder.filter(x=>x!==id);U.flowSideOrder.push(id);
    while(U.flowSideOrder.length>2){const old=U.flowSideOrder.shift();delete U.flowOpen[old]}
    U.flowOpen[id]=true;opened=true}}
  renderFlow();SFX.play('cursor');
- if(opened)requestAnimationFrame(()=>{const el=flowNode(id);if(el)flowLaneFocus(el.closest('.fbub')||el)})}
+ if(opened)requestAnimationFrame(()=>{const el=flowNode(id);if(!el)return;const bub=el.closest('.fbub')||el;
+  if(id.indexOf('st:')===0)flowFocusRead(bub);else flowLaneFocus(bub)})}
 function flowOrder(list){const ord=flowData().ord;if(!ord.length)return list;
  const pos={};ord.forEach((id,i)=>{pos[id]=i});
  return list.slice().sort((a,b)=>{const pa=pos[a.id],pb=pos[b.id];
@@ -5667,9 +5678,9 @@ function commitFlowOrder(list){const ids=Array.from(list.children).filter(el=>el
  const f=flowData(),set={};ids.forEach(id=>{set[id]=1});
  f.ord=f.ord.filter(id=>!set[id]).concat(ids);
  persist();renderFlow();SFX.play('save');toast('Bubble order saved','ok')}
-function flowLabel(r){if(r.indexOf('st:')===0){const s=SCRIPT[+r.slice(3)];return s?s.tag+' '+(s.title||s.short):r}
+function flowLabel(r){if(r.indexOf('ms:')===0){const m=MIND[+r.slice(3)];return m?'🧠 '+m.t:r}if(r.indexOf('st:')===0){const s=SCRIPT[+r.slice(3)];return s?s.tag+' '+(s.title||s.short):r}
  const o=OBJ.find(x=>x.id===r);return o?o.em+' '+o.title:r}
-function flowNode(r){return r.indexOf('st:')===0?document.querySelector('#flowBoard [data-fstage="'+r.slice(3)+'"]'):document.querySelector('#flowBoard [data-fbub="'+r+'"]')}
+function flowNode(r){if(r.indexOf('ms:')===0)return document.querySelector('#flowBoard [data-fms="'+r.slice(3)+'"]');return r.indexOf('st:')===0?document.querySelector('#flowBoard [data-fstage="'+r.slice(3)+'"]'):document.querySelector('#flowBoard [data-fbub="'+r+'"]')}
 function flowOut(r){return flowData().links.map((l,i)=>({l:l,i:i})).filter(x=>x.l.f===r)}
 function flowBubHTML(o){const open=!!U.flowOpen[o.id],ed=U.flowEdit,from=U.flowFrom===o.id,links=flowOut(o.id),pinned=flowPinned(o.id);
  const lane=flowSide(o),laneS=flowScale(lane),cS=flowScale('C'),W=flowColW(),laneW=W[lane==='L'?0:2];
@@ -5730,7 +5741,11 @@ function renderFlow(){const b=$('#flowBoard');if(!b)return;
  const lh=head('\u26A1 FOCUS OBJECTIONS',L.length,'L',true)+'<div class="fcol-b">'+(L.length?L.map(flowBubHTML).join(''):'<div class="fempty">No matches.</div>')+'</div>';
  const ch=head('\u25E7 SCRIPT FLOW',SCRIPT.length,'C',false)+'<div class=\"fcol-b\">'+SCRIPT.map(flowStageHTML).join('')+'</div>';
  const gs=flowGroups();
- let rh=head('🌙 LATE OBJECTIONS',R.length,'R',true)+'<div class="fcol-b">';
+ const prospect=f.prospect;
+  const msToggle='<button class="btn tiny fprospect-toggle'+(prospect?' on':'')+'" data-fprospect="1" aria-pressed="'+prospect+'" title="'+(prospect?'Back to Late Objections':'Show your Prospect Stage tiles')+'">'+(prospect?'◂ 🌙 LATE':'🧠 PROSPECT STAGE ▸')+'</button>';
+  let rh;
+  if(prospect){rh=head('🧠 PROSPECT STAGE',MIND.length,'R',false,msToggle)+'<div class="fcol-b">'+MIND.map(flowMsHTML).join('')+'</div>'}
+  else{rh=head('🌙 LATE OBJECTIONS',R.length,'R',true,msToggle)+'<div class="fcol-b">';
  gs.forEach(g=>{const items=R.filter(o=>flowGroupOf(o)===g.id);
   if(searchingR&&!items.length)return;
   const collapsed=!!U.flowGroupCollapsed[g.id];
@@ -5741,7 +5756,7 @@ function renderFlow(){const b=$('#flowBoard');if(!b)return;
  });
  if(U.flowEdit)rh+='<button class="btn mini" data-fgroupadd="1">\uFF0B Category</button>';
  if(searchingR&&!R.length)rh+='<div class="fempty">No matches.</div>';
- rh+='</div>';
+ rh+='</div>'}
  const keepScroll={};['fcolL','fcolC','fcolR'].forEach(id=>{const el=document.getElementById(id),sb=el&&el.querySelector('.fcol-b');if(sb)keepScroll[id]=sb.scrollTop});
  b.innerHTML='<div class="fcol" id="fcolL">'+lh+'</div><div class="fdiv" data-fdiv="0" title="Drag to resize columns"></div>'
  +'<div class="fcol" id="fcolC">'+ch+'</div><div class="fdiv" data-fdiv="1" title="Drag to resize columns"></div>'
@@ -5771,6 +5786,26 @@ function flowPanTo(el){const c=$('#flowCanvas');if(!c||!el)return;
 function flowLaneFocus(el){const lane=el&&el.closest('.fcol-b');if(!lane)return;
  const lr=lane.getBoundingClientRect(),er=el.getBoundingClientRect(),z=flowZoom();
  lane.scrollTo({top:lane.scrollTop+(er.top-lr.top)/z-Math.max(12,(lr.height-er.height)/(2*z)),behavior:'smooth'})}
+/* WO44b: clicking a Script Flow stage centers it horizontally in the canvas and docks its header to
+   the top of the visible lane, so the selected bubble reads top-down (header first, body below). */
+function flowFocusRead(el){const c=$('#flowCanvas');if(!c||!el)return;
+ const cr=c.getBoundingClientRect(),er=el.getBoundingClientRect();
+ c.scrollTo({left:c.scrollLeft+(er.left-cr.left)-cr.width/2+er.width/2,behavior:'smooth'});
+ const lane=el.closest('.fcol-b');if(lane){const lr=lane.getBoundingClientRect(),z=flowZoom();
+  lane.scrollTo({top:lane.scrollTop+(er.top-lr.top)/z-12,behavior:'smooth'})}}
+/* WO44b: a Prospect Stage tile rendered as a flow bubble — its power phrases expand inline (the desk
+   card is hidden in Flow). Goto-programmable like any bubble; hue-tinted from the tile. */
+function flowMsHTML(m,i){const r='ms:'+i,open=!!U.flowOpen[r],ed=U.flowEdit,from=U.flowFrom===r,links=flowOut(r);
+ const laneS=flowScale('R'),cS=flowScale('C'),laneW=flowColW()[2];
+ let style='--h:'+m.h+';zoom:'+(open?cS:laneS)+';width:'+(laneW-6)+'px;';
+ let h='<div class="fbub ms'+(open?' open':'')+(from?' src':'')+(open?' mimic':'')+'" data-fmswrap="'+i+'" style="'+style+'">';
+ h+='<button class="fbub-h" data-fms="'+i+'" aria-expanded="'+open+'"><span class="em">🧠</span><b>'+esc(m.t)+'</b><span class="car">'+(open?'▾':'▸')+'</span></button>';
+ if(open){h+='<div class="fbub-b">'+(m.lines||[]).map((l,li)=>'<div class="osay" data-copy="'+esc(plain(l.t))+'" title="Tap to copy"><span class="n">LINE '+(li+1)+'</span>'+rich(l.t)+(l.cue?' <span class="cue">'+esc(l.cue)+'</span>':'')+'</div>').join('')+'</div>'}
+ h+='<div class="fbub-f">';
+ if(!ed)links.forEach(x=>{h+='<button class="btn tiny sun" data-fjump="'+esc(x.l.t)+'" title="Go to '+esc(flowLabel(x.l.t))+'">→ '+esc(flowLabel(x.l.t))+'</button>'});
+ if(ed){h+='<button class="btn tiny violet'+(from?' on':'')+'" data-fgoto="'+r+'" title="Program a goto: click this, then the target bubble">⤷ '+(from?'Pick target…':'Goto')+'</button>';
+  links.forEach(x=>{h+='<button class="btn tiny bad" data-funlink="'+x.i+'" title="Remove this goto">✕ → '+esc(flowLabel(x.l.t))+'</button>'})}
+ h+='</div></div>';return h}
 function flowFlash(el){if(!el)return;el.classList.remove('flash');void el.offsetWidth;el.classList.add('flash');setTimeout(()=>el.classList.remove('flash'),1200)}
 function flowReveal(id){if(!U.flow)return;flowOpenRef(id);renderFlow();
  requestAnimationFrame(()=>{const el=flowNode(id);if(el){flowPanTo(el);flowFlash(el)}})}
@@ -5791,6 +5826,7 @@ function flowLink(f,t){const fd=flowData();
  fd.links.push({f:f,t:t});U.flowFrom=null;persist();renderFlow();SFX.play('save');
  toast('Goto programmed: '+flowLabel(f)+' → '+flowLabel(t),'ok')}
 function flowClick(T){if(!T||!T.closest)return false;
+  const pr=T.closest('[data-fprospect]');if(pr){const f=flowData();f.prospect=!f.prospect;U.flowSearch=null;U.flowQ='';U.flowScaleOpen=null;persist();renderFlow();SFX.play(f.prospect?'open':'shut');toast(f.prospect?'🧠 Prospect Stage — your tiles (or the defaults)':'🌙 Late Objections restored','ok');return true}
  const lk=T.closest('[data-flinks]');if(lk){const f=flowData();f.showLinks=!f.showLinks;persist();renderFlow();SFX.play(f.showLinks?'on':'off');toast(f.showLinks?'Goto arrows shown':'Goto arrows hidden','ok');return true}
  const stg=T.closest('[data-fscaletoggle]');if(stg){const k=stg.dataset.fscaletoggle;U.flowScaleOpen=U.flowScaleOpen===k?null:k;renderFlow();SFX.play('cursor');return true}
  const srs=T.closest('[data-fscalers]');if(srs){flowData().scale[srs.dataset.fscalers]=1;persist();renderFlow();SFX.play('cursor');return true}
@@ -5826,15 +5862,18 @@ function flowClick(T){if(!T||!T.closest)return false;
   toast('Objection archived \u2014 restore it from the 📦 archive','warn',{label:'Undo',fn:()=>{const fd=flowData();fd.arch=fd.arch.filter(x=>x!==id);persist();renderFlow()}});return true}
  const ua=T.closest('[data-funarch]');if(ua){const id=ua.dataset.funarch,f=flowData();
   f.arch=f.arch.filter(x=>x!==id);persist();renderFlow();SFX.play('on');toast('Objection restored','ok');return true}
- const bub=T.closest('[data-fbub]');if(bub){const id=bub.dataset.fbub;
+ const ms=T.closest('[data-fms]');if(ms){const r='ms:'+ms.dataset.fms;
+   if(U.flowFrom&&U.flowFrom!==r){flowLink(U.flowFrom,r);return true}
+   flowToggle(r);return true}
+  const bub=T.closest('[data-fbub]');if(bub){const id=bub.dataset.fbub;
   if(U.flowFrom&&U.flowFrom!==id){flowLink(U.flowFrom,id);return true}
   flowToggle(id);return true}
  const st=T.closest('[data-fstage]');if(st){const r='st:'+st.dataset.fstage;
   if(U.flowFrom&&U.flowFrom!==r){flowLink(U.flowFrom,r);return true}
   flowToggle(r);return true}
- const wrap=T.closest('[data-fbubwrap],[data-fstagewrap]');
+ const wrap=T.closest('[data-fbubwrap],[data-fstagewrap],[data-fmswrap]');
  if(wrap&&!T.closest('button,input,select,textarea,a,[data-copy],[data-fjump]')){
-  const id=wrap.dataset.fbubwrap||('st:'+wrap.dataset.fstagewrap);
+  const id=wrap.dataset.fbubwrap||(wrap.dataset.fmswrap!=null?'ms:'+wrap.dataset.fmswrap:'st:'+wrap.dataset.fstagewrap);
   if(U.flowFrom&&U.flowFrom!==id){flowLink(U.flowFrom,id);return true}
   flowToggle(id);return true}
  return false}

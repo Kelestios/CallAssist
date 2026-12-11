@@ -185,10 +185,84 @@ await page.evaluate(() => activate('builtin'));
 await page.waitForTimeout(200);
 ok('cleared stack stays cleared after switching away and back', await page.evaluate(() => S.pins.length === 0));
 
-// 13 ── screenshots captured for vision review
-ok('screenshots captured', fs.existsSync(path.join(SHOTS, 'flow-nesting.png')) && fs.existsSync(path.join(SHOTS, 'pinned-focus.png')));
+// 13 ── WO44b: the Prospect Stage toggle swaps the right lane to the user's tiles (or defaults)
+await page.evaluate(() => { document.getElementById('btnViewFlow').click(); flowData().prospect = false; flowData().zoom = 1; persist(); renderFlow(); });
+await page.waitForTimeout(250);
+await page.evaluate(() => document.querySelector('[data-fprospect]').click());
+await page.waitForTimeout(300);
+const pros = await page.evaluate(() => ({ on: flowData().prospect, hdr: document.querySelector('#fcolR .fcol-h').textContent, ms: document.querySelectorAll('#fcolR [data-fms]').length, mind: MIND.length, late: document.querySelectorAll('#fcolR [data-fbub]').length }));
+ok('toggle loads Prospect Stage bubbles (one per tile), late objections hidden', pros.on && pros.ms === pros.mind && pros.late === 0 && /PROSPECT STAGE/.test(pros.hdr), JSON.stringify(pros));
+await page.screenshot({ path: path.join(SHOTS, 'prospect-stage.png') });
 
-// 14 ── zero page/console errors
+// 14 ── WO44b: a prospect bubble expands inline with its power phrases
+await page.evaluate(() => document.querySelector('[data-fms="0"]').click());
+await page.waitForTimeout(200);
+ok('prospect bubble expands inline with lines', await page.evaluate(() => { const w = document.querySelector('[data-fmswrap="0"]'); return w.classList.contains('open') && w.querySelectorAll('.fbub-b .osay').length >= 1; }));
+
+// 14b ?? WO44c: long prospect lines wrap INSIDE the bubble (no overflow; parts stack vertically)
+await page.evaluate(() => {
+  MIND.push({ t: 'WRAP PROBE', h: 200, lines: [
+    { t: 'This is a deliberately long power phrase line that must wrap across several lines inside the prospect bubble rather than running past its right edge.', cue: 'OPEN LOOP' },
+    { t: 'Token stress [SUPERCALIFRAGILISTICEXPIALIDOCIOUSLONGTOKENNAME] followed by more words to force wrapping.', cue: '' } ] });
+  saveMind(); U.flowOpen['ms:' + (MIND.length - 1)] = true; renderFlow();
+});
+await page.waitForTimeout(300);
+const wrapM = await page.evaluate(() => {
+  const b = [...document.querySelectorAll('#fcolR .fbub.ms')].pop();
+  const br = b.getBoundingClientRect();
+  const rect = s => { const e = b.querySelector(s); if (!e) return null; const r = e.getBoundingClientRect(); return { top: r.top, bottom: r.bottom, width: r.width }; };
+  const head = rect('.fbub-h'), body = rect('.fbub-b'), foot = rect('.fbub-f');
+  const says = [...b.querySelectorAll('.osay')].map(s => ({ over: s.scrollWidth > s.clientWidth + 1, right: s.getBoundingClientRect().right }));
+  return { bubOver: b.scrollWidth > b.clientWidth + 1, stacked: !!(head && body && foot && body.top >= head.bottom - 1 && foot.top >= body.bottom - 1), fullW: !!(head && head.width >= b.clientWidth * 0.85), saysOk: says.every(s => !s.over && s.right <= br.right + 1), n: says.length };
+});
+ok('WO44c: long prospect lines wrap inside the bubble ? no horizontal overflow', !wrapM.bubOver && wrapM.saysOk && wrapM.n >= 2, JSON.stringify(wrapM));
+ok('WO44c: prospect bubble parts stack vertically at full width (desk .ms flex-row reset)', wrapM.stacked && wrapM.fullW, JSON.stringify(wrapM));
+await page.screenshot({ path: path.join(SHOTS, 'prospect-wrap.png') });
+await page.evaluate(() => { MIND.pop(); saveMind(); renderFlow(); });
+await page.waitForTimeout(200);
+
+// 15 ── WO44b: prospect bubbles are goto-programmable; the arrow renders
+await page.evaluate(() => document.getElementById('btnFlowEdit').click());
+await page.waitForTimeout(150);
+await page.evaluate(() => document.querySelector('[data-fgoto="ms:0"]').click());
+await page.evaluate(() => document.querySelector('[data-fstage="0"]').click());
+await page.waitForTimeout(150);
+const linkOk = await page.evaluate(() => P.flow.links.some(l => l.f === 'ms:0' && l.t === 'st:0'));
+await page.evaluate(() => document.getElementById('btnFlowEdit').click());
+await page.waitForTimeout(150);
+await page.evaluate(() => { flowData().showLinks = true; persist(); renderFlow(); flowDraw(); });
+await page.waitForTimeout(200);
+const arrow = await page.evaluate(() => document.querySelectorAll('#flowSvg .flink').length);
+ok('prospect goto programmed and its arrow drawn', linkOk && arrow >= 1, JSON.stringify({ linkOk, arrow }));
+
+// 16 ── WO44b: clicking a Script Flow stage centers it and docks its header to the top (measured)
+await page.evaluate(() => { document.querySelector('[data-fprospect]').click(); flowData().zoom = 1; persist(); renderFlow(); });
+await page.waitForTimeout(250);
+const si = await page.evaluate(() => Math.min(4, SCRIPT.length - 1));
+await page.evaluate(i => document.querySelector('[data-fstage="' + i + '"]').click(), si);
+await page.waitForTimeout(850);
+const focus = await page.evaluate(i => {
+  const c = document.getElementById('flowCanvas').getBoundingClientRect();
+  const lane = document.querySelector('#fcolC .fcol-b').getBoundingClientRect();
+  const wrap = document.querySelector('[data-fstagewrap="' + i + '"]');
+  const el = wrap.getBoundingClientRect();
+  return { dx: Math.abs((el.left + el.width / 2) - (c.left + c.width / 2)), dock: el.top - lane.top, open: wrap.classList.contains('open') };
+}, si);
+ok('Script Flow click centers the bubble horizontally (measured)', focus.open && focus.dx < 80, JSON.stringify(focus));
+ok('Script Flow click docks the header near the lane top to read top-down (measured)', focus.dock >= 0 && focus.dock <= 48, JSON.stringify(focus));
+await page.screenshot({ path: path.join(SHOTS, 'script-read-focus.png') });
+
+// 17 ── WO44b: toggling back restores Late Objections (round-trip from either state)
+await page.evaluate(() => { if (!flowData().prospect) document.querySelector('[data-fprospect]').click(); });
+await page.waitForTimeout(200);
+await page.evaluate(() => document.querySelector('[data-fprospect]').click());
+await page.waitForTimeout(250);
+ok('toggling back restores the Late Objections lane', await page.evaluate(() => !flowData().prospect && !!document.querySelector('#fcolR [data-fbub]')));
+
+// 18 ── screenshots captured for vision review
+ok('screenshots captured', ['flow-nesting.png', 'pinned-focus.png', 'prospect-stage.png', 'script-read-focus.png', 'prospect-wrap.png'].every(f => fs.existsSync(path.join(SHOTS, f))));
+
+// 19 ── zero page/console errors
 ok('zero page/console errors (AudioContext/autoplay ignored)', errors.length === 0, errors.join(' | '));
 
 console.log(`\nWO44 real-browser: ${pass} pass, ${fail} fail | shots: ${SHOTS}`);

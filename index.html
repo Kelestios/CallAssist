@@ -1355,7 +1355,7 @@ body.ai-live #timerMini,body.ai-live #verdictMini{display:inline-flex}
 .reschedPop[hidden]{display:none}
 .reschedPop .rsOpts{display:flex;flex-direction:column;gap:6px}
 .reschedPop .rsOpts .btn{width:100%;justify-content:flex-start}
-.reschedPop .rsNote{margin-top:8px;font-size:10px;color:var(--mut);line-height:1.4}
+.reschedPop .rsNote{margin-top:8px;font-size:10px;color:var(--mut);line-height:1.4;white-space:pre-line}
 .ampm{display:inline-flex;border:1px solid var(--line2);border-radius:9px;overflow:hidden;flex:0 0 auto;vertical-align:middle}
 .ampm button{border:0;background:var(--surf);color:var(--mut);font-family:inherit;font-size:10.5px;font-weight:700;letter-spacing:.04em;padding:5px 9px;cursor:pointer;line-height:1}
 .ampm button.on{background:var(--honey);color:var(--on-accent)}
@@ -2069,6 +2069,7 @@ body.flow #flowWrap{display:flex}
 <div id="reschedPop" class="reschedPop" hidden role="dialog" aria-label="Reschedule callback">
   <div class="spHead"><b>⏭ RESCHED</b><button class="btn tiny ghost" id="reschedPopClose" aria-label="Close">✕</button></div>
   <div class="rsOpts">
+    <button class="btn mini sun" id="rsLater5" title="Today 5:00 PM in the callback’s zone (rolls to tomorrow once 5pm passes)">🌇 Later · 5pm</button>
     <button class="btn mini sun" id="rsTomorrow">⏭ Tomorrow · same time</button>
     <button class="btn mini" id="rsCustom">🕐 Custom time…</button>
   </div>
@@ -4491,7 +4492,7 @@ function renderCbs(){cbBadge();const p=pending(),n=Date.now();
    '<div class="cb-acts">'+(c.status==='pending'?'<button class="btn mini sun" data-cbdone="'+c.id+'">✓ Called</button>':'<button class="btn mini" data-cbreopen="'+c.id+'">↺ Reopen</button>')+
    '<button class="btn mini" data-cbload="'+c.id+'">📂 Load</button><button class="btn mini" data-cbedit="'+c.id+'">✎ Edit</button>'+
    (c.alerted&&c.status==='pending'?'<button class="btn mini warn" data-cbrearm="'+c.id+'">🔔 Re-arm</button>':'')+
-   (c.status==='pending'?'<button class="btn mini" data-cbresched="'+c.id+'" title="Push to tomorrow same time, or pick a custom time">⏭ Resched</button>':'')+
+   (c.status==='pending'?'<button class="btn mini" data-cbresched="'+c.id+'" title="Later today 5pm, tomorrow same time, or a custom time">⏭ Resched</button>':'')+
    '<button class="btn mini bad" data-cbdel="'+c.id+'" style="margin-left:auto">Delete</button></div></div>'}).join('')
   :'<div class="empty">No callbacks here.</div>';
  $('#cbSelCount').textContent=U.cbSel.size+' selected';
@@ -4571,11 +4572,25 @@ function loadCb(id){const c=CBS.find(x=>x.id===id);if(!c)return;
  saveLead();saveCtx();renderQual();renderStage();closeDrawer();
  if(!U.rightOpen){U.rightOpen=true;applyLayout()}U.qualOpen=true;applyPanels();
  toast('Callback loaded — '+(c.name||'lead'),'ok')}
-/* ── WO31: Resched — push a pending callback to tomorrow (same wall time) or a custom time ── */
+/* ── WO31: Resched — push a pending callback to tomorrow (same wall time) or a custom time ──
+   WO45: + 🌇 Later · 5pm preset (today 17:00 in the callback zone; rolls to tomorrow once 5pm passes).
+   applyResched is the shared commit (re-arm + Undo). Alarm.stop() marks alerted=true, so the alarm-bar
+   path stops first (re-arms) while a row resched during ringing keeps alerted (🔔 Re-arm shows) — WO31 parity. */
 function reschedNextDay(ds){const d=new Date(ds+'T00:00:00Z');d.setUTCDate(d.getUTCDate()+1);return d.toISOString().slice(0,10)}
+function later5Target(z){const n=Date.now(),w=epochToWall(n,z);let ms=wallToEpoch(w.date,'17:00',z),rolled=false;
+ if(!ms||ms<=n){ms=wallToEpoch(reschedNextDay(w.date),'17:00',z);rolled=true}
+ return{ms,rolled}}
+function applyResched(c,ms,z){const prev={due:c.due,alerted:c.alerted,snoozeUntil:c.snoozeUntil,status:c.status};
+ c.due=ms;c.alerted=false;c.snoozeUntil=null;c.status='pending';
+ if(Alarm.ringing===c.id)Alarm.stop();
+ saveCbs();renderCbs();closeResched();const dl=dueLine(ms,z);
+ toast('Rescheduled — '+dl.camp+' '+dl.zone,'ok',{label:'Undo',fn:()=>{Object.assign(c,prev);saveCbs();renderCbs();toast('Resched undone','warn')}})}
 function openResched(id,anchor){const c=CBS.find(x=>x.id===id);if(!c)return;
- U.reschedId=id;const pop=$('#reschedPop'),dl=dueLine(c.due,c.zone||SET.cbZone);
- $('#rsNote').textContent='Now: '+dl.camp+' '+dl.zone+' · '+(c.name||'(no name)');
+ U.reschedId=id;const pop=$('#reschedPop'),z=c.zone||SET.cbZone,dl=dueLine(c.due,z),w=epochToWall(c.due,z);
+ const t=later5Target(z),l5=t.ms?dueLine(t.ms,z):null,tmMs=wallToEpoch(reschedNextDay(w.date),w.time,z),tm=tmMs?dueLine(tmMs,z):null;
+ $('#rsLater5').title=l5?(t.rolled?'Today 5pm has passed → ':'')+l5.camp+' '+l5.zone:'Today 5:00 PM (rolls to tomorrow once 5pm passes)';
+ $('#rsTomorrow').title=tm?tm.camp+' '+tm.zone:'Tomorrow, same wall time';
+ $('#rsNote').textContent='Now: '+dl.camp+' '+dl.zone+' · '+(c.name||'(no name)')+(l5?'\n🌇 '+l5.camp:'')+(tm?'\n⏭ '+tm.camp:'');
  pop.hidden=false;
  const r=anchor&&anchor.getBoundingClientRect?anchor.getBoundingClientRect():{left:innerWidth/2,top:innerHeight/2,bottom:innerHeight/2};
  const pw=pop.offsetWidth,ph=pop.offsetHeight;
@@ -4583,14 +4598,14 @@ function openResched(id,anchor){const c=CBS.find(x=>x.id===id);if(!c)return;
  let top=r.bottom+6;if(top+ph>innerHeight-8)top=Math.max(8,r.top-ph-6);
  pop.style.top=top+'px';SFX.play('open')}
 function closeResched(){const pop=$('#reschedPop');if(pop)pop.hidden=true;U.reschedId=null}
+function reschedLater5(id){const c=CBS.find(x=>x.id===id);if(!c)return;
+ const z=c.zone||SET.cbZone,t=later5Target(z);
+ if(!t.ms){toast('Could not reschedule that callback','bad');return}
+ applyResched(c,t.ms,z)}
 function reschedTomorrow(id){const c=CBS.find(x=>x.id===id);if(!c)return;
  const z=c.zone||SET.cbZone,w=epochToWall(c.due,z),ms=wallToEpoch(reschedNextDay(w.date),w.time,z);
  if(!ms){toast('Could not reschedule that callback','bad');return}
- const prev={due:c.due,alerted:c.alerted,snoozeUntil:c.snoozeUntil,status:c.status};
- c.due=ms;c.alerted=false;c.snoozeUntil=null;c.status='pending';
- if(Alarm.ringing===c.id)Alarm.stop();
- saveCbs();renderCbs();closeResched();const dl=dueLine(ms,z);
- toast('Rescheduled — '+dl.camp+' '+dl.zone,'ok',{label:'Undo',fn:()=>{Object.assign(c,prev);saveCbs();renderCbs();toast('Resched undone','warn')}})}
+ applyResched(c,ms,z)}
 function reschedCustom(){const id=U.reschedId;closeResched();if(!id)return;
  openComposer(false,id);const c=CBS.find(x=>x.id===id);
  if(c){const w=epochToWall(c.due,c.zone||SET.cbZone);$('#cbDate').value=reschedNextDay(w.date);previewCb()}}
@@ -6317,7 +6332,7 @@ $('#termsPop').onclick=e=>{if(e.target===$('#termsPop'))hideTerms(false)};
   if(!$('#breakPop').hidden&&T.closest&&!T.closest('#breakPop')&&!T.closest('#btnBreak')){$('#breakPop').hidden=true;$('#btnBreak').setAttribute('aria-expanded','false')}
   if(U.flow&&!$('#flowArchPop').hidden&&T.closest&&!T.closest('#flowArchPop')&&!T.closest('#btnFlowArch'))$('#flowArchPop').hidden=true;
   if(!$('#hotkeyPop').hidden&&T.closest&&!T.closest('#hotkeyPop')&&!T.closest('#btnHotkeys')){$('#hotkeyPop').hidden=true;$('#btnHotkeys').setAttribute('aria-expanded','false')}
-  if(!$('#reschedPop').hidden&&T.closest&&!T.closest('#reschedPop')&&!T.closest('[data-cbresched]'))closeResched();
+  if(!$('#reschedPop').hidden&&T.closest&&!T.closest('#reschedPop')&&!T.closest('[data-cbresched]')&&!T.closest('#abResched'))closeResched(); /* WO45: alarm-bar button opens the pop in its own onclick — exempt it from the same-click outside close */
   if(U.flow&&flowClick(T))return;
   if(U.flow&&U.flowScaleOpen&&T.closest&&!T.closest('.fscale-wrap')){U.flowScaleOpen=null;renderFlow()}
   const hc=T.closest('[data-hkcap]');if(hc){keyCapStart(hc.dataset.hkcap);return}
@@ -6506,8 +6521,9 @@ $('#termsPop').onclick=e=>{if(e.target===$('#termsPop'))hideTerms(false)};
   const ce=T.closest('[data-cbedit]');if(ce){openComposer(false,ce.dataset.cbedit);return}
   const ca=T.closest('[data-cbrearm]');if(ca){const c=CBS.find(x=>x.id===ca.dataset.cbrearm);
    if(c){c.alerted=false;c.snoozeUntil=null;saveCbs();renderCbs();toast('Alarm re-armed','ok')}return}
-  /* WO31: Resched pop + its two options */
+  /* WO31: Resched pop · WO45: Later 5pm / Tomorrow / Custom */
   const crs=T.closest('[data-cbresched]');if(crs){openResched(crs.dataset.cbresched,crs);return}
+  if(T.closest('#rsLater5')){reschedLater5(U.reschedId);return}
   if(T.closest('#rsTomorrow')){reschedTomorrow(U.reschedId);return}
   if(T.closest('#rsCustom')){reschedCustom();return}
   if(T.closest('#reschedPopClose')){closeResched();return}

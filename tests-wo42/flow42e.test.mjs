@@ -1,5 +1,5 @@
 /* WO42e mocked (jsdom) suite — the flow-view + qualifier iteration:
-   Focus Objections rename, Edit Assembly label, Lines centered in the flow toolbar (edit-mode only),
+   Focus Objections rename, Edit Assembly label, Lines next to Reset in the flow toolbar (WO46, edit-mode only),
    lane-scale arrow-down dropdown, lane-header search actually engaging (the pointer
    capture bug), Type of Appointment default + additive migration + booking prefill,
    pinned Additional notes contract, qualifiers Hide mirroring Settings.
@@ -43,7 +43,7 @@ const click = (w, sel) => w.document.querySelector(sel).dispatchEvent(new w.Mous
 const ev = (w, code) => w.eval(code);
 const j = (w, code) => JSON.parse(ev(w, 'JSON.stringify(' + code + ')'));
 
-test('WO42f: lane renamed FOCUS OBJECTIONS; Edit Assembly; Lines centered in the toolbar, edit-only', () => {
+test('WO42f: lane renamed FOCUS OBJECTIONS; Edit Assembly; Lines next to Reset in the toolbar, edit-only', () => {
   const w = boot();
   click(w, '#btnViewFlow');
   const lt = w.document.querySelector('#fcolL .fcol-t').textContent;
@@ -52,7 +52,7 @@ test('WO42f: lane renamed FOCUS OBJECTIONS; Edit Assembly; Lines centered in the
   assert.equal(w.document.getElementById('btnFlowScript').textContent.trim(), '✎ Edit Assembly');
   assert.equal(w.document.getElementById('btnFlowLinks'), null, 'old WO42c toolbar id stays retired');
   const btn = w.document.getElementById('btnFlowLines');
-  assert.ok(btn && btn.closest('#flowTools') && btn.closest('.ft-mid'), 'Lines sits in the centered toolbar zone');
+  assert.ok(btn && btn.closest('#flowTools') && btn.closest('.ft-right'), 'Lines sits in the right toolbar zone next to Reset (WO46)');
   assert.equal(btn.hidden, true, 'hidden while edit mode is off');
   assert.equal(w.document.querySelectorAll('#fcolC .fcol-h [data-flinks]').length, 0, 'no longer on the lane header');
   click(w, '#btnFlowEdit');

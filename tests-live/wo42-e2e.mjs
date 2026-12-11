@@ -358,7 +358,7 @@ const naming = await page.evaluate(() => ({
   linesInToolbar: document.querySelectorAll('#flowTools [data-flinks]').length,
   linesHiddenOutsideEdit: document.getElementById('btnFlowLines').hidden && !U.flowEdit
 }));
-ok('WO42f: lane renamed FOCUS OBJECTIONS; Edit Assembly; Lines centered in toolbar, edit-only',
+ok('WO42f: lane renamed FOCUS OBJECTIONS; Edit Assembly; Lines next to Reset in toolbar, edit-only',
   /FOCUS OBJECTIONS/.test(naming.lane) && !naming.old && naming.edit === '✎ Edit Assembly' && !naming.oldLines && !naming.linesInHeader && naming.linesInToolbar === 1 && naming.linesHiddenOutsideEdit, JSON.stringify(naming));
 
 const linksCount = await page.evaluate(() => { if (!U.flow) document.getElementById('btnViewFlow').click(); if (!U.flowEdit) document.getElementById('btnFlowEdit').click(); flowData().links = [{ f: 'st:0', t: OBJ[0].id }]; persist(); renderFlow(); flowDraw(); return document.querySelectorAll('#flowSvg .flink').length; });
@@ -465,18 +465,20 @@ await page.evaluate(() => { flowData().links = []; persist(); });
 
 await page.evaluate(() => { if (!U.flow) document.getElementById('btnViewFlow').click(); });
 await page.waitForTimeout(300);
-// 12f ── WO42f: centered edit-only Lines, slim dividers, full goto labels, C cap, Ctrl+wheel zoom
+// 12f ── WO42f: edit-only Lines next to Reset (WO46), slim dividers, full goto labels, C cap, Ctrl+wheel zoom
 await page.evaluate(() => { if (U.flowEdit) document.getElementById('btnFlowEdit').click(); document.getElementById('btnFlowReset').click(); });
 await page.waitForTimeout(250);
 const linesGeom = await page.evaluate(() => {
-  const bar = document.getElementById('flowTools').getBoundingClientRect();
   const btn = document.getElementById('btnFlowLines');
+  const reset = document.getElementById('btnFlowReset');
   const hiddenOutside = btn.hidden;
   document.getElementById('btnFlowEdit').click();
-  const r = btn.getBoundingClientRect();
-  return { hiddenOutside, visibleInEdit: !btn.hidden && r.width > 10, centerDelta: Math.abs((r.left + r.width / 2) - (bar.left + bar.width / 2)) };
+  const r = btn.getBoundingClientRect(), rr = reset.getBoundingClientRect();
+  const inRight = !!btn.closest('#flowTools .ft-right');
+  const beforeReset = (btn.compareDocumentPosition(reset) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0;
+  return { hiddenOutside, visibleInEdit: !btn.hidden && r.width > 10, inRight, beforeReset, leftOfReset: r.right <= rr.left + 1 };
 });
-ok('WO42f: Lines centered in the toolbar, hidden outside edit mode', linesGeom.hiddenOutside && linesGeom.visibleInEdit && linesGeom.centerDelta <= 3, JSON.stringify(linesGeom));
+ok('WO42f: Lines next to Reset in the toolbar, hidden outside edit mode', linesGeom.hiddenOutside && linesGeom.visibleInEdit && linesGeom.inRight && linesGeom.beforeReset && linesGeom.leftOfReset, JSON.stringify(linesGeom));
 
 const divGeom = await page.evaluate(() => {
   const d = document.querySelector('[data-fdiv="0"]').getBoundingClientRect();

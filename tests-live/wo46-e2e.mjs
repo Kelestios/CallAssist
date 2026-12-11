@@ -1,10 +1,10 @@
-/* WO46 real-browser acceptance: flow edit controls on host Chromium.
+/* WO46/WO46b real-browser acceptance: flow edit controls on host Chromium.
    Run: node tests-live/wo46-e2e.mjs [chrome-executable]
-   Covers: Resize Goto edit-only + measured enlargement, REAL mouse hold-drag reorder of a
-   bubble's programmed gotos (model + persistence), content-font selector applied by COMPUTED
-   STYLE to script/objection surfaces + persistence + Save Work export, Lines measured left of
-   Reset in the right toolbar zone, zero page/console errors. Mocked logic: tests-wo46/flow46.test.mjs.
-   Nothing here touches the network beyond the local static origin; no provider/Cloudflare/mic claims. */
+   Covers: goto-size stepper edit-only + measured enlargement + reset, size HOLDS after edit
+   exit (measured on runtime goto buttons), REAL mouse hold-drag reorder (model + persistence),
+   embossed expand chip computed style + real click-to-expand, content-font selector by COMPUTED
+   STYLE + persistence + Save Work export, Lines measured left of Reset, zero page/console errors.
+   Mocked logic: tests-wo46/flow46.test.mjs. Local static origin only; no provider/Cloudflare/mic claims. */
 import { chromium } from 'playwright';
 import http from 'node:http';
 import fs from 'node:fs';
@@ -53,21 +53,24 @@ await page.evaluate(() => {
 });
 await page.waitForTimeout(300);
 
-// 1 ── Resize Goto edit-only + measured enlargement
-const before = await page.evaluate(() => {
-  const b = document.querySelector('[data-fstagewrap="0"] .fbub-f [data-funlink]');
-  return { fs: parseFloat(getComputedStyle(b).fontSize), hidden: document.getElementById('btnFlowGotoBig').hidden };
-});
-await page.evaluate(() => document.getElementById('btnFlowGotoBig').click());
-await page.waitForTimeout(200);
-const after = await page.evaluate(() => {
-  const b = document.querySelector('[data-fstagewrap="0"] .fbub-f [data-funlink]');
-  return { fs: parseFloat(getComputedStyle(b).fontSize), big: document.getElementById('flowBoard').classList.contains('goto-big') };
-});
-ok('Resize Goto visible in edit mode', before.hidden === false, JSON.stringify(before));
-ok('Resize Goto enlarges goto buttons (computed font-size grows)', after.big && after.fs > before.fs, JSON.stringify({ before, after }));
+// 1 ── stepper visible in edit, label 100%
+const step0 = await page.evaluate(() => ({ hidden: document.getElementById('flowGotoScale').hidden, val: document.getElementById('fgsVal').textContent }));
+ok('goto-size stepper visible in edit mode at 100%', step0.hidden === false && step0.val === '100%', JSON.stringify(step0));
 
-// 2 ── REAL mouse hold-drag reorders the two gotos within the bubble
+// 2 ── ＋ enlarges the programmed goto buttons (measured rect; CSS zoom doesn't change computed fontSize)
+const h0 = await page.evaluate(() => document.querySelector('[data-fstagewrap="0"] .fbub-f [data-funlink]').getBoundingClientRect().height);
+await page.evaluate(() => { document.querySelector('[data-fgs="1"]').click(); document.querySelector('[data-fgs="1"]').click(); });
+await page.waitForTimeout(250);
+const step2 = await page.evaluate(() => ({ model: flowData().gotoScale, val: document.getElementById('fgsVal').textContent, h: document.querySelector('[data-fstagewrap="0"] .fbub-f [data-funlink]').getBoundingClientRect().height }));
+ok('＋ grows goto buttons (model 1.2, label 120%, measured taller)', step2.model === 1.2 && step2.val === '120%' && step2.h > h0, JSON.stringify({ h0, step2 }));
+
+// 3 ── ↺ resets to 100%
+await page.evaluate(() => document.querySelector('[data-fgs="0"]').click());
+await page.waitForTimeout(250);
+const step3 = await page.evaluate(() => ({ model: flowData().gotoScale, val: document.getElementById('fgsVal').textContent, h: document.querySelector('[data-fstagewrap="0"] .fbub-f [data-funlink]').getBoundingClientRect().height }));
+ok('↺ resets goto size to 100% (measured back to baseline)', step3.model === 1 && step3.val === '100%' && Math.abs(step3.h - h0) < 1.5, JSON.stringify({ h0, step3 }));
+
+// 4 ── REAL mouse hold-drag reorders the two gotos within the bubble
 const ids = await page.evaluate(() => OBJ.slice(0, 2).map(o => o.id));
 const rects = await page.evaluate(() => {
   const us = [...document.querySelectorAll('[data-fstagewrap="0"] .fbub-f [data-funlink]')];
@@ -85,7 +88,7 @@ ok('real hold-drag reorders the bubble gotos (first moved after second)', reorde
 const persisted = await page.evaluate(() => { const p = PROFILES.find(x => x.id === P.id); return (p.flow.links || []).filter(l => l.f === 'st:0').map(l => l.t); });
 ok('reordered goto order persists to the profile', persisted[0] === ids[1] && persisted[1] === ids[0], JSON.stringify(persisted));
 
-// 3 ── Lines measured left of Reset in the right zone, edit-only
+// 5 ── Lines measured left of Reset in the right zone, edit-only
 const linesGeo = await page.evaluate(() => {
   const l = document.getElementById('btnFlowLines').getBoundingClientRect();
   const r = document.getElementById('btnFlowReset').getBoundingClientRect();
@@ -93,8 +96,8 @@ const linesGeo = await page.evaluate(() => {
 });
 ok('Lines sits left of Reset in the right toolbar zone (measured), visible in edit', linesGeo.inRight && linesGeo.leftOfReset && linesGeo.visible, JSON.stringify(linesGeo));
 
-// 4 ── content font applies by COMPUTED STYLE to script + objection surfaces, persists, exports
-await page.evaluate(() => { flowOpenRef('st:0'); renderFlow(); }); // expand stage 0 so .osay renders
+// 6 ── content font applies by COMPUTED STYLE to script + objection surfaces, persists, exports
+await page.evaluate(() => { flowOpenRef('st:0'); renderFlow(); });
 await page.waitForTimeout(200);
 await page.evaluate(() => { const s = document.getElementById('fontSelFlow'); s.value = 'georgia'; s.dispatchEvent(new Event('change', { bubbles: true })); });
 await page.waitForTimeout(200);
@@ -116,11 +119,46 @@ await page.waitForTimeout(1400);
 const afterReload = await page.evaluate(() => ({ font: SET.font, sel: document.getElementById('fontSel').value, css: getComputedStyle(document.querySelector('.sline')).fontFamily }));
 ok('font persists across reload (model + select + computed)', afterReload.font === 'georgia' && afterReload.sel === 'georgia' && /Georgia/.test(afterReload.css), JSON.stringify(afterReload));
 
-// 5 ── Resize Goto hidden again outside edit mode
-await page.evaluate(() => { document.getElementById('btnViewFlow').click(); });
+// 7 ── goto size HOLDS after edit exit: baseline in view mode, enlarge in edit, exit, still enlarged
+await page.evaluate(() => {
+  document.getElementById('btnViewFlow').click();
+  if (!flowData().links.some(l => l.f === 'st:0')) { const ids = OBJ.slice(0, 2).map(o => o.id); flowData().links = [{ f: 'st:0', t: ids[0] }, { f: 'st:0', t: ids[1] }]; persist(); }
+  renderFlow();
+});
+await page.waitForTimeout(300);
+const viewBase = await page.evaluate(() => document.querySelector('[data-fstagewrap="0"] .fbub-f [data-fjump]').getBoundingClientRect().height);
+await page.evaluate(() => {
+  document.getElementById('btnFlowEdit').click();
+  for (let i = 0; i < 5; i++) document.querySelector('[data-fgs="1"]').click(); // -> 150%
+});
 await page.waitForTimeout(250);
-const hiddenOutside = await page.evaluate(() => document.getElementById('btnFlowGotoBig').hidden && document.getElementById('fontSelFlow').hidden);
-ok('Resize Goto + flow font hidden outside edit mode', hiddenOutside);
+await page.evaluate(() => document.getElementById('btnFlowEdit').click()); // ✓ Done
+await page.waitForTimeout(300);
+const holds = await page.evaluate(() => ({
+  model: flowData().gotoScale,
+  h: document.querySelector('[data-fstagewrap="0"] .fbub-f [data-fjump]').getBoundingClientRect().height,
+  stepperHidden: document.getElementById('flowGotoScale').hidden,
+  fontHidden: document.getElementById('fontSelFlow').hidden
+}));
+ok('goto size HOLDS after edit exit (runtime goto measured taller at 150%)', holds.model === 1.5 && holds.h > viewBase, JSON.stringify({ viewBase, holds }));
+ok('stepper + flow font hidden outside edit mode', holds.stepperHidden && holds.fontHidden, JSON.stringify(holds));
+
+// 8 ── embossed expand chip on a collapsed header: computed style + real click expands
+const chipInfo = await page.evaluate(() => {
+  const chip = document.querySelector('#flowBoard .fbub[data-fbubwrap]:not(.open) .fexp');
+  if (!chip) return null;
+  const cs = getComputedStyle(chip);
+  const r = chip.getBoundingClientRect();
+  const id = chip.closest('.fbub').dataset.fbubwrap;
+  return { id, shadow: cs.boxShadow, pe: cs.pointerEvents, x: r.left + r.width / 2, y: r.top + r.height / 2 };
+});
+ok('collapsed header carries an embossed chip (inset shadow, pointer-events none)', !!chipInfo && /inset/.test(chipInfo.shadow) && chipInfo.pe === 'none', JSON.stringify(chipInfo));
+if (chipInfo) {
+  await page.mouse.click(chipInfo.x, chipInfo.y);
+  await page.waitForTimeout(300);
+  const opened = await page.evaluate(id => { const b = document.querySelector(`[data-fbubwrap="${id}"]`); return b && b.classList.contains('open'); }, chipInfo.id);
+  ok('real click on the chip area expands the bubble', opened === true, JSON.stringify({ id: chipInfo.id, opened }));
+} else { ok('real click on the chip area expands the bubble', false, 'no chip found'); }
 
 await page.screenshot({ path: path.join(SHOTS, 'wo46-flow.png') });
 ok('zero page/console errors', errors.length === 0, errors.join(' | '));

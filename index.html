@@ -1556,9 +1556,15 @@ body.flow #flowWrap{display:flex}
 #flowTools .ft-right{justify-content:flex-end}
 #flowTools .ft-mid{display:inline-flex;flex:none}
 #btnFlowLines[hidden]{display:none}
-/* WO46: Resize Goto enlarged targets, content font, font selects */
-#flowBoard.goto-big .fbub-f [data-funlink]{font-size:14px;padding:8px 12px;border-radius:9px;cursor:grab}
-#flowBoard.goto-big .fbub-f [data-fgoto]{font-size:13px;padding:7px 11px}
+/* WO46: content font + font selects; WO46b: persistent goto size + embossed expand chip */
+#flowBoard .fbub-f [data-funlink]{cursor:grab}
+.fgs{display:inline-flex;align-items:center;gap:4px;flex:none;font-size:11px;color:var(--ink2)}
+.fgs[hidden]{display:none}
+.fgs b{font-size:10px;color:var(--ink2);min-width:34px;text-align:center;font-variant-numeric:tabular-nums}
+.fgs .btn.mini{padding:2px 7px}
+.fbub-h .fexp{flex:none;display:inline-flex;align-items:center;justify-content:center;min-width:26px;height:20px;padding:0 7px;border-radius:7px;border:1px solid var(--line2);background:linear-gradient(180deg,var(--bg1),var(--surf));box-shadow:inset 0 1px 0 rgba(255,255,255,.55),inset 0 -1px 0 rgba(0,0,0,.14),0 1px 2px rgba(0,0,0,.12);color:var(--ink2);pointer-events:none;transition:transform .15s,box-shadow .15s,border-color .15s}
+.fbub-h .fexp .car{color:inherit;font-size:10px}
+.fbub:not(.open) .fbub-h:hover .fexp{transform:translateY(-1px);border-color:var(--honey);color:var(--ink);box-shadow:inset 0 1px 0 rgba(255,255,255,.7),inset 0 -1px 0 rgba(0,0,0,.18),0 2px 5px rgba(0,0,0,.2)}
 #fontSel,#fontSelFlow{max-width:160px}
 .sline,.osay,.coach,.fbub-peek,.onext,.branch-head,.obr-h,.bankchip{font-family:var(--contentFont,inherit)}
 .fbub-f .btn.tiny{white-space:normal;overflow-wrap:anywhere;text-align:left;line-height:1.3;max-width:100%}
@@ -1939,7 +1945,7 @@ body.flow #flowWrap{display:flex}
           <span class="ft-left">
             <button class="btn mini violet" id="btnFlowEdit" title="Program bubbles: move sides and add goto links">✎ Edit flow</button>
             <button class="btn mini" id="btnFlowScript" title="Edit the script text in the assembly line (edit mode on)">✎ Edit Assembly</button>
-            <button class="btn mini" id="btnFlowGotoBig" hidden title="Enlarge the programmed goto buttons — hold-drag them to reorder">⤢ Resize Goto</button>
+            <span class="fgs" id="flowGotoScale" hidden title="Size of the programmed goto buttons — holds after edit mode; hold-drag a goto in edit to reorder">⤢<button class="btn mini" data-fgs="-1" title="Smaller goto buttons">−</button><b id="fgsVal">100%</b><button class="btn mini" data-fgs="1" title="Bigger goto buttons">＋</button><button class="btn mini" data-fgs="0" title="Reset goto size to 100%">↺</button></span>
             <select class="btn mini" id="fontSelFlow" hidden title="Content font for scripts, objections, Prospect Stage and spiels" aria-label="Content font"></select>
           </span>
           <span class="ft-right">
@@ -3247,7 +3253,7 @@ let S={stage:0,lead:store.get('lead',null)||{},ctx:store.get('ctx',{}),custom:st
 FIELDS.forEach(f=>{if(f.k!=='datetime'&&S.lead[f.k]===undefined)S.lead[f.k]=''});
 if(!S.lead.date)S.lead.date='';if(!S.lead.time)S.lead.time='';
 if(!restorePins(P))seedDefPins(P); // WO44: remembered pins restore on boot; WO18 defPins seed the first load
-let U={flowScaleOpen:null,flow:false,flowEdit:false,flowGotoBig:false,flowOpen:{},flowFrom:null,flowGroupCollapsed:{},flowSearch:null,flowQ:'',flowSideOrder:[],drawer:null,cfgOpen:true,rightOpen:true,qualOpen:true,coOpen:false,coLabels:false,pfOpen:false,pfRename:null,msView:null,msCardEdit:false,msOld:'',heardOpen:true,
+let U={flowScaleOpen:null,flow:false,flowEdit:false,flowOpen:{},flowFrom:null,flowGroupCollapsed:{},flowSearch:null,flowQ:'',flowSideOrder:[],drawer:null,cfgOpen:true,rightOpen:true,qualOpen:true,coOpen:false,coLabels:false,pfOpen:false,pfRename:null,msView:null,msCardEdit:false,msOld:'',heardOpen:true,
  nav:{level:'pad',cat:null,id:null},q:'',editScript:false,editObj:false,editPiv:false,rawMode:'script',
  cbQ:'',cbFilter:'upcoming',cbSort:'soon',cbSel:new Set(),cbEdit:null,cbLead:null,cbCtx:null};
 let lastFire={},timerInt=null,undoCall=null,brainBusy=false,interimEl=null,hSeq=0,callStart=Date.now(),baseTitle=document.title;
@@ -5595,8 +5601,8 @@ document.addEventListener('pointerdown',e=>{
  const pchip=e.target.closest&&e.target.closest('#pivotChips .pivot');
  if(pchip&&!e.target.closest('.pivx')){dragArm(e,document.getElementById('pivotChips'),pchip,'.pivot',commitPivotOrder,false,
    el=>el.classList.contains('pinned')?'p':'f');return}
- /* WO46: Resize Goto — hold-drag a programmed goto button to reorder it within its bubble. */
- if(U.flow&&U.flowEdit&&U.flowGotoBig){const gu=e.target.closest&&e.target.closest('#flowBoard .fbub-f [data-funlink]');
+ /* WO46b: hold-drag a programmed goto button to reorder it within its bubble (edit mode; size persists via P.flow.gotoScale). */
+ if(U.flow&&U.flowEdit){const gu=e.target.closest&&e.target.closest('#flowBoard .fbub-f [data-funlink]');
   if(gu){const foot=gu.closest('.fbub-f'),bub=gu.closest('.fbub');
    if(foot&&bub){const src=bub.dataset.fbubwrap!=null?bub.dataset.fbubwrap:(bub.dataset.fstagewrap!=null?'st:'+bub.dataset.fstagewrap:'ms:'+bub.dataset.fmswrap);
     dragArm(e,foot,gu,'[data-funlink]',list=>commitFlowGotoOrder(list,src),false);return}}}
@@ -5654,6 +5660,8 @@ function flowData(){if(!P.flow||typeof P.flow!=='object'||Array.isArray(P.flow))
  ['L','C','R'].forEach(k=>{if(typeof f.scale[k]!=='number'||!isFinite(f.scale[k]))f.scale[k]=1;f.scale[k]=Math.max(0.5,Math.min(k==='C'?1:1.6,f.scale[k]))});
  if(typeof f.zoom!=='number'||!isFinite(f.zoom))f.zoom=1;
  f.zoom=Math.max(0.4,Math.min(2,f.zoom));
+ if(typeof f.gotoScale!=='number'||!isFinite(f.gotoScale))f.gotoScale=1; /* WO46b: persistent goto-button size */
+ f.gotoScale=Math.max(0.5,Math.min(2,f.gotoScale));
  if(!Array.isArray(f.arch))f.arch=[];
  if(!Array.isArray(f.ord))f.ord=[];
  if(typeof f.showLinks!=='boolean')f.showLinks=true;
@@ -5677,14 +5685,16 @@ function flowSan(v,obj,stages){if(!v||typeof v!=='object'||Array.isArray(v))retu
  let colW=null;if(Array.isArray(v.colW)&&v.colW.length===3&&v.colW.every(x=>isFinite(+x)))colW=v.colW.map((x,i)=>clamp(x,220,1400,[300,560,460][i]));
  const scale={L:1,C:1,R:1};if(v.scale&&typeof v.scale==='object')['L','C','R'].forEach(k=>{scale[k]=clamp(v.scale[k],0.5,k==='C'?1:1.6,1)});
  const zoom=clamp(v.zoom,0.4,2,1);
+ const gotoScale=clamp(v.gotoScale,0.5,2,1);
  const arch=[];const aseen={};(Array.isArray(v.arch)?v.arch:[]).forEach(id=>{if(ids[id]&&!aseen[id]){aseen[id]=1;arch.push(id)}});
  const ord=[];const oseen={};(Array.isArray(v.ord)?v.ord:[]).forEach(id=>{if(ids[id]&&!oseen[id]){oseen[id]=1;ord.push(id)}});
  const showLinks=v.showLinks!==false;
  const gseen={},groups=[];(Array.isArray(v.groups)?v.groups:[]).forEach(g=>{if(!g||typeof g.id!=='string'||!g.id||gseen[g.id])return;gseen[g.id]=1;groups.push({id:g.id.slice(0,24),name:String(g.name||'Group').slice(0,48),em:String(g.em||'\u{1F4AC}').slice(0,4)})});
  const group={};if(v.group&&typeof v.group==='object'&&!Array.isArray(v.group))Object.keys(v.group).forEach(k=>{if(ids[k]&&gseen[v.group[k]])group[k]=v.group[k]});
- return{v:1,sides:sides,links:links.slice(0,200),colW:colW,scale:scale,arch:arch,ord:ord,showLinks:showLinks,zoom:zoom,groups:groups.slice(0,24),group:group,prospect:v.prospect===true}}
+ return{v:1,sides:sides,links:links.slice(0,200),colW:colW,scale:scale,arch:arch,ord:ord,showLinks:showLinks,zoom:zoom,gotoScale:gotoScale,groups:groups.slice(0,24),group:group,prospect:v.prospect===true}}
 function flowScale(k){const s=flowData().scale[k];return typeof s==='number'&&isFinite(s)?s:1}
 function flowZoom(){const z=flowData().zoom;return typeof z==='number'&&isFinite(z)?z:1}
+function flowGotoScale(){const g=flowData().gotoScale;return typeof g==='number'&&isFinite(g)?g:1}
 function flowSyncLines(){const b=$('#btnFlowLines');if(!b)return;const on=flowData().showLinks;b.hidden=!U.flowEdit;b.classList.toggle('on',on);b.title=on?'Hide the goto arrows':'Show the goto arrows'}
 function flowZoomChip(){const c=$('#flowZoomChip');if(c)c.textContent='🔍 '+Math.round(flowZoom()*100)+'%'}
 function flowColW(){const f=flowData();return f.colW&&f.colW.length===3?f.colW.slice():[300,560,460]}
@@ -5741,24 +5751,24 @@ function flowBubHTML(o){const open=!!U.flowOpen[o.id],ed=U.flowEdit,from=U.flowF
     border + the lane's 2px scroll gutter on each side (28px) so they never touch the dashed border. */
  let style=catVars(o.cat)+';zoom:'+(open?cS:laneS)+';width:'+(laneW-(lane==='R'?28:6))+'px;';
  let h='<div class="fbub'+(open?' open':'')+(from?' src':'')+(open?' mimic':'')+(pinned?' pinned':'')+'" data-fbubwrap="'+o.id+'" style="'+style+'">';
- h+='<button class="fbub-h" data-fbub="'+o.id+'" aria-expanded="'+open+'"><span class="em">'+o.em+'</span><b>'+esc(o.title)+'</b>'+(pinned?'<span class="fpin" title="Pinned in Live — mirrored to Focus Objections">📌</span>':'')+'<span class="car">'+(open?'\u25BE':'\u25B8')+'</span></button>';
+ h+='<button class="fbub-h" data-fbub="'+o.id+'" aria-expanded="'+open+'"><span class="em">'+o.em+'</span><b>'+esc(o.title)+'</b>'+(pinned?'<span class="fpin" title="Pinned in Live — mirrored to Focus Objections">📌</span>':'')+''+(open?'<span class="car">\u25BE</span>':'<span class="fexp" aria-hidden="true"><span class="car">\u25B8</span></span>')+'</button>';
  if(open){h+='<div class="fbub-b">'+o.say.map((s,i)=>'<div class="osay" data-copy="'+esc(plain(s))+'" title="Tap to copy"><span class="n">LINE '+(i+1)+'</span>'+rich(s)+'</div>').join('');
   h+=(o.branches||[]).map(b=>'<div class="obr open"><div class="obr-h"><span>'+esc(b.label)+'</span></div><div class="obr-b">'+(b.say||[]).map(s=>'<div class="osay" data-copy="'+esc(plain(s))+'">'+rich(s)+'</div>').join('')+'</div></div>').join('');
   if(o.next)h+='<div class="onext">\u2192 NEXT: '+esc(o.next)+'</div>';
   h+='</div>'}
  h+='<div class="fbub-f">';
- if(!ed)links.forEach(x=>{h+='<button class="btn tiny sun" data-fjump="'+esc(x.l.t)+'" title="Go to '+esc(flowLabel(x.l.t))+'">\u2192 '+esc(flowLabel(x.l.t))+'</button>'});
+ if(!ed)links.forEach(x=>{h+='<button class="btn tiny sun" style="zoom:'+flowGotoScale()+'" data-fjump="'+esc(x.l.t)+'" title="Go to '+esc(flowLabel(x.l.t))+'">\u2192 '+esc(flowLabel(x.l.t))+'</button>'});
  if(ed){h+='<button class="btn tiny" data-fside="'+o.id+'"'+(pinned?' disabled title="Pinned in Live — unpin it there to move this bubble"':' title="Move this bubble to the other side"')+'>'+(lane==='L'?'\u21C4 To late':'\u21C4 To focus')+'</button>';
   h+='<button class="btn tiny violet'+(from?' on':'')+'" data-fgoto="'+o.id+'" title="Program a goto: click this, then the target bubble">\u2937 '+(from?'Pick target\u2026':'Goto')+'</button>';
   const gs=flowGroups();
   h+='<select class="fgsel" data-fgroupset="'+o.id+'"'+(pinned?' disabled title="Pinned in Live — unpin it there to categorize"':' title="Assign to a right-side category"')+'>'+gs.map(g=>'<option value="'+g.id+'"'+(flowGroupOf(o)===g.id?' selected':'')+'>'+esc(g.em+' '+g.name)+'</option>').join('')+'</select>';
-  links.forEach(x=>{h+='<button class="btn tiny bad" data-funlink="'+x.i+'" title="Remove this goto">\u2715 \u2192 '+esc(flowLabel(x.l.t))+'</button>'})}
+  links.forEach(x=>{h+='<button class="btn tiny bad" style="zoom:'+flowGotoScale()+'" data-funlink="'+x.i+'" title="Remove this goto">\u2715 \u2192 '+esc(flowLabel(x.l.t))+'</button>'})}
  h+='<button class="btn tiny ghost farch" data-farch="'+o.id+'"'+(pinned?' disabled title="Pinned in Live — unpin it there before archiving"':' title="Archive this objection \u2014 restore it from the 📦 archive"')+'>📦</button>';
  h+='</div></div>';return h}
 function flowStageHTML(s,i){const r='st:'+i,open=!!U.flowOpen[r],ed=U.flowEdit,from=U.flowFrom===r,links=flowOut(r);
  const first=s.blocks&&s.blocks[0]&&(s.blocks[0].lines||[])[0];
  let h='<div class="fbub stage'+(open?' open':'')+(from?' src':'')+(S.stage===i?' cur':'')+'" data-fstagewrap="'+i+'" style="zoom:'+flowScale('C')+';width:'+(flowColW()[1]-6)+'px;">';
- h+='<button class="fbub-h" data-fstage="'+i+'" aria-expanded="'+open+'"><span class="em">'+esc(s.tag||('\u2B50 '+pad(i+1)))+'</span><b>'+esc(s.title||s.short)+'</b><span class="car">'+(open?'\u25BE':'\u25B8')+'</span></button>';
+ h+='<button class="fbub-h" data-fstage="'+i+'" aria-expanded="'+open+'"><span class="em">'+esc(s.tag||('\u2B50 '+pad(i+1)))+'</span><b>'+esc(s.title||s.short)+'</b>'+(open?'<span class="car">\u25BE</span>':'<span class="fexp" aria-hidden="true"><span class="car">\u25B8</span></span>')+'</button>';
  if(!open&&first)h+='<div class="fbub-peek">'+esc(plain(first.t||'').slice(0,110))+'\u2026</div>';
  if(open){h+='<div class="fbub-b">';
   if(s.coach)h+='<div class="coach">'+esc(s.coach)+'</div>';
@@ -5768,9 +5778,9 @@ function flowStageHTML(s,i){const r='st:'+i,open=!!U.flowOpen[r],ed=U.flowEdit,f
    (b.branches||[]).forEach(br=>{h+='<div class="obr open"><div class="obr-h"><span>'+esc(br.label)+'</span></div><div class="obr-b">'+(br.say||[]).map(x=>'<div class="osay" data-copy="'+esc(plain(x))+'">'+rich(x)+'</div>').join('')+'</div></div>'})});
   h+='</div>'}
  h+='<div class="fbub-f">';
- if(!ed)links.forEach(x=>{h+='<button class="btn tiny sun" data-fjump="'+esc(x.l.t)+'" title="Go to '+esc(flowLabel(x.l.t))+'">\u2192 '+esc(flowLabel(x.l.t))+'</button>'});
+ if(!ed)links.forEach(x=>{h+='<button class="btn tiny sun" style="zoom:'+flowGotoScale()+'" data-fjump="'+esc(x.l.t)+'" title="Go to '+esc(flowLabel(x.l.t))+'">\u2192 '+esc(flowLabel(x.l.t))+'</button>'});
  if(ed){h+='<button class="btn tiny violet'+(from?' on':'')+'" data-fgoto="'+r+'" title="Program a goto: click this, then the target bubble">\u2937 '+(from?'Pick target\u2026':'Goto')+'</button>';
-  links.forEach(x=>{h+='<button class="btn tiny bad" data-funlink="'+x.i+'" title="Remove this goto">\u2715 \u2192 '+esc(flowLabel(x.l.t))+'</button>'})}
+  links.forEach(x=>{h+='<button class="btn tiny bad" style="zoom:'+flowGotoScale()+'" data-funlink="'+x.i+'" title="Remove this goto">\u2715 \u2192 '+esc(flowLabel(x.l.t))+'</button>'})}
  h+='</div></div>';return h}
 function renderFlow(){const b=$('#flowBoard');if(!b)return;
  const W=flowColW();
@@ -5852,12 +5862,12 @@ function flowMsHTML(m,i){const r='ms:'+i,open=!!U.flowOpen[r],ed=U.flowEdit,from
  const laneS=flowScale('R'),cS=flowScale('C'),laneW=flowColW()[2];
  let style='--h:'+m.h+';zoom:'+(open?cS:laneS)+';width:'+(laneW-6)+'px;';
  let h='<div class="fbub ms'+(open?' open':'')+(from?' src':'')+(open?' mimic':'')+'" data-fmswrap="'+i+'" style="'+style+'">';
- h+='<button class="fbub-h" data-fms="'+i+'" aria-expanded="'+open+'"><span class="em">🧠</span><b>'+esc(m.t)+'</b><span class="car">'+(open?'▾':'▸')+'</span></button>';
+ h+='<button class="fbub-h" data-fms="'+i+'" aria-expanded="'+open+'"><span class="em">🧠</span><b>'+esc(m.t)+'</b>'+(open?'<span class="car">▾</span>':'<span class="fexp" aria-hidden="true"><span class="car">▸</span></span>')+'</button>';
  if(open){h+='<div class="fbub-b">'+(m.lines||[]).map((l,li)=>'<div class="osay" data-copy="'+esc(plain(l.t))+'" title="Tap to copy"><span class="n">LINE '+(li+1)+'</span>'+rich(l.t)+(l.cue?' <span class="cue">'+esc(l.cue)+'</span>':'')+'</div>').join('')+'</div>'}
  h+='<div class="fbub-f">';
- if(!ed)links.forEach(x=>{h+='<button class="btn tiny sun" data-fjump="'+esc(x.l.t)+'" title="Go to '+esc(flowLabel(x.l.t))+'">→ '+esc(flowLabel(x.l.t))+'</button>'});
+ if(!ed)links.forEach(x=>{h+='<button class="btn tiny sun" style="zoom:'+flowGotoScale()+'" data-fjump="'+esc(x.l.t)+'" title="Go to '+esc(flowLabel(x.l.t))+'">→ '+esc(flowLabel(x.l.t))+'</button>'});
  if(ed){h+='<button class="btn tiny violet'+(from?' on':'')+'" data-fgoto="'+r+'" title="Program a goto: click this, then the target bubble">⤷ '+(from?'Pick target…':'Goto')+'</button>';
-  links.forEach(x=>{h+='<button class="btn tiny bad" data-funlink="'+x.i+'" title="Remove this goto">✕ → '+esc(flowLabel(x.l.t))+'</button>'})}
+  links.forEach(x=>{h+='<button class="btn tiny bad" style="zoom:'+flowGotoScale()+'" data-funlink="'+x.i+'" title="Remove this goto">✕ → '+esc(flowLabel(x.l.t))+'</button>'})}
  h+='</div></div>';return h}
 function flowFlash(el){if(!el)return;el.classList.remove('flash');void el.offsetWidth;el.classList.add('flash');setTimeout(()=>el.classList.remove('flash'),1200)}
 function flowReveal(id){if(!U.flow)return;flowOpenRef(id);renderFlow();
@@ -5869,9 +5879,9 @@ function applyFlowView(){document.body.classList.toggle('flow',!!U.flow);
  if(ba)ba.classList.toggle('on',!U.flow);if(bf)bf.classList.toggle('on',!!U.flow);
  const at=$('#asmTools'),ft=$('#flowTools');if(at)at.hidden=!!U.flow;if(ft)ft.hidden=!U.flow;
  const fe=$('#btnFlowEdit');if(fe){fe.textContent=U.flowEdit?'✓ Done':'✎ Edit flow';fe.classList.toggle('on',U.flowEdit)}
- const gb=$('#btnFlowGotoBig');if(gb){gb.hidden=!U.flowEdit;gb.classList.toggle('on',!!U.flowGotoBig)}
+ const gs=$('#flowGotoScale');if(gs){gs.hidden=!U.flowEdit;const v=$('#fgsVal');if(v)v.textContent=Math.round(flowGotoScale()*100)+'%';
+  const dec=gs.querySelector('[data-fgs="-1"]'),inc=gs.querySelector('[data-fgs="1"]');if(dec)dec.disabled=flowGotoScale()<=0.5;if(inc)inc.disabled=flowGotoScale()>=2}
  const ff=$('#fontSelFlow');if(ff)ff.hidden=!U.flowEdit;
- const fbd=$('#flowBoard');if(fbd)fbd.classList.toggle('goto-big',!!U.flowGotoBig&&!!U.flowEdit);
  flowSyncLines();
  if(U.flow)renderFlow();else{renderStage();measure()}}
 function setFlow(on){U.flow=!!on;if(!on){U.flowEdit=false;U.flowFrom=null}
@@ -5888,6 +5898,9 @@ function flowClick(T){if(!T||!T.closest)return false;
  const srs=T.closest('[data-fscalers]');if(srs){flowData().scale[srs.dataset.fscalers]=1;persist();renderFlow();SFX.play('cursor');return true}
  const fs=T.closest('[data-fscale]');if(fs){const p=fs.dataset.fscale.split('|'),f=flowData(),k=p[0];
   f.scale[k]=Math.max(0.5,Math.min(k==='C'?1:1.6,Math.round((flowScale(k)+(+p[1])*0.1)*10)/10));persist();renderFlow();SFX.play('cursor');return true}
+ const fgs=T.closest('[data-fgs]');if(fgs){const f=flowData(),d=+fgs.dataset.fgs;
+  f.gotoScale=d===0?1:Math.max(0.5,Math.min(2,Math.round((flowGotoScale()+d*0.1)*10)/10));
+  persist();applyFlowView();SFX.play('cursor');return true}
  const ga=T.closest('[data-fgroupadd]');if(ga){const f=flowData();f.groups.push({id:uid('g'),name:'NEW CATEGORY',em:'\u{1F4AC}'});persist();renderFlow();SFX.play('save');toast('Category added \u2014 rename it in place','ok');return true}
  const gd=T.closest('[data-fgroupdel]');if(gd){const f=flowData(),id=gd.dataset.fgroupdel,ix=f.groups.findIndex(g=>g.id===id);
   if(ix<0)return true;if(f.groups.length<=1){toast('Keep at least one category','warn');return true}
@@ -5947,7 +5960,6 @@ function flowBind(){
  $('#btnViewFlow').onclick=()=>setFlow(true);
  $('#btnFlowEdit').onclick=()=>{U.flowEdit=!U.flowEdit;U.flowFrom=null;applyFlowView();SFX.play(U.flowEdit?'on':'off')};
  $('#btnFlowScript').onclick=()=>{setFlow(false);setEdit(true);const sc=$('#scriptScroll');if(sc)sc.scrollTo({top:0});SFX.play('on')};
- $('#btnFlowGotoBig').onclick=()=>{U.flowGotoBig=!U.flowGotoBig;applyFlowView();SFX.play(U.flowGotoBig?'on':'off');toast(U.flowGotoBig?'Goto buttons enlarged — hold-drag one to reorder':'Goto buttons back to normal','ok')};
  $('#btnFlowArch').onclick=()=>{const p=$('#flowArchPop');p.hidden=!p.hidden;renderArch();SFX.play(p.hidden?'shut':'open')};
  $('#flowArchClose').onclick=()=>{$('#flowArchPop').hidden=true;SFX.play('shut')};
  $('#btnFlowReset').onclick=()=>{U.flowOpen={};U.flowGroupCollapsed={};U.flowFrom=null;U.flowSideOrder=[];U.flowSearch=null;U.flowQ='';U.flowScaleOpen=null;flowData().zoom=1;persist();const c=$('#flowCanvas');if(c)c.scrollTo({left:0,top:0});document.querySelectorAll('.fcol-b').forEach(x=>{x.scrollTop=0});renderFlow();SFX.play('cursor')};

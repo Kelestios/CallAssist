@@ -2,9 +2,9 @@
 
 Detailed per-work-order records moved here from PROJECT_CONTEXT.md (work order 22) so agents can read a compact operating manual first and open this file only when a task touches a specific feature's history. PROJECT_CONTEXT.md keeps the summary table, current implementation, pitfalls and pending work. Newest first. Every entry states what was actually tested (mocked vs real) and its known limits.
 
-### Work order 47 — Paste-to-connect calendar links (permanent link / bare ID, client-only) — implemented locally 2026-12-12
+### Work order 47 — Paste-to-connect calendar links (permanent link / bare ID, client-only) — merged 2026-12-14
 
-Status: **implemented locally, NOT merged, NOT pushed** (feature branch `wo47-calendar-link-paste`). Base: `origin/main` `4e2a235` (WO46 docs sync); pristine app blob `203c83928eb6eeb222354e850df507433d9562f7`. Edited app blob `0a8f683f0637449650e0889099e7c1bfa043ae53`.
+Status: **merged to `main`** 2026-12-14 via PR #20 (rebase; main unmoved at `4e2a235`) — main tip `8fad915`, app blob `0a8f683f0637449650e0889099e7c1bfa043ae53` verified on remote. **Auto-deployed and live-verified**: `callassist.lililil.workers.dev` serves 2,394,027 bytes, SHA256 `ECF4DB9E89E028C5470FA9D9EFB531370890FBEC0BF9F734F16DCAA830543E99` — byte-identical to the raw git blob. Pre-merge gate re-run on the clean worktree: 167/167 mocked + wo24 11 + wo42 68 + wo43 21 + wo44 23 + wo45 21 + wo46 15 + wo47 9 real-browser, zero console errors. Base app blob `203c83928eb6eeb222354e850df507433d9562f7`.
 
 Request recap: a campaign calendar link pasted into the Qualifiers ▸ Calendar link field should connect live availability without a resolver and without saving anything to any server (only the user's .json). The two flagship campaigns must NOT ship as baked-in defaults. Tested read-only against the real calendar — no booking made.
 

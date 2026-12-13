@@ -2,9 +2,9 @@
 
 Detailed per-work-order records moved here from PROJECT_CONTEXT.md (work order 22) so agents can read a compact operating manual first and open this file only when a task touches a specific feature's history. PROJECT_CONTEXT.md keeps the summary table, current implementation, pitfalls and pending work. Newest first. Every entry states what was actually tested (mocked vs real) and its known limits.
 
-### Work order 49 — Readability fonts: OpenDyslexic + Atkinson Hyperlegible (embedded OFL woff2), Verdana, Comic Sans — implemented locally 2026-12-14
+### Work order 49 — Readability fonts: OpenDyslexic + Atkinson Hyperlegible (embedded OFL woff2), Verdana, Comic Sans — merged 2026-12-14
 
-Status: **implemented locally — NOT merged.** Branch `wo49-readability-fonts` from `origin/main` `0098f0a7dc6b3719114429733def8adf1e434062`; app blob `f11aa684d22a90a5f14ec2a0ed34e1a79299b3c1` (2,580,778 bytes LF; base blob `0a8f683f0637449650e0889099e7c1bfa043ae53`, 2,394,027 bytes). Pre-publish gate on the Windows host: **174/174 mocked** (167 baseline + 7 new) and real Chrome 147: wo49 11/11, wo24 11/11, wo42 68/68, wo43 21/21, wo44 23/23, wo45 21/21, wo46 15/15, wo47 9/9 — zero page/console errors; `vm.Script` parse OK; `git diff --check` clean; no test servers left listening.
+Status: **merged to `main`** 2026-12-14 via PR #22 (rebase; main unmoved at `0098f0a`) — main tip `1f98036`, app blob `f11aa684d22a90a5f14ec2a0ed34e1a79299b3c1` verified on remote. **Auto-deployed and live-verified**: `callassist.lililil.workers.dev` serves 2,580,778 bytes, SHA256 `F09E9BCD1F234F70AC1275DBD03F2BFB819E56499084B8D2702E9FDBC1EF7EFA` — byte-identical to the raw git blob (base blob `0a8f683f0637449650e0889099e7c1bfa043ae53`, 2,394,027 bytes). Pre-publish gate on the Windows host: **174/174 mocked** (167 baseline + 7 new) and real Chrome 147: wo49 11/11, wo24 11/11, wo42 68/68, wo43 21/21, wo44 23/23, wo45 21/21, wo46 15/15, wo47 9/9 — zero page/console errors; `vm.Script` parse OK; `git diff --check` clean; no test servers left listening.
 
 Request recap: OpenDyslexic should be one of the edit-mode content fonts, plus three more easy-to-read options.
 

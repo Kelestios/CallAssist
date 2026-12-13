@@ -64,11 +64,11 @@ test('WO46b: goto-size stepper is edit-only with −/100%/＋/↺ and clamps 50�
   assert.equal(gs.hidden, true, 'hidden again when edit ends');
 });
 
-test('WO46: font selectors exist, offer 7 fonts, default selected; flow one is edit-only', () => {
+test('WO46: font selectors exist, offer 11 fonts, default selected; flow one is edit-only', () => {
   const w = boot();
   const a = w.document.getElementById('fontSel'), f = w.document.getElementById('fontSelFlow');
   assert.ok(a && f, 'both selects exist');
-  assert.equal(a.options.length, 7, '7 curated fonts');
+  assert.equal(a.options.length, 11, '11 curated fonts');
   assert.equal(a.value, 'default', 'default selected');
   assert.equal(f.value, 'default', 'flow select synced');
   click(w, '#btnViewFlow');

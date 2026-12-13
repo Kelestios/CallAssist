@@ -2,6 +2,23 @@
 
 Detailed per-work-order records moved here from PROJECT_CONTEXT.md (work order 22) so agents can read a compact operating manual first and open this file only when a task touches a specific feature's history. PROJECT_CONTEXT.md keeps the summary table, current implementation, pitfalls and pending work. Newest first. Every entry states what was actually tested (mocked vs real) and its known limits.
 
+### Work order 49 — Readability fonts: OpenDyslexic + Atkinson Hyperlegible (embedded OFL woff2), Verdana, Comic Sans — implemented locally 2026-12-14
+
+Status: **implemented locally — NOT merged.** Branch `wo49-readability-fonts` from `origin/main` `0098f0a7dc6b3719114429733def8adf1e434062`; app blob `f11aa684d22a90a5f14ec2a0ed34e1a79299b3c1` (2,580,778 bytes LF; base blob `0a8f683f0637449650e0889099e7c1bfa043ae53`, 2,394,027 bytes). Pre-publish gate on the Windows host: **174/174 mocked** (167 baseline + 7 new) and real Chrome 147: wo49 11/11, wo24 11/11, wo42 68/68, wo43 21/21, wo44 23/23, wo45 21/21, wo46 15/15, wo47 9/9 — zero page/console errors; `vm.Script` parse OK; `git diff --check` clean; no test servers left listening.
+
+Request recap: OpenDyslexic should be one of the edit-mode content fonts, plus three more easy-to-read options.
+
+What changed (index.html + tests + docs):
+1. **Two embedded faces** — `@font-face` for OpenDyslexic (115,280-byte woff2) and Atkinson Hyperlegible (17,208-byte woff2) as base64 `data:` URLs, Regular 400, `font-display:swap`. SIL OFL 1.1 license texts embedded verbatim in CSS comments beside the faces. Zero network fetches for these faces; missing glyphs (emoji, symbols) fall through the stack to system fonts.
+2. **`FONTS` registry 7 → 11** — new keys `opendyslexic` (🧩 OpenDyslexic (dyslexia)), `atkinson` (👁 Atkinson (hyperlegible)), `verdana` (🔎 Verdana (wide)), `comic` (✏️ Comic Sans (casual)). Boot validation, `SET_FROM` import, both edit selectors (`#fontSel` assembly edit bar, `#fontSelFlow` flow edit toolbar) and the `--contentFont` application all derive from `FONTS`, so the choice rides `settings.font` in Save Work both ways with no schema change. Legacy files unaffected; unknown fonts still fall back to default.
+3. **Tests** — new `tests-wo49/fonts49.test.mjs` (7 mocked: registry + stacks, embedded payload bytes / wOF2 magic / OFL presence / no external font src, 11-option selectors, choice → model + `--contentFont` + persist + export, saved-font boot + junk fallback, `SET_FROM` import/reject/absence, flow edit surface) wired into `npm test`; new `tests-live/wo49-e2e.mjs` (11 real-Chromium, port 8098: `document.fonts.load`/`check` for both embedded faces, computed-style application to script + objection surfaces, measured render-width delta vs system Verdana, all four new choices, Save Work export, reload persistence, zero WO49-face network requests, error gate). WO46 mocked selector-count assertion updated 7 → 11 (intended registry growth).
+
+Known limits / notes:
+- Regular 400 only; bold/italic are browser-synthesized for the embedded faces.
+- The app's pre-existing Bodoni Moda display face still loads from Google Fonts (non-blocking, present in main before WO49) — WO49's "zero network" claim is scoped to the two embedded faces only.
+- Payload cost ≈ +182 KB in the git blob (base64 faces + verbatim OFL texts).
+- Not run: mic/STT/Brain, live HighLevel provider, Cloudflare edge/D1, touch input.
+
 ### Work order 47 — Paste-to-connect calendar links (permanent link / bare ID, client-only) — merged 2026-12-14
 
 Status: **merged to `main`** 2026-12-14 via PR #20 (rebase; main unmoved at `4e2a235`) — main tip `8fad915`, app blob `0a8f683f0637449650e0889099e7c1bfa043ae53` verified on remote. **Auto-deployed and live-verified**: `callassist.lililil.workers.dev` serves 2,394,027 bytes, SHA256 `ECF4DB9E89E028C5470FA9D9EFB531370890FBEC0BF9F734F16DCAA830543E99` — byte-identical to the raw git blob. Pre-merge gate re-run on the clean worktree: 167/167 mocked + wo24 11 + wo42 68 + wo43 21 + wo44 23 + wo45 21 + wo46 15 + wo47 9 real-browser, zero console errors. Base app blob `203c83928eb6eeb222354e850df507433d9562f7`.
